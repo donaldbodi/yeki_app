@@ -154,15 +154,38 @@ class FormationRepository {
   /// Catalogue "Prépa Concours" de l'apprenant connecté
   /// (`concours_pages.dart`, P11.2) — migre l'appel `http` brut.
   Future<List<DepartementItem>> prepaConcours() async {
-    final data = await _api.get(FormationEndpoints.apprenantPrepaConcours);
+    final data = await _api.get(FormationEndpoints.apprenantPrepaConcours, query: {'page_size': '100'});
     return _asList(data, DepartementItem.fromJson);
   }
 
   /// Catalogue "Formations" de l'apprenant connecté
   /// (`formations_pages.dart`, P11.2) — migre l'appel `http` brut.
   Future<List<DepartementItem>> formations() async {
-    final data = await _api.get(FormationEndpoints.apprenantFormations);
+    final data = await _api.get(FormationEndpoints.apprenantFormations, query: {'page_size': '100'});
     return _asList(data, DepartementItem.fromJson);
+  }
+
+  /// « Mes formations » (`type` = `formation`) ou « Mes prépas concours »
+  /// (`type` = `prepa`) — deux listes distinctes, masqués compris.
+  Future<List<DepartementItem>> mesDepartements(String type) async {
+    final data = await _api.get(FormationEndpoints.apprenantMesDepartements, query: {'type': type});
+    return _asList(data, DepartementItem.fromJson);
+  }
+
+  /// Ajoute un département à ma liste (le réaffiche s'il était masqué).
+  Future<void> ajouterAMaListe(int departementId) async {
+    await _api.post(FormationEndpoints.apprenantMesDepartements, data: {'departement_id': departementId});
+  }
+
+  /// Masque / réaffiche un département de ma liste — rien n'est perdu.
+  Future<void> masquerDeMaListe(int departementId, {required bool masque}) async {
+    await _api.patch(FormationEndpoints.apprenantMonDepartement(departementId), data: {'masque': masque});
+  }
+
+  /// Retire un département de ma liste : l'apprenant perd aussi ses
+  /// abonnements et son accès à ce département.
+  Future<void> retirerDeMaListe(int departementId) async {
+    await _api.delete(FormationEndpoints.apprenantMonDepartement(departementId));
   }
 
   /// Niveaux distincts d'un département — endpoint public (consulté avant

@@ -37,6 +37,9 @@ abstract final class AppRoute {
   static const String departementClassement = 'departementClassement';
   static const String formationDetail = 'formationDetail';
   static const String concoursDetail = 'concoursDetail';
+  static const String catalogueFormations = 'catalogueFormations';
+  static const String catalogueConcours = 'catalogueConcours';
+  static const String departementModules = 'departementModules';
   static const String paiement = 'paiement';
   static const String iaChat = 'iaChat';
   static const String forumQuestionDetail = 'forumQuestionDetail';

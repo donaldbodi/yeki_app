@@ -40,6 +40,9 @@ abstract final class AppPath {
       '/departements/:departementId/classement';
   static const String formationDetail = '/formations/:formationId';
   static const String concoursDetail = '/concours/:concoursId';
+  static const String catalogueFormations = '/catalogue/formations';
+  static const String catalogueConcours = '/catalogue/prepas';
+  static const String departementModules = '/mes-departements/:departementId/modules';
   static const String paiement = '/paiement';
   static const String iaChat = '/ia-chat/:coursId';
   static const String forumQuestionDetail = '/forum/questions/:questionId';

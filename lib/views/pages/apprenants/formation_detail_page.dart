@@ -16,10 +16,14 @@ import 'package:yeki/repositories/formation_repository.dart';
 import 'package:yeki/views/pages/apprenants/formations_models.dart';
 
 class FormationDetailPage extends StatefulWidget {
-  const FormationDetailPage({super.key, required this.formationId, this.deptPrecharge});
+  const FormationDetailPage({super.key, required this.formationId, this.deptPrecharge, this.ongletInitial = 0});
 
   final int formationId;
   final DepartementItem? deptPrecharge;
+
+  /// Onglet ouvert d'emblée (0 = premier) — liens discrets de la page des
+  /// modules.
+  final int ongletInitial;
 
   @override
   State<FormationDetailPage> createState() => _FormationDetailPageState();
@@ -35,7 +39,7 @@ class _FormationDetailPageState extends State<FormationDetailPage> with SingleTi
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 3, vsync: this);
+    _tabCtrl = TabController(length: 3, vsync: this, initialIndex: widget.ongletInitial.clamp(0, 2));
     if (widget.deptPrecharge != null) {
       _dept = widget.deptPrecharge;
       _loading = false;

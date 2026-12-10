@@ -28,10 +28,14 @@ import 'package:yeki/views/pages/apprenants/formations_models.dart' show Departe
 import 'concours_detail_controller.dart';
 
 class ConcoursDetailPage extends StatefulWidget {
-  const ConcoursDetailPage({super.key, required this.concoursId, this.deptPrecharge});
+  const ConcoursDetailPage({super.key, required this.concoursId, this.deptPrecharge, this.ongletInitial = 0});
 
   final int concoursId;
   final DepartementItem? deptPrecharge;
+
+  /// Onglet ouvert d'emblée (0 = premier) — liens discrets de la page des
+  /// modules.
+  final int ongletInitial;
 
   @override
   State<ConcoursDetailPage> createState() => _ConcoursDetailPageState();
@@ -44,7 +48,7 @@ class _ConcoursDetailPageState extends State<ConcoursDetailPage> with SingleTick
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 3, vsync: this);
+    _tabCtrl = TabController(length: 3, vsync: this, initialIndex: widget.ongletInitial.clamp(0, 2));
     _controller = ConcoursDetailController(concoursId: widget.concoursId, precharge: widget.deptPrecharge);
     if (widget.deptPrecharge == null) _controller.charger();
   }

@@ -120,6 +120,11 @@ class DepartementItem {
   final bool accesRestreint;
   final bool estAccessible;
   final String demandeStatut;
+
+  /// Dans « Mes formations » / « Mes prépas » ; `masque` : caché de la
+  /// liste sans perdre les abonnements.
+  final bool suivi;
+  final bool masque;
   
   DepartementItem({
     required this.id,
@@ -162,6 +167,8 @@ class DepartementItem {
     required this.accesRestreint,
     required this.estAccessible,
     required this.demandeStatut,
+    this.suivi = false,
+    this.masque = false,
   });
   
   factory DepartementItem.fromJson(Map<String, dynamic> json) {
@@ -210,6 +217,8 @@ class DepartementItem {
       accesRestreint: json['acces_restreint'] ?? false,
       estAccessible: json['est_accessible'] ?? true,
       demandeStatut: json['demande_statut'] ?? '',
+      suivi: json['suivi'] == true,
+      masque: json['masque'] == true,
     );
   }
   

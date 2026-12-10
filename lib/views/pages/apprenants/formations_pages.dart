@@ -5,35 +5,46 @@
 // tokens/composants `Yk*` (plus de `YekiColors`/`YekiButton`/glassmorphism
 // codée en dur).
 //
-// Flux "demande d'accès" DÉJÀ implémenté ici (vérification → en attente/
-// refusée/à demander → formulaire → envoi) — migré vers
-// `FormationRepository.verifierAcces`/`demanderAcces`, comportement
-// inchangé.
+// Refonte « Mes formations » : l'onglet Formations affiche désormais la
+// liste de l'apprenant (`MesDepartementsPage`, où vit aussi le flux d'accès
+// — paiement, demande d'accès). Cette page devient le catalogue des
+// formations du profil, d'où l'on ajoute une formation à sa liste ; les
+// cartes détaillées sont conservées telles quelles.
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_exception.dart';
-import 'package:yeki/core/router/route_names.dart';
-import 'package:yeki/features/paiement/presentation/paiement_page.dart' show PaiementType;
 import 'package:yeki/repositories/formation_repository.dart';
 import 'package:yeki/views/pages/apprenants/formations_models.dart';
+import 'package:yeki/views/pages/apprenants/mes_departements.dart';
 
-class FormationsPage extends StatefulWidget {
+/// Onglet Formations : « Mes formations ».
+class FormationsPage extends StatelessWidget {
   const FormationsPage({super.key});
 
   @override
-  State<FormationsPage> createState() => _FormationsPageState();
+  Widget build(BuildContext context) => const MesDepartementsPage(type: TypeDepartement.formation);
 }
 
-class _FormationsPageState extends State<FormationsPage> with SingleTickerProviderStateMixin {
+/// Catalogue des formations correspondant au profil — ajout à ma liste.
+class CatalogueFormationsPage extends StatefulWidget {
+  const CatalogueFormationsPage({super.key});
+
+  @override
+  State<CatalogueFormationsPage> createState() => _CatalogueFormationsPageState();
+}
+
+class _CatalogueFormationsPageState extends State<CatalogueFormationsPage> with SingleTickerProviderStateMixin {
   final _repo = FormationRepository();
 
   bool _loading = true;
   bool _enErreur = false;
   List<DepartementItem> _tous = const [];
+  /// Formations déjà dans « Mes formations » (et visibles).
+  final Set<int> _dansMaListe = {};
+  final Set<int> _ajoutEnCours = {};
   late final TabController _tabCtrl;
   String _niveauApprenant = '';
   String _recherche = '';
@@ -71,6 +82,9 @@ class _FormationsPageState extends State<FormationsPage> with SingleTickerProvid
       if (!mounted) return;
       setState(() {
         _tous = formations;
+        _dansMaListe
+          ..clear()
+          ..addAll(formations.where((d) => d.suivi && !d.masque).map((d) => d.id));
         _loading = false;
       });
     } catch (_) {
@@ -135,113 +149,41 @@ class _FormationsPageState extends State<FormationsPage> with SingleTickerProvid
     }
   }
 
-  Future<void> _ouvrirFormation(DepartementItem dept) async {
-    if (dept.estAccessible) {
-      await context
-          .pushNamed(AppRoute.formationDetail, pathParameters: {'formationId': dept.id.toString()}, extra: dept)
-          .then((_) => _charger());
-      return;
-    }
-    // Bug corrigé (modèle économique non opérationnel) : `dept.prix`
-    // n'était jusqu'ici utilisé qu'à l'affichage — aucun chemin ne menait
-    // réellement à `PaiementPage(type: accesDepartement)`, pourtant déjà
-    // entièrement construite. Une formation payante non encore débloquée
-    // va directement au paiement ; seule une formation GRATUITE mais à
-    // accès restreint (`accesRestreint`) passe par le flux de demande
-    // d'approbation admin ci-dessous (cas réel et distinct).
-    if (dept.prix > 0) {
-      context.pushNamed(
-        AppRoute.paiement,
-        queryParameters: {
-          'type': PaiementType.accesDepartement.name,
-          'departementId': dept.id.toString(),
-          'titre': dept.nom,
-          'montant': dept.prix.toString(),
-        },
-      );
-      return;
-    }
-    if (dept.accesRestreint != true) {
-      await context
-          .pushNamed(AppRoute.formationDetail, pathParameters: {'formationId': dept.id.toString()}, extra: dept)
-          .then((_) => _charger());
-      return;
-    }
+  /// Fiche complète (À propos / Cours / Programme) pour découvrir avant
+  /// d'ajouter.
+  Future<void> _voirInfos(DepartementItem dept) => TypeDepartement.formation.ouvrirInfos(context, dept);
+
+  Future<void> _ajouter(DepartementItem dept) async {
+    setState(() => _ajoutEnCours.add(dept.id));
     try {
-      final acces = await _repo.verifierAcces(dept.id);
+      await _repo.ajouterAMaListe(dept.id);
       if (!mounted) return;
-      if (acces['acces'] == true) {
-        await context
-            .pushNamed(AppRoute.formationDetail, pathParameters: {'formationId': dept.id.toString()}, extra: dept)
-            .then((_) => _charger());
-      } else if (acces['statut'] == 'en_attente') {
-        YkSnack.warning(context, "Votre demande d'accès est en attente de traitement.");
-      } else if (acces['statut'] == 'refusee') {
-        YkSnack.error(context, 'Accès refusé. Veuillez contacter le service client.');
-      } else {
-        _demanderAcces(dept);
-      }
+      setState(() => _dansMaListe.add(dept.id));
+      YkSnack.success(context, '« ${dept.nom} » ajoutée à vos formations.');
     } on ApiException catch (e) {
       if (mounted) YkSnack.error(context, e.message);
-    } catch (_) {
-      if (mounted) YkSnack.error(context, 'Erreur réseau.');
+    } finally {
+      if (mounted) setState(() => _ajoutEnCours.remove(dept.id));
     }
   }
 
-  void _demanderAcces(DepartementItem dept) {
-    final controleur = TextEditingController();
-    YkSheet.show<void>(
-      context: context,
-      title: "Demander l'accès",
-      bodyBuilder: (context) => Padding(
-        padding: EdgeInsets.all(YkSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Cette formation est à accès restreint. Expliquez brièvement votre demande.',
-              style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
-            ),
-            SizedBox(height: YkSpacing.md),
-            YkTextField(
-              controller: controleur,
-              type: YkTextFieldType.multiline,
-              maxLines: 4,
-              hint: 'Expliquez pourquoi vous souhaitez accéder à cette formation…',
-            ),
-          ],
-        ),
-      ),
-      actionsBuilder: (context) => [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Annuler')),
-        YkButton(
-          label: 'Envoyer la demande',
-          onPressed: () {
-            Navigator.of(context).pop();
-            _envoyerDemandeAcces(dept.id, controleur.text.trim());
-          },
-        ),
-      ],
+  Widget _boutonAjouter(DepartementItem dept) {
+    final ajoutee = _dansMaListe.contains(dept.id);
+    return YkButton(
+      label: ajoutee ? 'Ajoutée' : 'Ajouter',
+      icon: ajoutee ? Icons.check_rounded : Icons.add_rounded,
+      variant: ajoutee ? YkButtonVariant.secondary : YkButtonVariant.primary,
+      isLoading: _ajoutEnCours.contains(dept.id),
+      isEnabled: !ajoutee,
+      onPressed: () => _ajouter(dept),
     );
-  }
-
-  Future<void> _envoyerDemandeAcces(int departementId, String message) async {
-    try {
-      await _repo.demanderAcces(departementId, message);
-      if (mounted) YkSnack.success(context, 'Votre demande a été envoyée au cadre.');
-      _charger();
-    } on ApiException catch (e) {
-      if (mounted) YkSnack.error(context, e.message);
-    } catch (_) {
-      if (mounted) YkSnack.error(context, 'Erreur réseau.');
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YkColors.background(context),
+      appBar: const YkAppBar(title: 'Ajouter une formation'),
       body: SafeArea(
         child: _loading
             ? Padding(padding: EdgeInsets.all(YkSpacing.md), child: YkSkeleton.list(itemCount: 4, itemHeight: 220))
@@ -258,8 +200,6 @@ class _FormationsPageState extends State<FormationsPage> with SingleTickerProvid
                 child: ListView(
                   padding: EdgeInsets.all(YkSpacing.md),
                   children: [
-                    _buildEnTete(context),
-                    SizedBox(height: YkSpacing.md),
                     Row(
                       children: [
                         Expanded(
@@ -285,7 +225,7 @@ class _FormationsPageState extends State<FormationsPage> with SingleTickerProvid
                     Row(
                       children: [
                         Text(
-                          'Vos formations',
+                          'Pour votre profil',
                           style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context)),
                         ),
                         const Spacer(),
@@ -318,18 +258,6 @@ class _FormationsPageState extends State<FormationsPage> with SingleTickerProvid
       2 => _tous.where((d) => d.estFormationClassique).length,
       _ => _tous.length,
     };
-  }
-
-  Widget _buildEnTete(BuildContext context) {
-    // Demande explicite : en-tête image (voir docs/ecarts ou le rapport
-    // de ticket pour la procédure d'ajout d'une vraie photo — le fichier
-    // n'existe pas encore, le dégradé de repli s'affiche en attendant).
-    return const YkImageHeroBanner(
-      imageAssetPath: 'assets/images/header_formations.jpg',
-      badgeLabel: 'DÉVELOPPEMENT PROFESSIONNEL',
-      title: 'Formations',
-      subtitle: 'Développez vos compétences avec nos experts.',
-    );
   }
 
   Widget _buildFiltreProgressionMenu(BuildContext context) {
@@ -369,7 +297,7 @@ class _FormationsPageState extends State<FormationsPage> with SingleTickerProvid
       padding: EdgeInsets.only(bottom: YkSpacing.sm),
       child: YkCard(
         accentColor: couleur,
-        onTap: () => _ouvrirFormation(dept),
+        onTap: () => _voirInfos(dept),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -513,10 +441,7 @@ class _FormationsPageState extends State<FormationsPage> with SingleTickerProvid
                   ),
                 ),
                 SizedBox(width: YkSpacing.sm),
-                YkButton(
-                  label: aProgression ? 'Continuer' : 'Découvrir',
-                  onPressed: () => _ouvrirFormation(dept),
-                ),
+                _boutonAjouter(dept),
               ],
             ),
           ],

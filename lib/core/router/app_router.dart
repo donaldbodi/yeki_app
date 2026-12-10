@@ -26,6 +26,7 @@ import 'package:yeki/views/pages/apprenants/accueil_page.dart';
 import 'package:yeki/views/pages/apprenants/cursus_page.dart';
 import 'package:yeki/views/pages/apprenants/concours_pages.dart';
 import 'package:yeki/views/pages/apprenants/formations_pages.dart';
+import 'package:yeki/views/pages/apprenants/mes_departements.dart';
 import 'package:yeki/features/olympiades/presentation/olympiades_page.dart';
 import 'package:yeki/views/pages/apprenants/devoirs_page.dart';
 import 'package:yeki/views/pages/apprenants/repetiteurs_page.dart';
@@ -396,6 +397,7 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => FormationDetailPage(
         formationId: _int(state.pathParameters['formationId']),
         deptPrecharge: state.extra as DepartementItem?,
+        ongletInitial: _int(state.uri.queryParameters['onglet']),
       ),
     ),
     GoRoute(
@@ -405,6 +407,29 @@ final GoRouter appRouter = GoRouter(
       builder: (context, state) => ConcoursDetailPage(
         concoursId: _int(state.pathParameters['concoursId']),
         deptPrecharge: state.extra as DepartementItem?,
+        ongletInitial: _int(state.uri.queryParameters['onglet']),
+      ),
+    ),
+    GoRoute(
+      path: AppPath.catalogueFormations,
+      name: AppRoute.catalogueFormations,
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => const CatalogueFormationsPage(),
+    ),
+    GoRoute(
+      path: AppPath.catalogueConcours,
+      name: AppRoute.catalogueConcours,
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => const CatalogueConcoursPage(),
+    ),
+    GoRoute(
+      path: AppPath.departementModules,
+      name: AppRoute.departementModules,
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => DepartementModulesPage(
+        departementId: _int(state.pathParameters['departementId']),
+        type: TypeDepartement.depuis(state.uri.queryParameters['type']),
+        precharge: state.extra as DepartementItem?,
       ),
     ),
     GoRoute(

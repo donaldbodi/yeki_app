@@ -129,6 +129,8 @@ class FormationEndpoints {
   static String apprenantDepartement(int id) => '/apprenant/departement/$id/';
   static String apprenantDepartementAcces(int id) => '/apprenant/departement/$id/acces/';
   static const String apprenantFormations = '/apprenant/formations/';
+  static const String apprenantMesDepartements = '/apprenant/mes-departements/';
+  static String apprenantMonDepartement(int id) => '/apprenant/mes-departements/$id/';
   static String apprenantLeconLike(int lecon_id) => '/apprenant/lecon/$lecon_id/like/';
   static const String apprenantLecturesRecentes = '/apprenant/lectures-recentes/';
   static const String apprenantMarquerLecon = '/apprenant/marquer-lecon/';

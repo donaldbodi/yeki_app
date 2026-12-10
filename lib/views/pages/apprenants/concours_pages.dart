@@ -4,29 +4,46 @@
 // `FormationRepository.prepaConcours()` (plus de `http`/
 // `SharedPreferences` bruts) et les tokens/composants `Yk*` (plus de
 // `YekiColors`/`YekiButton`/glassmorphism codée en dur).
+//
+// Refonte « Mes prépas concours » : l'onglet Prépa concours affiche la
+// liste de l'apprenant (`MesDepartementsPage`). Cette page devient le
+// catalogue des prépas du profil, d'où l'on en ajoute une à sa liste ;
+// les cartes détaillées sont conservées telles quelles.
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
-import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/repositories/formation_repository.dart';
 import 'package:yeki/views/pages/apprenants/formations_models.dart';
+import 'package:yeki/views/pages/apprenants/mes_departements.dart';
 
-class ConcoursPage extends StatefulWidget {
+/// Onglet Prépa concours : « Mes prépas concours ».
+class ConcoursPage extends StatelessWidget {
   const ConcoursPage({super.key});
 
   @override
-  State<ConcoursPage> createState() => _ConcoursPageState();
+  Widget build(BuildContext context) => const MesDepartementsPage(type: TypeDepartement.prepa);
 }
 
-class _ConcoursPageState extends State<ConcoursPage> {
+/// Catalogue des prépas concours correspondant au profil — ajout à ma liste.
+class CatalogueConcoursPage extends StatefulWidget {
+  const CatalogueConcoursPage({super.key});
+
+  @override
+  State<CatalogueConcoursPage> createState() => _CatalogueConcoursPageState();
+}
+
+class _CatalogueConcoursPageState extends State<CatalogueConcoursPage> {
   final _repo = FormationRepository();
 
   bool _loading = true;
   bool _enErreur = false;
   List<DepartementItem> _tous = const [];
+  /// Prépas déjà dans « Mes prépas concours » (et visibles).
+  final Set<int> _dansMaListe = {};
+  final Set<int> _ajoutEnCours = {};
   String _filtre = 'Tous';
   String _recherche = '';
   String _niveauApprenant = '';
@@ -55,6 +72,9 @@ class _ConcoursPageState extends State<ConcoursPage> {
       if (!mounted) return;
       setState(() {
         _tous = concours;
+        _dansMaListe
+          ..clear()
+          ..addAll(concours.where((d) => d.suivi && !d.masque).map((d) => d.id));
         _loading = false;
       });
     } catch (_) {
@@ -106,10 +126,41 @@ class _ConcoursPageState extends State<ConcoursPage> {
     }
   }
 
+  /// Fiche complète (Infos / Cours / Débouchés) pour découvrir avant
+  /// d'ajouter.
+  Future<void> _voirInfos(DepartementItem dept) => TypeDepartement.prepa.ouvrirInfos(context, dept);
+
+  Future<void> _ajouter(DepartementItem dept) async {
+    setState(() => _ajoutEnCours.add(dept.id));
+    try {
+      await _repo.ajouterAMaListe(dept.id);
+      if (!mounted) return;
+      setState(() => _dansMaListe.add(dept.id));
+      YkSnack.success(context, '« ${TypeDepartement.prepa.titreDe(dept)} » ajoutée à vos prépas concours.');
+    } on ApiException catch (e) {
+      if (mounted) YkSnack.error(context, e.message);
+    } finally {
+      if (mounted) setState(() => _ajoutEnCours.remove(dept.id));
+    }
+  }
+
+  Widget _boutonAjouter(DepartementItem dept) {
+    final ajoutee = _dansMaListe.contains(dept.id);
+    return YkButton(
+      label: ajoutee ? 'Ajoutée' : 'Ajouter',
+      icon: ajoutee ? Icons.check_rounded : Icons.add_rounded,
+      variant: ajoutee ? YkButtonVariant.secondary : YkButtonVariant.primary,
+      isLoading: _ajoutEnCours.contains(dept.id),
+      isEnabled: !ajoutee,
+      onPressed: () => _ajouter(dept),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YkColors.background(context),
+      appBar: const YkAppBar(title: 'Ajouter une prépa concours'),
       body: SafeArea(
         child: _loading
             ? Padding(padding: EdgeInsets.all(YkSpacing.md), child: YkSkeleton.list(itemCount: 4, itemHeight: 200))
@@ -126,8 +177,6 @@ class _ConcoursPageState extends State<ConcoursPage> {
                 child: ListView(
                   padding: EdgeInsets.all(YkSpacing.md),
                   children: [
-                    _buildEnTete(context),
-                    SizedBox(height: YkSpacing.md),
                     YkTextField(
                       type: YkTextFieldType.search,
                       hint: 'Rechercher une école, un concours…',
@@ -139,7 +188,7 @@ class _ConcoursPageState extends State<ConcoursPage> {
                     Row(
                       children: [
                         Text(
-                          'Vos concours',
+                          'Pour votre profil',
                           style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context)),
                         ),
                         const Spacer(),
@@ -163,20 +212,6 @@ class _ConcoursPageState extends State<ConcoursPage> {
                 ),
               ),
       ),
-    );
-  }
-
-  Widget _buildEnTete(BuildContext context) {
-    // Demande explicite : en-tête image (voir docs/ecarts ou le rapport
-    // de ticket pour la procédure d'ajout d'une vraie photo — le fichier
-    // n'existe pas encore, le dégradé de repli s'affiche en attendant).
-    return YkImageHeroBanner(
-      imageAssetPath: 'assets/images/header_concours.jpg',
-      badgeLabel: 'YÉKI PRÉPA CONCOURS',
-      title: "Atteignez l'excellence",
-      subtitle: _niveauApprenant.isNotEmpty
-          ? 'Concours accessibles pour le niveau : $_niveauApprenant'
-          : "Propulsez votre avenir au sein des grandes écoles d'ingénierie.",
     );
   }
 
@@ -209,9 +244,7 @@ class _ConcoursPageState extends State<ConcoursPage> {
       padding: EdgeInsets.only(bottom: YkSpacing.sm),
       child: YkCard(
         accentColor: couleur,
-        onTap: () => context
-            .pushNamed(AppRoute.concoursDetail, pathParameters: {'concoursId': dept.id.toString()}, extra: dept)
-            .then((_) => _charger()),
+        onTap: () => _voirInfos(dept),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -337,16 +370,7 @@ class _ConcoursPageState extends State<ConcoursPage> {
                   ),
                 ),
                 SizedBox(width: YkSpacing.sm),
-                YkButton(
-                  label: aProgression ? 'Continuer' : 'Découvrir',
-                  onPressed: () => context
-                      .pushNamed(
-                        AppRoute.concoursDetail,
-                        pathParameters: {'concoursId': dept.id.toString()},
-                        extra: dept,
-                      )
-                      .then((_) => _charger()),
-                ),
+                _boutonAjouter(dept),
               ],
             ),
           ],

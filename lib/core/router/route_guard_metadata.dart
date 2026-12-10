@@ -104,6 +104,9 @@ final Map<String, RouteAccess> routeAccessByName = {
   AppRoute.departementClassement: RouteAccess.apprenant,
   AppRoute.formationDetail: RouteAccess.apprenant,
   AppRoute.concoursDetail: RouteAccess.apprenant,
+  AppRoute.catalogueFormations: RouteAccess.apprenant,
+  AppRoute.catalogueConcours: RouteAccess.apprenant,
+  AppRoute.departementModules: RouteAccess.apprenant,
   AppRoute.paiement: RouteAccess.apprenant,
   AppRoute.iaChat: RouteAccess.apprenant,
   // Rectification (demande explicite) : tous les grades enseignant
