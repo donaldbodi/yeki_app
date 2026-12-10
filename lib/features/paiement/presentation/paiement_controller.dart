@@ -16,9 +16,12 @@ class PaiementController extends ChangeNotifier {
   bool enErreur = false;
   ParametresPublics? parametres;
 
-  /// `mensuel` | `annuel` — pertinent seulement pour `accesDepartement`
-  /// quand un prix annuel réel est fourni (jamais de ratio de remise
-  /// figé, règle 3 — voir `paiement_page.dart`).
+  /// Forfaits réels du département (mois, cycle, année ; en ligne et
+  /// présentiel) — chargés pour un abonnement dont le département est
+  /// connu. `null` : on retombe sur les prix passés à la page.
+  AbonnementInfo? offres;
+
+  /// `mensuel` | `cycle` | `annuel` (= `type_abonnement` côté serveur).
   String periodicite = 'mensuel';
   bool inclurePresentiel = false;
 
@@ -37,12 +40,19 @@ class PaiementController extends ChangeNotifier {
   DemandePaiementManuel? demandeFormationValidee;
   bool verificationEnCours = false;
 
-  Future<void> charger() async {
+  Future<void> charger({int? departementAbonnement}) async {
     chargementParametres = true;
     enErreur = false;
     notifyListeners();
     try {
       parametres = await _repo.parametresPublics();
+      if (departementAbonnement != null) {
+        try {
+          offres = await _repo.statutAbonnementDepartement(departementAbonnement);
+        } catch (_) {
+          // Serveur pas encore à jour : les prix passés à la page suffisent.
+        }
+      }
     } catch (_) {
       enErreur = true;
     } finally {

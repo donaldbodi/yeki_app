@@ -3,19 +3,27 @@
 //  SERVICE DE GÉNÉRATION DE FACTURE PDF - Support Web
 // ═══════════════════════════════════════════════════════════════════════════
 
-import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 class FactureService {
-  //static const String _logoBase64 = 'assets/images/yeki_logo.png'; // À remplacer par votre logo
+  /// Police intégrée au PDF : les polices PDF par défaut n'ont ni l'espace
+  /// fine des milliers (« 1 500 »), ni le tiret « — », ni certains
+  /// caractères accentués — sans elle, la facture échouait ou s'affichait
+  /// incomplète.
+  static Future<pw.ThemeData> _theme() async {
+    final normale = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-Regular.ttf'));
+    final grasse = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans-Bold.ttf'));
+    return pw.ThemeData.withFont(base: normale, bold: grasse, italic: normale, boldItalic: grasse);
+  }
 
-  /// Génère une facture PDF pour un paiement
-  static Future<File> genererFacture({
+  /// Télécharge la facture : enregistrement du fichier PDF sur le web,
+  /// feuille de partage (Enregistrer dans Fichiers, Drive, WhatsApp…) sur
+  /// mobile.
+  static Future<void> telechargerFacture({
     required String reference,
     required String clientNom,
     required String clientEmail,
@@ -27,7 +35,7 @@ class FactureService {
     String? departementNom,
     String moyenPaiement = 'Mobile Money',
   }) async {
-    final pdf = _document(
+    final pdf = await _document(
       reference: reference,
       clientNom: clientNom,
       clientEmail: clientEmail,
@@ -39,23 +47,12 @@ class FactureService {
       departementNom: departementNom,
       moyenPaiement: moyenPaiement,
     );
-
-    // ✅ Support Web : utiliser un fichier virtuel
-    if (kIsWeb) {
-      // Sur web, on retourne un File virtuel
-      return File('/tmp/facture_$reference.pdf');
-    }
-
-    final output = await getTemporaryDirectory();
-    final file = File('${output.path}/facture_$reference.pdf');
-    await file.writeAsBytes(await pdf.save());
-    return file;
+    await Printing.sharePdf(bytes: await pdf.save(), filename: 'facture_$reference.pdf');
   }
 
   /// Affiche la facture dans la fenêtre d'aperçu du système, d'où
-  /// l'apprenant peut l'imprimer ou l'enregistrer en PDF — fonctionne sur
-  /// le web comme sur mobile (contrairement à [genererFacture], qui écrit
-  /// un fichier, impossible sur le web).
+  /// l'apprenant peut l'imprimer ou l'enregistrer en PDF — sur le web
+  /// comme sur mobile.
   static Future<void> ouvrirFacture({
     required String reference,
     required String clientNom,
@@ -68,7 +65,7 @@ class FactureService {
     String? departementNom,
     String moyenPaiement = 'Mobile Money',
   }) async {
-    final pdf = _document(
+    final pdf = await _document(
       reference: reference,
       clientNom: clientNom,
       clientEmail: clientEmail,
@@ -83,7 +80,7 @@ class FactureService {
     await Printing.layoutPdf(name: 'facture_$reference.pdf', onLayout: (_) => pdf.save());
   }
 
-  static pw.Document _document({
+  static Future<pw.Document> _document({
     required String reference,
     required String clientNom,
     required String clientEmail,
@@ -94,8 +91,8 @@ class FactureService {
     required DateTime date,
     String? departementNom,
     required String moyenPaiement,
-  }) {
-    final pdf = pw.Document();
+  }) async {
+    final pdf = pw.Document(theme: await _theme());
     final format = NumberFormat('#,###', 'fr_FR');
     final dateFormat = DateFormat('dd MMMM yyyy', 'fr_FR');
 
@@ -406,14 +403,6 @@ class FactureService {
           ),
         ),
       ],
-    );
-  }
-
-  /// Imprime ou partage la facture
-  static Future<void> imprimerFacture(File pdfFile) async {
-    await Printing.sharePdf(
-      bytes: await pdfFile.readAsBytes(),
-      filename: pdfFile.path.split('/').last,
     );
   }
 }

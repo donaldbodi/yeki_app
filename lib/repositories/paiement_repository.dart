@@ -57,6 +57,13 @@ class PaiementRepository {
     return info;
   }
 
+  /// Forfaits (mois, cycle, année ; en ligne et présentiel) et statut de
+  /// l'apprenant dans le département [departementId].
+  Future<AbonnementInfo> statutAbonnementDepartement(int departementId) async {
+    final data = await _api.get(PaiementEndpoints.abonnementStatut, query: {'departement_id': departementId});
+    return AbonnementInfo.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
   /// Soumission d'une demande de paiement manuel — `payload` porte à la
   /// fois les champs génériques du flux (`operateur`/`id_transaction`/
   /// `montant`/`numero_emetteur`, fournis par `YkManualPaymentFlow`) et

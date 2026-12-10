@@ -27,12 +27,23 @@ class AbonnementInfo {
     this.libelleAbonnementCycle,
     this.prixPresentielMensuel = 0,
     this.prixPresentielAnnuel = 0,
+    this.prixCycle = 0,
+    this.prixPresentielCycle = 0,
+    this.cycleEstAnnee = false,
+    this.departementNom = '',
   });
 
   /// Formation hybride : abonnement aux cours en présentiel (0 = non
   /// proposé). Ne débloque rien en ligne.
   final int prixPresentielMensuel;
   final int prixPresentielAnnuel;
+
+  /// Forfaits cycle (0 = non proposé, ou cycle de 12 mois : le cycle est
+  /// alors l'année).
+  final int prixCycle;
+  final int prixPresentielCycle;
+  final bool cycleEstAnnee;
+  final String departementNom;
 
   /// Nom de l'offre payée au prix [prixAnnuel] (365 jours) : « Abonnement
   /// annuel ». `null` avec un serveur pas encore à jour.
@@ -63,6 +74,10 @@ class AbonnementInfo {
     libelleAbonnementCycle: json['libelle_abonnement_cycle'] as String?,
     prixPresentielMensuel: (json['prix_presentiel_mensuel'] as num?)?.toInt() ?? 0,
     prixPresentielAnnuel: (json['prix_presentiel_annuel'] as num?)?.toInt() ?? 0,
+    prixCycle: (json['prix_cycle'] as num?)?.toInt() ?? 0,
+    prixPresentielCycle: (json['prix_presentiel_cycle'] as num?)?.toInt() ?? 0,
+    cycleEstAnnee: json['cycle_est_annee'] as bool? ?? false,
+    departementNom: json['departement_nom'] as String? ?? '',
   );
 }
 

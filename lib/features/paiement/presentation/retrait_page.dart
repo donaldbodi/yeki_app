@@ -38,10 +38,18 @@ class _RetraitPageState extends State<RetraitPage> {
     super.dispose();
   }
 
+  /// Montant saisi s'il est valide : strictement positif et jamais au-delà
+  /// du solde du compte Yéki (le serveur refuse aussi tout dépassement).
+  int? _montantValide(String texte) {
+    final montant = int.tryParse(texte.trim());
+    if (montant == null || montant <= 0 || montant > _controller.solde) return null;
+    return montant;
+  }
+
   Future<void> _lancerFlux() async {
-    final montant = int.tryParse(_montantCtrl.text.trim());
+    final montant = _montantValide(_montantCtrl.text);
     final params = _controller.parametres;
-    if (montant == null || montant <= 0 || params == null) return;
+    if (montant == null || params == null) return;
 
     final ok = await YkManualPaymentFlow.show(
       context,
@@ -99,15 +107,30 @@ class _RetraitPageState extends State<RetraitPage> {
                 ),
               ),
               SizedBox(height: YkSpacing.md),
-              YkTextField(
-                controller: _montantCtrl,
-                label: 'Montant à retirer',
-                hint: 'Ex. 10000',
-                type: YkTextFieldType.number,
-                required: true,
+              // Le bouton reste désactivé tant que le montant dépasse le solde.
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _montantCtrl,
+                builder: (context, valeur, _) {
+                  final montant = int.tryParse(valeur.text.trim());
+                  final depasse = montant != null && montant > _controller.solde;
+                  final valide = _montantValide(valeur.text) != null;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      YkTextField(
+                        controller: _montantCtrl,
+                        label: 'Montant à retirer',
+                        hint: 'Au plus ${_controller.solde} FCFA',
+                        type: YkTextFieldType.number,
+                        required: true,
+                        errorText: depasse ? 'Montant supérieur à votre solde (${_controller.solde} FCFA).' : null,
+                      ),
+                      SizedBox(height: YkSpacing.lg),
+                      YkButton(label: 'Continuer', isEnabled: valide, onPressed: valide ? _lancerFlux : null),
+                    ],
+                  );
+                },
               ),
-              SizedBox(height: YkSpacing.lg),
-              YkButton(label: 'Continuer', onPressed: _lancerFlux),
             ],
           );
         },

@@ -62,5 +62,7 @@ List<CycleDepartement> calculerCycles({
   ];
 }
 
-/// Libellé de l'abonnement payé au prix du cycle (même texte que le serveur).
-const String kLibelleAbonnementCycle = 'Abonnement annuel';
+/// Nom du forfait cycle (même texte que le serveur,
+/// `apps/formation/cycles.py:libelle_abonnement_cycle`) : un cycle de 12 mois
+/// est une année.
+String libelleForfaitCycle(int dureeMois) => dureeMois >= 12 ? 'Forfait année' : 'Forfait cycle ($dureeMois mois)';

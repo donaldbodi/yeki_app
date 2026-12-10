@@ -60,6 +60,10 @@ void ouvrirDepartementForm({
   // période du cycle.)
   final prixPresentielAnnuelCtrl = TextEditingController(text: (d['prix_presentiel_annuel'] ?? 0).toString());
   final prixPresentielMensuelCtrl = TextEditingController(text: (d['prix_presentiel_mensuel'] ?? 0).toString());
+  // Forfaits cycle (en ligne et présentiel) : distincts de l'année quand le
+  // cycle dure moins de 12 mois ; un cycle de 12 mois est une année.
+  final prixCycleCtrl = TextEditingController(text: (d['prix_cycle'] ?? 0).toString());
+  final prixPresentielCycleCtrl = TextEditingController(text: (d['prix_presentiel_cycle'] ?? 0).toString());
   final certificatCtrl = TextEditingController(text: d['certificat_delivre'] ?? '');
   final prerequisCtrl = TextEditingController(text: d['prerequis'] ?? '');
   final objectifsCtrl = TextEditingController(text: d['objectifs'] ?? '');
@@ -107,16 +111,21 @@ void ouvrirDepartementForm({
   }
   FormationRepository().niveauxFormation().then((n) => niveauxFormationDisponibles = n).catchError((_) => <NiveauFormation>[]);
 
-  bool estHybride() => typeParcours == 'formation' && mode == 'hybride';
+  /// Forfaits présentiel proposés partout, sauf formation 100 % à distance.
+  bool offrePresentiel() => !(typeParcours == 'formation' && mode == 'distance');
+
+  /// Un cycle de 12 mois est une année : pas de forfait cycle distinct.
+  bool cycleDistinct() => cycleDuree < 12;
+
+  int prix(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
 
   Future<void> soumettre(BuildContext ctx, StateSetter setS) async {
     final manquants = [
-      if (estHybride() && prixPresentielAnnuelCtrl.text.trim().isEmpty) "le prix de l'abonnement annuel en présentiel",
-      if (estHybride() && prixPresentielMensuelCtrl.text.trim().isEmpty) "le prix de l'abonnement mensuel en présentiel",
       if (nomCtrl.text.trim().isEmpty) 'le nom',
       if (cycleDebut == null) 'la date de début du cycle',
-      if (prixAnnuelCtrl.text.trim().isEmpty) "le prix de l'abonnement sur le cycle",
-      if (prixMensuelCtrl.text.trim().isEmpty) "le prix de l'abonnement mensuel",
+      if (prixMensuelCtrl.text.trim().isEmpty) 'le prix du forfait mois en ligne',
+      if (cycleDistinct() && prixCycleCtrl.text.trim().isEmpty) 'le prix du forfait cycle en ligne',
+      if (prixAnnuelCtrl.text.trim().isEmpty) 'le prix du forfait année en ligne',
       if (typeParcours == 'formation' && !estFormationMetier && !estFormationClassique) 'le type de formation',
     ];
     if (manquants.isNotEmpty) {
@@ -128,8 +137,16 @@ void ouvrirDepartementForm({
     final donnees = <String, dynamic>{
       'nom': nomCtrl.text.trim(),
       'description': descCtrl.text.trim(),
-      'prix_mensuel': int.tryParse(prixMensuelCtrl.text.trim()) ?? 0,
-      'prix_annuel': int.tryParse(prixAnnuelCtrl.text.trim()) ?? 0,
+      'prix_mensuel': prix(prixMensuelCtrl),
+      'prix_annuel': prix(prixAnnuelCtrl),
+      'prix_cycle': cycleDistinct() ? prix(prixCycleCtrl) : prix(prixAnnuelCtrl),
+      // Forfaits présentiel : facultatifs (0 = non proposé), ne débloquent
+      // rien dans l'application.
+      'prix_presentiel_mensuel': offrePresentiel() ? prix(prixPresentielMensuelCtrl) : 0,
+      'prix_presentiel_cycle': !offrePresentiel()
+          ? 0
+          : (cycleDistinct() ? prix(prixPresentielCycleCtrl) : prix(prixPresentielAnnuelCtrl)),
+      'prix_presentiel_annuel': offrePresentiel() ? prix(prixPresentielAnnuelCtrl) : 0,
       'niveaux_accessibles': niveauxSelectionnes,
       'acces_restreint': accesRestreint,
       'mode': mode,
@@ -159,9 +176,6 @@ void ouvrirDepartementForm({
       if (estFormationMetier) donnees['niveau_formation'] = niveauFormation;
       // La durée affichée au catalogue est celle du cycle.
       donnees['duree_formation'] = cycleDuree == 1 ? '1 mois' : '$cycleDuree mois';
-      // Hors mode hybride, pas d'abonnement aux cours en présentiel.
-      donnees['prix_presentiel_annuel'] = estHybride() ? (int.tryParse(prixPresentielAnnuelCtrl.text.trim()) ?? 0) : 0;
-      donnees['prix_presentiel_mensuel'] = estHybride() ? (int.tryParse(prixPresentielMensuelCtrl.text.trim()) ?? 0) : 0;
       donnees['domaine'] = domaineCtrl.text.trim();
       donnees['ville'] = villeCtrl.text.trim();
       donnees['certificat_delivre'] = certificatCtrl.text.trim();
@@ -257,13 +271,13 @@ void ouvrirDepartementForm({
     final cycles = cycleDebut == null
         ? const <CycleDepartement>[]
         : calculerCycles(debut: cycleDebut!, dureeMois: cycleDuree, nombre: cycleNombre, placement: placement);
-    const libelle = kLibelleAbonnementCycle;
+    final libelle = libelleForfaitCycle(cycleDuree);
     final format = DateFormat('d MMM yyyy', 'fr_FR');
 
     return [
-      titreSection(ctx, 'Cycles et abonnement'),
+      titreSection(ctx, 'Cycles'),
       Text(
-        'Le classement est remis à zéro à la fin de chaque cycle, et le forum n’est ouvert que pendant les cycles. Les cycles recommencent chaque année.',
+        'Le classement est remis à zéro à la fin de chaque cycle. Les cycles recommencent chaque année.',
         style: YkTypography.caption(ctx).copyWith(color: YkColors.textSecondary(ctx)),
       ),
       SizedBox(height: YkSpacing.sm),
@@ -340,20 +354,69 @@ void ouvrirDepartementForm({
           ),
         ),
       ],
-      SizedBox(height: YkSpacing.sm),
-      YkTextField(
-        controller: prixAnnuelCtrl,
-        label: '$libelle (FCFA) *',
-        type: YkTextFieldType.number,
-        hint: 'Valable 1 an (365 jours) · 0 = indisponible',
+      titreSection(ctx, 'Forfaits en ligne'),
+      Text(
+        cycleDistinct()
+            ? 'Seuls les forfaits en ligne débloquent les cours dans l’application. Le forfait cycle donne les '
+                  'contenus pendant 1 an, mais le forum et les devoirs seulement jusqu’à la fin du cycle payé.'
+            : 'Seuls les forfaits en ligne débloquent les cours dans l’application. Le cycle dure un an : '
+                  'le forfait cycle est le forfait année.',
+        style: YkTypography.caption(ctx).copyWith(color: YkColors.textSecondary(ctx)),
       ),
       SizedBox(height: YkSpacing.sm),
       YkTextField(
         controller: prixMensuelCtrl,
-        label: 'Abonnement mensuel (FCFA) *',
+        label: 'Forfait mois (FCFA) *',
         type: YkTextFieldType.number,
         hint: 'Valable 30 jours · 0 = indisponible',
       ),
+      if (cycleDistinct()) ...[
+        SizedBox(height: YkSpacing.sm),
+        YkTextField(
+          controller: prixCycleCtrl,
+          label: '$libelle (FCFA) *',
+          type: YkTextFieldType.number,
+          hint: 'Forum et devoirs jusqu’à la fin du cycle · 0 = indisponible',
+        ),
+      ],
+      SizedBox(height: YkSpacing.sm),
+      YkTextField(
+        controller: prixAnnuelCtrl,
+        label: 'Forfait année (FCFA) *',
+        type: YkTextFieldType.number,
+        hint: 'Tout pendant 1 an (365 jours) · 0 = indisponible',
+      ),
+      if (offrePresentiel()) ...[
+        titreSection(ctx, 'Forfaits présentiel'),
+        Text(
+          'Facultatifs (0 = non proposé). Payables seuls ou avec un forfait en ligne (total calculé '
+          'automatiquement) ; ils ne débloquent rien dans l’application.',
+          style: YkTypography.caption(ctx).copyWith(color: YkColors.textSecondary(ctx)),
+        ),
+        SizedBox(height: YkSpacing.sm),
+        YkTextField(
+          controller: prixPresentielMensuelCtrl,
+          label: 'Présentiel par mois (FCFA)',
+          type: YkTextFieldType.number,
+          hint: '0 = non proposé',
+        ),
+        if (cycleDistinct()) ...[
+          SizedBox(height: YkSpacing.sm),
+          YkTextField(
+            controller: prixPresentielCycleCtrl,
+            label: 'Présentiel par cycle (FCFA)',
+            type: YkTextFieldType.number,
+            hint: '0 = non proposé',
+          ),
+        ],
+        SizedBox(height: YkSpacing.sm),
+        YkTextField(
+          controller: prixPresentielAnnuelCtrl,
+          label: 'Présentiel par an (FCFA)',
+          type: YkTextFieldType.number,
+          hint: '0 = non proposé',
+        ),
+      ],
     ];
   }
 
@@ -415,27 +478,6 @@ void ouvrirDepartementForm({
           YkChip(label: m.value, variant: YkChipVariant.filter, selected: mode == m.key, onPressed: () => setS(() => mode = m.key)),
       ],
     ),
-    if (estHybride()) ...[
-      titreSection(ctx, 'Abonnement aux cours en présentiel'),
-      Text(
-        "Proposé à l'apprenant seul ou avec les cours en ligne. Seul l'abonnement en ligne donne accès au contenu en ligne.",
-        style: YkTypography.caption(ctx).copyWith(color: YkColors.textSecondary(ctx)),
-      ),
-      SizedBox(height: YkSpacing.sm),
-      YkTextField(
-        controller: prixPresentielAnnuelCtrl,
-        label: 'Abonnement annuel en présentiel (FCFA) *',
-        type: YkTextFieldType.number,
-        hint: 'Valable 1 an (365 jours) · 0 = indisponible',
-      ),
-      SizedBox(height: YkSpacing.sm),
-      YkTextField(
-        controller: prixPresentielMensuelCtrl,
-        label: 'Abonnement mensuel en présentiel (FCFA) *',
-        type: YkTextFieldType.number,
-        hint: 'Valable 30 jours · 0 = indisponible',
-      ),
-    ],
     SizedBox(height: YkSpacing.sm),
     YkTextField(controller: certificatCtrl, label: 'Certificat délivré', hint: 'Ex : Certificat Python…'),
     SizedBox(height: YkSpacing.sm),

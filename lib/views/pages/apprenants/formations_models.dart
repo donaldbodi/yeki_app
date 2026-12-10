@@ -86,9 +86,11 @@ class DepartementItem {
   /// Prix réels des abonnements (voir `prix_departement.dart`).
   final int prixMensuel;
   final int prixAnnuel;
-  bool get estGratuit => prix_utils.estGratuit(prixMensuel: prixMensuel, prixAnnuel: prixAnnuel, prix: prix);
+  final int prixCycle;
+  bool get estGratuit =>
+      prix_utils.estGratuit(prixMensuel: prixMensuel, prixAnnuel: prixAnnuel, prixCycle: prixCycle, prix: prix);
   String get libellePrix =>
-      prix_utils.libellePrixDepartement(prixMensuel: prixMensuel, prixAnnuel: prixAnnuel, prix: prix);
+      prix_utils.libellePrixDepartement(prixMensuel: prixMensuel, prixAnnuel: prixAnnuel, prixCycle: prixCycle, prix: prix);
   final int nbCours;
   final double progressionMoyenne;
   final String statut;
@@ -136,6 +138,7 @@ class DepartementItem {
     required this.prixPresentiel,
     this.prixMensuel = 0,
     this.prixAnnuel = 0,
+    this.prixCycle = 0,
     required this.nbCours,
     required this.progressionMoyenne,
     required this.statut,
@@ -182,6 +185,7 @@ class DepartementItem {
       prixPresentiel: json['prix_presentiel'] ?? 0,
       prixMensuel: (json['prix_mensuel'] as num?)?.toInt() ?? 0,
       prixAnnuel: (json['prix_annuel'] as num?)?.toInt() ?? 0,
+      prixCycle: (json['prix_cycle'] as num?)?.toInt() ?? 0,
       nbCours: json['nb_cours'] ?? 0,
       progressionMoyenne: (json['progression_moyenne'] as num?)?.toDouble() ?? 0.0,
       statut: json['statut'] ?? 'NOUVEAU',

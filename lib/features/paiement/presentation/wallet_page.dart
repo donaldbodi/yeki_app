@@ -281,12 +281,15 @@ class _WalletPageState extends State<WalletPage> {
                           ],
                         ),
                       ),
-                      YkButton(
-                        label: 'Facture',
-                        size: YkButtonSize.sm,
-                        variant: YkButtonVariant.ghost,
+                      YkIconButton(
                         icon: Icons.print_rounded,
+                        label: 'Imprimer la facture',
                         onPressed: () => _ouvrirFacture(f),
+                      ),
+                      YkIconButton(
+                        icon: Icons.download_rounded,
+                        label: 'Télécharger la facture',
+                        onPressed: () => _ouvrirFacture(f, telecharger: true),
                       ),
                     ],
                   ),
@@ -299,25 +302,31 @@ class _WalletPageState extends State<WalletPage> {
   }
 
   String _libelleFacture(DemandePaiementManuel f) {
-    final periode = f.typeAbonnement == 'annuel' ? 'annuel' : 'mensuel';
+    final periode = switch (f.typeAbonnement) {
+      'annuel' => 'année',
+      'cycle' => 'cycle',
+      _ => 'mois',
+    };
     final dept = f.departementNom.isEmpty ? '' : ' — ${f.departementNom}';
     switch (f.categorie) {
       case 'presentiel':
-        return 'Abonnement $periode, cours en présentiel$dept';
+        return 'Forfait $periode, présentiel$dept';
       case 'abonnement':
         return f.montantPresentiel > 0
-            ? 'Abonnement $periode, cours en ligne et en présentiel$dept'
-            : 'Abonnement $periode, cours en ligne$dept';
+            ? 'Forfait $periode, en ligne et présentiel$dept'
+            : 'Forfait $periode, en ligne$dept';
       default:
         return 'Inscription$dept';
     }
   }
 
-  Future<void> _ouvrirFacture(DemandePaiementManuel f) async {
+  /// Aperçu (imprimer / enregistrer en PDF) ou téléchargement direct.
+  Future<void> _ouvrirFacture(DemandePaiementManuel f, {bool telecharger = false}) async {
     final total = f.montantConstate ?? f.montant;
     final presentiel = f.montantPresentiel.clamp(0, total).toInt();
+    final action = telecharger ? FactureService.telechargerFacture : FactureService.ouvrirFacture;
     try {
-      await FactureService.ouvrirFacture(
+      await action(
         reference: 'YK-${f.id}',
         clientNom: _nomClient,
         clientEmail: '',

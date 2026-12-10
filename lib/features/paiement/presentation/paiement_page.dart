@@ -97,8 +97,10 @@ class _PaiementPageState extends State<PaiementPage> {
   void initState() {
     super.initState();
     _controller = PaiementController();
-    _controller.charger();
+    _charger();
   }
+
+  void _charger() => _controller.charger(departementAbonnement: _estAbonnement ? widget.departementId : null);
 
   @override
   void dispose() {
@@ -109,46 +111,68 @@ class _PaiementPageState extends State<PaiementPage> {
   bool get _estAbonnement =>
       widget.type == PaiementType.abonnementMensuel || widget.type == PaiementType.abonnementAnnuel;
 
-  /// Choix entre les offres : accès à un département, ou abonnement
-  /// Premium dont le département propose aussi l'abonnement sur le cycle.
-  bool get _afficherPaywall =>
-      widget.type == PaiementType.accesDepartement ||
-      (_estAbonnement && ((widget.montantAnnuel ?? 0) > 0 || _formulesPresentiel));
+  // ── Forfaits d'abonnement : mois, cycle, année ; en ligne, présentiel ou
+  // les deux (total calculé). Seuls les forfaits en ligne débloquent la
+  // plateforme. Prix réels du département (`_controller.offres`), sinon
+  // ceux passés à la page.
+  static const _periodicites = ['mensuel', 'cycle', 'annuel'];
 
-  /// Abonnement d'une formation hybride : choix en ligne / présentiel / les deux.
-  bool get _formulesPresentiel =>
-      _estAbonnement && ((widget.montantPresentielMensuel ?? 0) > 0 || (widget.montantPresentielAnnuel ?? 0) > 0);
+  /// Prix du forfait en ligne [p] (0 = non proposé). Un cycle de 12 mois
+  /// est une année : pas de forfait cycle distinct.
+  int _enLigne(String p) {
+    final o = _controller.offres;
+    return switch (p) {
+      'cycle' => o == null || o.cycleEstAnnee ? 0 : o.prixCycle,
+      'annuel' => o?.prixAnnuel ?? widget.montantAnnuel ?? 0,
+      _ => o?.prixMensuel ?? widget.montant,
+    };
+  }
 
-  String get _dureeAcces => _controller.periodicite == 'annuel' ? '1 an' : '1 mois';
+  /// Prix du forfait présentiel [p] (0 = non proposé).
+  int _presentiel(String p) {
+    final o = _controller.offres;
+    return switch (p) {
+      'cycle' => o == null || o.cycleEstAnnee ? 0 : o.prixPresentielCycle,
+      'annuel' => o?.prixPresentielAnnuel ?? widget.montantPresentielAnnuel ?? 0,
+      _ => o?.prixPresentielMensuel ?? widget.montantPresentielMensuel ?? 0,
+    };
+  }
+
+  /// Choix entre les offres : accès à un département, ou forfaits d'abonnement.
+  bool get _afficherPaywall => widget.type == PaiementType.accesDepartement || _estAbonnement;
+
+  /// Le département propose des forfaits présentiel : choix en ligne /
+  /// présentiel / les deux.
+  bool get _formulesPresentiel => _estAbonnement && _periodicites.any((p) => _presentiel(p) > 0);
+
+  String get _dureeAcces => switch (_controller.periodicite) {
+    'annuel' => '1 an',
+    'cycle' => "contenus 1 an, forum et devoirs jusqu'à la fin du cycle",
+    _ => '1 mois',
+  };
 
   bool get _presentielDisponible => (widget.montantPresentiel ?? 0) > 0;
 
-  /// Montant de la formule choisie pour une périodicité donnée.
-  int _montantPour(String periodicite) {
-    final enLigne = periodicite == 'annuel' ? (widget.montantAnnuel ?? 0) : widget.montant;
-    if (!_formulesPresentiel) return enLigne;
-    final presentiel =
-        periodicite == 'annuel' ? (widget.montantPresentielAnnuel ?? 0) : (widget.montantPresentielMensuel ?? 0);
-    switch (_controller.formule) {
-      case 'presentiel':
-        return presentiel;
-      case 'les_deux':
-        return enLigne + presentiel;
-      default:
-        return enLigne;
-    }
+  /// Montant du forfait [p] dans la formule choisie (0 = non proposé) ;
+  /// « les deux » : total en ligne + présentiel.
+  int _montantPour(String p) {
+    final enLigne = _enLigne(p);
+    final presentiel = _presentiel(p);
+    return switch (_controller.formule) {
+      'presentiel' => presentiel,
+      'les_deux' => enLigne > 0 && presentiel > 0 ? enLigne + presentiel : 0,
+      _ => enLigne,
+    };
   }
 
   /// Part « cours en présentiel » du montant (facture, serveur).
   int get _partPresentielle {
     if (!_formulesPresentiel || _controller.formule == 'en_ligne') return 0;
-    return _controller.periodicite == 'annuel'
-        ? (widget.montantPresentielAnnuel ?? 0)
-        : (widget.montantPresentielMensuel ?? 0);
+    return _presentiel(_controller.periodicite);
   }
 
   int get _montantBase {
-    if (_formulesPresentiel) return _montantPour(_controller.periodicite);
+    if (_estAbonnement) return _montantPour(_controller.periodicite);
     return _afficherPaywall && _controller.periodicite == 'annuel' && widget.montantAnnuel != null
         ? widget.montantAnnuel!
         : widget.montant;
@@ -270,7 +294,8 @@ class _PaiementPageState extends State<PaiementPage> {
 
   Future<void> _genererFacturePresentiel(String reference, {bool immediat = false}) async {
     try {
-      final facture = await FactureService.genererFacture(
+      // Aperçu d'où l'on imprime ou enregistre en PDF (web et mobile).
+      await FactureService.ouvrirFacture(
         reference: reference,
         clientNom: 'Apprenant Yéki',
         clientEmail: '',
@@ -282,7 +307,6 @@ class _PaiementPageState extends State<PaiementPage> {
         departementNom: widget.titre,
         moyenPaiement: immediat ? 'CinetPay' : 'Mobile Money (Orange/MTN)',
       );
-      await FactureService.imprimerFacture(facture);
     } catch (_) {
       // Génération de facture non bloquante — le paiement lui-même a
       // déjà réussi, une facture manquée ne doit pas remonter en erreur.
@@ -304,7 +328,7 @@ class _PaiementPageState extends State<PaiementPage> {
             return YkErrorState(
               message: 'Impossible de charger les informations de paiement.',
               cause: 'Vérifiez votre connexion internet.',
-              onRetry: _controller.charger,
+              onRetry: _charger,
             );
           }
           final params = _controller.parametres!;
@@ -341,7 +365,7 @@ class _PaiementPageState extends State<PaiementPage> {
     final explication = switch (_controller.formule) {
       'presentiel' => "Cours en salle uniquement : ne donne pas accès au contenu en ligne.",
       'les_deux' => 'Cours en ligne (tout le contenu en ligne) et cours en salle.',
-      _ => 'Tout le contenu en ligne : vidéos, devoirs, corrections, forum.',
+      _ => 'Tout le contenu en ligne : vidéos, devoirs, corrections, forum (selon le forfait).',
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -364,7 +388,7 @@ class _PaiementPageState extends State<PaiementPage> {
   }
 
   Widget _buildPaywall(BuildContext context) {
-    if (_formulesPresentiel) return _buildPaywallFormules(context);
+    if (_estAbonnement) return _buildForfaits(context);
     return YkPaywall(
       title: _estAbonnement
           ? 'Abonnement Premium'
@@ -401,33 +425,70 @@ class _PaiementPageState extends State<PaiementPage> {
     );
   }
 
-  /// Offres mensuelle et annuelle de la formule choisie (formation hybride).
-  Widget _buildPaywallFormules(BuildContext context) {
-    final mensuel = _montantPour('mensuel');
-    final annuel = _montantPour('annuel');
-    final libelleFormule = switch (_controller.formule) {
-      'presentiel' => 'cours en présentiel',
-      'les_deux' => 'cours en ligne et en présentiel',
-      _ => 'cours en ligne',
+  /// Forfaits mois / cycle / année de la formule choisie (en ligne,
+  /// présentiel ou les deux, total calculé automatiquement).
+  Widget _buildForfaits(BuildContext context) {
+    final formule = _controller.formule;
+    final libelleFormule = switch (formule) {
+      'presentiel' => 'présentiel',
+      'les_deux' => 'en ligne + présentiel',
+      _ => 'en ligne',
     };
-    return YkPaywall(
-      title: 'Abonnement — $libelleFormule',
-      description: widget.titre,
-      features: const [],
-      plans: [
-        if (mensuel > 0)
+    final libelleCycle = _controller.offres?.libelleAbonnementCycle ?? 'Forfait cycle';
+    String nom(String p) => switch (p) {
+      'cycle' => libelleCycle,
+      'annuel' => 'Forfait année',
+      _ => 'Forfait mois',
+    };
+    String unite(String p) => switch (p) {
+      'cycle' => '/cycle',
+      'annuel' => '/an',
+      _ => '/mois',
+    };
+    final mensuelEnLigne = _enLigne('mensuel');
+    final plans = <YkPaywallPlan>[
+      for (final p in _periodicites)
+        if (_montantPour(p) > 0)
           YkPaywallPlan(
-            label: 'Mensuel',
-            priceLabel: '$mensuel FCFA/mois',
-            onSelect: () => _lancerFluxManuel(periodiciteChoisie: 'mensuel'),
+            label: nom(p),
+            priceLabel: '${_montantPour(p)} FCFA${unite(p)}',
+            badge: p == 'mensuel' ? widget.badge : null,
+            ancienPrixLabel: p == 'mensuel' && widget.badge == 'Promotion' && widget.ancienPrixMensuel != null
+                ? '${widget.ancienPrixMensuel} FCFA'
+                : null,
+            economieLabel: formule == 'les_deux'
+                ? 'En ligne ${_enLigne(p)} + présentiel ${_presentiel(p)} FCFA'
+                : (formule == 'en_ligne' && p == 'annuel' && mensuelEnLigne * 12 > _enLigne(p)
+                      ? 'Économisez ${mensuelEnLigne * 12 - _enLigne(p)} FCFA vs 12 mois'
+                      : null),
+            onSelect: () => _lancerFluxManuel(periodiciteChoisie: p),
           ),
-        if (annuel > 0)
-          YkPaywallPlan(
-            label: widget.libelleCycle ?? 'Abonnement annuel',
-            priceLabel: '$annuel FCFA/an',
-            economieLabel: mensuel > 0 && mensuel * 12 > annuel ? 'Économisez ${mensuel * 12 - annuel} FCFA vs mensuel' : null,
-            onSelect: () => _lancerFluxManuel(periodiciteChoisie: 'annuel'),
+    ];
+    final avecEnLigne = formule != 'presentiel';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        YkPaywall(
+          title: 'Forfaits — $libelleFormule',
+          description: widget.titre,
+          features: [
+            if (avecEnLigne) ...[
+              'Forfait mois : tout le contenu en ligne pendant 30 jours.',
+              if (_enLigne('cycle') > 0)
+                '$libelleCycle : contenus pendant 1 an ; forum et devoirs jusqu’à la fin du cycle payé.',
+              'Forfait année : tout pendant 1 an, forum et devoirs compris.',
+            ] else
+              'Cours en salle uniquement : ne débloque rien dans l’application.',
+          ],
+          plans: plans,
+        ),
+        if (plans.isEmpty) ...[
+          SizedBox(height: YkSpacing.sm),
+          Text(
+            'Aucun forfait de ce type n’est proposé pour ce département.',
+            style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
           ),
+        ],
       ],
     );
   }
