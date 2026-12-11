@@ -403,6 +403,8 @@ class _ProfilPageState extends State<ProfilPage> with SingleTickerProviderStateM
       padding: EdgeInsets.symmetric(horizontal: YkSpacing.md),
       child: YkSection(
         title: 'Parcours',
+        actionLabel: 'Mes départements',
+        onAction: () => context.pushNamed(AppRoute.monCursus),
         child: Row(
           children: [
             Expanded(child: _miniCard(context, _profil['cursus']?.toString() ?? 'Non défini', Icons.route_rounded)),

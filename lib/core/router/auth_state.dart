@@ -148,6 +148,15 @@ class AuthStateNotifier extends ValueNotifier<YekiAuthSnapshot> {
     await clearSession();
   }
 
+  /// Passage sur un autre compte lié (même personne, autre niveau) : la
+  /// session courante est fermée localement (cache, jeton push) puis celle
+  /// du compte choisi est ouverte — le routeur renvoie vers l'accueil.
+  Future<void> changerDeSession({required String token, required String role}) async {
+    _deconnexionVolontaire = true;
+    await clearSession();
+    await login(token: token, role: role);
+  }
+
   /// Vrai juste après une déconnexion demandée par l'utilisateur : la page
   /// de connexion s'ouvre alors sans « retour » vers la page quittée (qui
   /// renvoyait l'utilisateur sur Paramètres après sa reconnexion). Une

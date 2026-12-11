@@ -31,6 +31,8 @@ import 'package:yeki/features/olympiades/presentation/olympiades_page.dart';
 import 'package:yeki/views/pages/apprenants/devoirs_page.dart';
 import 'package:yeki/views/pages/apprenants/repetiteurs_page.dart';
 import 'package:yeki/views/pages/apprenants/settings_page.dart';
+import 'package:yeki/features/comptes/presentation/changer_niveau_page.dart';
+import 'package:yeki/features/comptes/presentation/mon_cursus_page.dart';
 import 'package:yeki/views/pages/apprenants/cours_detail_page.dart';
 import 'package:yeki/views/pages/apprenants/detail_lecon_page.dart';
 import 'package:yeki/views/pages/apprenants/lecture_lecon_page.dart';
@@ -247,6 +249,18 @@ final GoRouter appRouter = GoRouter(
       name: AppRoute.settings,
       parentNavigatorKey: rootNavigatorKey,
       builder: (context, state) => const SettingsPage(),
+    ),
+    GoRoute(
+      path: AppPath.monCursus,
+      name: AppRoute.monCursus,
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => const MonCursusPage(),
+    ),
+    GoRoute(
+      path: AppPath.changerNiveau,
+      name: AppRoute.changerNiveau,
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => const ChangerNiveauPage(),
     ),
     GoRoute(
       path: AppPath.coursDetail,

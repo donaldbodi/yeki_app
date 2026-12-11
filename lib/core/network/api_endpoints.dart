@@ -29,6 +29,9 @@ class AccountsEndpoints {
   static const String authRegister = '/auth/register/';
   static const String authResetPassword = '/auth/reset-password/';
   static const String authVerifyOtp = '/auth/verify-otp/';
+  static const String authComptes = '/auth/comptes/';
+  static const String authComptesChanger = '/auth/comptes/changer/';
+  static const String authChangerNiveau = '/auth/changer-niveau/';
   static const String enseignantAdminDashboard = '/enseignant/admin/dashboard/';
   static const String enseignantDashboard = '/enseignant/dashboard/';
   static const String enseignants = '/enseignants/';
@@ -131,6 +134,8 @@ class FormationEndpoints {
   static const String apprenantFormations = '/apprenant/formations/';
   static const String apprenantMesDepartements = '/apprenant/mes-departements/';
   static String apprenantMonDepartement(int id) => '/apprenant/mes-departements/$id/';
+  static const String apprenantMonCursus = '/apprenant/mon-cursus/';
+  static const String apprenantMonCursusActiver = '/apprenant/mon-cursus/activer/';
   static String apprenantLeconLike(int lecon_id) => '/apprenant/lecon/$lecon_id/like/';
   static const String apprenantLecturesRecentes = '/apprenant/lectures-recentes/';
   static const String apprenantMarquerLecon = '/apprenant/marquer-lecon/';

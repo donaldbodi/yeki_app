@@ -122,6 +122,8 @@ final Map<String, RouteAccess> routeAccessByName = {
     'enseignant_admin',
   }),
   AppRoute.profileEdit: RouteAccess.anyAuthenticated,
+  AppRoute.monCursus: RouteAccess.apprenant,
+  AppRoute.changerNiveau: RouteAccess.apprenant,
 
   // Partagé.
   AppRoute.profile: RouteAccess.anyAuthenticated,

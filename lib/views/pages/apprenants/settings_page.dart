@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -13,6 +14,7 @@ import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/features/comptes/presentation/comptes_lies_actions.dart';
 import 'package:yeki/repositories/auth_repository.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -25,6 +27,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final _repo = AuthRepository();
   bool _notifEnabled = true;
   bool _biometry = false;
+  String _version = '';
   static const _lang = 'Français';
 
   @override
@@ -39,6 +42,10 @@ class _SettingsPageState extends State<SettingsPage> {
       _notifEnabled = prefs.getBool('notifications_enabled') ?? true;
       _biometry = prefs.getBool('biometry_enabled') ?? false;
     });
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) setState(() => _version = info.version);
+    } catch (_) {}
   }
 
   Future<void> _sauvegarderParametres() async {
@@ -92,8 +99,9 @@ class _SettingsPageState extends State<SettingsPage> {
       if (!mounted) return;
       YkSnack.success(context, 'Mot de passe modifié avec succès !');
       if (nouveauToken != null) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('token', nouveauToken);
+        // Ancien token révoqué par le serveur : la session locale (stockage
+        // sécurisé compris) passe sur le nouveau.
+        await authState.login(token: nouveauToken, role: authState.value.role ?? '');
       }
       if (mounted) Navigator.pop(context);
     } on ApiException catch (e) {
@@ -142,6 +150,21 @@ class _SettingsPageState extends State<SettingsPage> {
             title: 'Sécurité',
             child: _tuile(context, icon: Icons.lock_reset_rounded, titre: 'Changer le mot de passe', onTap: _ouvrirChangerMdpSheet),
           ),
+          if (authState.value.role == 'apprenant') ...[
+            SizedBox(height: YkSpacing.md),
+            YkSection(
+              title: 'Mon cursus',
+              child: Column(
+                children: [
+                  _tuile(context, icon: Icons.account_tree_rounded, titre: 'Mes départements du cursus', onTap: () => context.pushNamed(AppRoute.monCursus)),
+                  SizedBox(height: YkSpacing.xs),
+                  _tuile(context, icon: Icons.trending_up_rounded, titre: 'Changer de niveau', onTap: () => context.pushNamed(AppRoute.changerNiveau)),
+                  SizedBox(height: YkSpacing.xs),
+                  _tuile(context, icon: Icons.switch_account_rounded, titre: 'Changer de compte', onTap: () => ouvrirChangementDeCompte(context)),
+                ],
+              ),
+            ),
+          ],
           SizedBox(height: YkSpacing.md),
           YkSection(
             title: 'Notifications',
@@ -192,7 +215,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           SizedBox(height: YkSpacing.lg),
-          Center(child: Text('Yéki v1.0.3', style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context)))),
+          Center(child: Text(_version.isEmpty ? 'Yéki' : 'Yéki v$_version', style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context)))),
         ],
       ),
     );

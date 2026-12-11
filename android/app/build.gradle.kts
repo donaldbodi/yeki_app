@@ -31,6 +31,12 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true  // Important
+        // Processeurs des téléphones Android seulement : sans ce filtre, les
+        // bibliothèques natives des extensions (lecteur PDF…) embarquent
+        // aussi leurs variantes x86/x86_64 (émulateurs), environ 15 Mo.
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+        }
     }
 
     // Clé de signature définitive (même clé pour toutes les versions, pour

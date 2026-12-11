@@ -1,5 +1,6 @@
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/network/api_endpoints.dart';
+import 'package:yeki/models/compte_lie.dart' show MonCursus;
 import 'package:yeki/views/pages/apprenants/formations_models.dart' show CoursItem, DepartementItem;
 import 'package:yeki/views/pages/enseignants/departement_models.dart' show DepartementCadreDetail;
 
@@ -186,6 +187,23 @@ class FormationRepository {
   /// abonnements et son accès à ce département.
   Future<void> retirerDeMaListe(int departementId) async {
     await _api.delete(FormationEndpoints.apprenantMonDepartement(departementId));
+  }
+
+  /// Départements du cursus de l'apprenant : suivis (dont l'actif) et
+  /// ceux qu'il peut encore ajouter, dans le même parcours.
+  Future<MonCursus> monCursus() async {
+    final data = await _api.get(FormationEndpoints.apprenantMonCursus);
+    return MonCursus.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  Future<void> ajouterDepartementCursus(int departementId) async {
+    await _api.post(FormationEndpoints.apprenantMonCursus, data: {'departement_id': departementId});
+  }
+
+  /// Change le département actif. Niveau, abonnements et progression
+  /// restent inchangés ; l'appelant demande ensuite une reconnexion.
+  Future<void> activerDepartementCursus(int departementId) async {
+    await _api.post(FormationEndpoints.apprenantMonCursusActiver, data: {'departement_id': departementId});
   }
 
   /// Niveaux distincts d'un département — endpoint public (consulté avant

@@ -21,6 +21,7 @@ import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/features/comptes/presentation/comptes_lies_actions.dart';
 import 'package:yeki/repositories/auth_repository.dart';
 import 'package:yeki/services/push_notification_service.dart';
 
@@ -88,10 +89,22 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   Future<void> _submitLogin() async {
     _accountInactiveMessage.value = null;
     try {
-      final result = await AuthRepository().login(
+      var result = await AuthRepository().login(
         identifiant: _identCtrl.text.trim(),
         password: _pwdCtrl.text.trim(),
       );
+      if (result.choixCompte) {
+        // E-mail / téléphone partagé par plusieurs comptes (un par
+        // niveau) : l'utilisateur choisit, puis connexion à ce compte.
+        if (!mounted) return;
+        final compte = await choisirCompteLie(context, result.comptes);
+        if (compte == null) return;
+        result = await AuthRepository().login(
+          identifiant: _identCtrl.text.trim(),
+          password: _pwdCtrl.text.trim(),
+          compteId: compte.id,
+        );
+      }
       // Pas de navigation explicite : `authState.login()` met à jour
       // `.value`, ce qui déclenche seul la ré-évaluation du guard
       // (`GoRouter(refreshListenable: authState)`).

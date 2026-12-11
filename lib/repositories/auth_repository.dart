@@ -4,6 +4,7 @@ import 'package:yeki/core/design/components/inputs/yk_file_upload.dart' show YkP
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/network/api_endpoints.dart';
 import 'package:yeki/models/auth_result.dart';
+import 'package:yeki/models/compte_lie.dart';
 import 'package:yeki/models/user_profile.dart';
 
 /// Authentification. Tranche initiale volontairement non-exhaustive —
@@ -13,13 +14,17 @@ class AuthRepository {
 
   AuthRepository({ApiClient? apiClient}) : _api = apiClient ?? ApiClient();
 
+  /// [compteId] : compte choisi quand l'identifiant (e-mail, téléphone)
+  /// correspond à plusieurs comptes liés — voir `AuthResult.choixCompte`.
   Future<AuthResult> login({
     required String identifiant,
     required String password,
+    int? compteId,
   }) async {
     final data = await _api.post(AccountsEndpoints.authLogin, data: {
       'identifier': identifiant,
       'password': password,
+      if (compteId != null) 'compte_id': compteId,
     });
     return AuthResult.fromJson(Map<String, dynamic>.from(data as Map));
   }
@@ -145,5 +150,43 @@ class AuthRepository {
       data: {'old_password': oldPassword, 'new_password': newPassword},
     );
     return Map<String, dynamic>.from(data as Map)['token'] as String?;
+  }
+
+  // ── Comptes liés (un compte par niveau) ─────────────────────────────
+
+  Future<List<CompteLie>> comptesLies() async {
+    final data = await _api.get(AccountsEndpoints.authComptes);
+    final liste = Map<String, dynamic>.from(data as Map)['comptes'] as List? ?? [];
+    return liste.map((e) => CompteLie.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+  }
+
+  /// Token du compte lié choisi (sans ressaisir le mot de passe).
+  Future<AuthResult> changerCompte(int compteId) async {
+    final data = await _api.post(AccountsEndpoints.authComptesChanger, data: {'compte_id': compteId});
+    return AuthResult.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  /// Crée le compte du nouveau niveau (même e-mail, téléphone et mot de
+  /// passe). L'ancien compte reste intact.
+  Future<void> changerNiveau({
+    required String username,
+    required int parcoursId,
+    required int departementId,
+    required String niveau,
+    String? name,
+    DateTime? dateNaissance,
+    String? ville,
+    String? ecole,
+  }) async {
+    await _api.post(AccountsEndpoints.authChangerNiveau, data: {
+      'username': username,
+      'parcours': parcoursId,
+      'departement': departementId,
+      'niveau': niveau,
+      if (name != null) 'name': name,
+      if (dateNaissance != null) 'date_naissance': dateNaissance.toIso8601String().split('T').first,
+      if (ville != null) 'ville': ville,
+      if (ecole != null) 'ecole': ecole,
+    });
   }
 }

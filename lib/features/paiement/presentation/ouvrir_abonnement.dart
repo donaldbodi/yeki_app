@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/models/paiement_models.dart' show AbonnementInfo;
 import 'package:yeki/repositories/paiement_repository.dart';
 
 import 'paiement_page.dart';
@@ -30,9 +31,16 @@ const kMessagePremiumRequis = 'Cette fonctionnalité est réservée aux abonnés
 /// [coursId] : n'importe quel cours DU département concerné (le serveur
 /// résout le département depuis ce cours) — déjà disponible à chacun des
 /// écrans « univers du cours » qui appellent cette fonction.
-Future<void> ouvrirAbonnementPremium(BuildContext context, {required int coursId, String? coursNom}) async {
+Future<void> ouvrirAbonnementPremium(BuildContext context, {required int coursId, String? coursNom}) =>
+    _ouvrir(context, () => PaiementRepository().statutAbonnement(coursId), coursNom);
+
+/// Abonnement à un département donné (gestion des départements du cursus).
+Future<void> ouvrirAbonnementDepartement(BuildContext context, {required int departementId, String? nom}) =>
+    _ouvrir(context, () => PaiementRepository().statutAbonnementDepartement(departementId), nom);
+
+Future<void> _ouvrir(BuildContext context, Future<AbonnementInfo> Function() statutDe, String? coursNom) async {
   try {
-    final statut = await PaiementRepository().statutAbonnement(coursId);
+    final statut = await statutDe();
     if (!statut.disponible) {
       if (context.mounted) {
         YkSnack.error(
