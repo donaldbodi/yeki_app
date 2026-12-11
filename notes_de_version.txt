@@ -1,6 +1,3 @@
 Nouveautés de cette version :
-- Forfaits mois, cycle ou année, en ligne, en présentiel ou les deux.
-- Factures imprimables et téléchargeables.
-- Retrait plafonné au solde du compte Yéki.
-- Connexion au nouveau domaine yekigroupe.com.
-- Mises à jour automatiques réparées (téléchargement avec progression).
+- Application plus légère : environ 77 Mo au lieu de 116 Mo.
+- Les mises à jour s'installent désormais directement depuis l'application.

@@ -85,7 +85,9 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/yeki-release.jks"
           echo "YEKI_KEYSTORE_PATH=$RUNNER_TEMP/yeki-release.jks" >> "$GITHUB_ENV"
       - run: flutter pub get
-      - run: flutter build apk --release
+      # Processeurs ARM seulement (tous les téléphones Android) : les variantes
+      # x86/x86_64 (émulateurs, rares Chromebooks) ajoutaient 44 Mo à l'APK.
+      - run: flutter build apk --release --target-platform android-arm,android-arm64
         env:
           YEKI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           YEKI_KEY_ALIAS: yeki
