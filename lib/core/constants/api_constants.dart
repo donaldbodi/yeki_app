@@ -5,8 +5,9 @@
 
 class ApiConstants {
   // Backend sur le VPS OVH, voir docs/DEPLOIEMENT_OVH.md (dépôt backend).
-  // L'hôte est l'IP du VPS en tirets (sslip.io).
-  static const String apiHost = '158-69-178-164.sslip.io';
+  // Domaine de Yéki (DNS OVH → VPS). L'ancienne adresse technique
+  // 158-69-178-164.sslip.io reste servie pour les versions déjà installées.
+  static const String apiHost = 'api.yekigroupe.com';
   static const String baseUrl = 'https://$apiHost/api';
   
   // ── Endpoints Auth ────────────────────────────────────────────────────────
