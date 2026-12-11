@@ -27,7 +27,6 @@ import 'package:yeki/services/notification_service.dart';
 import 'package:yeki/services/offline_service.dart';
 import 'package:yeki/services/push_notification_service.dart';
 import 'package:yeki/services/sync_service.dart';
-import 'package:yeki/services/update_service.dart';
 
 void main() {
   // Diagnostic global (aucune exception applicative connue ne devrait
@@ -62,13 +61,12 @@ void _bootstrap() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // Doit être enregistré tôt, une seule fois — SDK firebase_messaging.
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-  // Bug corrigé (chargement trop long) : ces deux initialisations étaient
+  // Bug corrigé (chargement trop long) : ces initialisations étaient
   // attendues AVANT le premier écran — jusqu'à 5 s pour UpdateService
   // (interrogation de Firebase Storage avec délai de 5 s) à chaque
   // lancement. Aucune n'est nécessaire pour afficher l'app : elles partent
   // en arrière-plan.
   unawaited(NotificationService().initialize());
-  unawaited(UpdateService.initialize());
   // Init SDK au démarrage (pratique standard) — ne DISPLAY jamais rien
   // ici, seulement l'initialisation ; l'interdit CDC « jamais de pub au
   // démarrage » porte sur l'AFFICHAGE, pas sur ce préchargement.

@@ -124,24 +124,10 @@ class _SplashPageState extends ConsumerState<SplashPage> with TickerProviderStat
     }
   }
 
-  Future<void> _checkVersionsInBackground() async {
-    final updateInfo = await UpdateService.checkForUpdate();
-    if (updateInfo != null && mounted) {
-      await UpdateService.showUpdateDialog(context, updateInfo);
-    }
-
-    // `/api/app/version/` (P12.1) — `checkMandatoryVersion()` renvoie
-    // maintenant un `UpdateInfo` complet (téléchargement + checksum
-    // inclus), réutilisable tel quel par `showUpdateDialog` : quand
-    // `forceUpdate == true`, celui-ci route déjà vers le dialogue non
-    // dismissible qui télécharge + vérifie + installe. Limite assumée :
-    // si l'utilisateur a déjà quitté Splash quand cet appel de fond se
-    // résout, `context` peut être démonté (`mounted` vérifié ci-dessus).
-    final mandatory = await UpdateService.checkMandatoryVersion();
-    if (mandatory != null && mounted) {
-      await UpdateService.showUpdateDialog(context, mandatory);
-    }
-  }
+  /// Le splash se ferme avant la réponse du serveur : le service attend
+  /// lui-même l'écran suivant et ouvre le dialogue sur le navigateur racine
+  /// (auparavant, `mounted` était déjà faux et rien ne s'affichait).
+  Future<void> _checkVersionsInBackground() => UpdateService.verifierAuDemarrage();
 
   @override
   Widget build(BuildContext context) {

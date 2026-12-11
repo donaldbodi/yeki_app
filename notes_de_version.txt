@@ -1,0 +1,6 @@
+Nouveautés de cette version :
+- Forfaits mois, cycle ou année, en ligne, en présentiel ou les deux.
+- Factures imprimables et téléchargeables.
+- Retrait plafonné au solde du compte Yéki.
+- Connexion au nouveau domaine yekigroupe.com.
+- Mises à jour automatiques réparées (téléchargement avec progression).
