@@ -1,0 +1,3 @@
+Nouveautés de cette version :
+- Application plus légère : environ 77 Mo au lieu de 116 Mo.
+- Les mises à jour s'installent désormais directement depuis l'application.
