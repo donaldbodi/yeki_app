@@ -11,7 +11,9 @@
 // `cours_detail_page.dart`, P11.3/P11.4).
 
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
@@ -59,6 +61,9 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
 
   bool _pdfLoading = true;
   String? _pdfPath;
+
+  /// Web : pas de fichier temporaire, le PDF reste en mémoire.
+  Uint8List? _pdfBytes;
   String? _pdfError;
   int _pdfPages = 0;
   int _pdfCurrent = 0;
@@ -140,6 +145,7 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
       setState(() {
         _pdfLoading = false;
         _pdfPath = null;
+        _pdfBytes = null;
       });
       return;
     }
@@ -147,12 +153,25 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
       _pdfLoading = true;
       _pdfError = null;
       _pdfPath = null;
+      _pdfBytes = null;
       _pdfPages = 0;
       _pdfCurrent = 0;
     });
+    final lecon = _lecon;
     try {
-      final url = _urlComplete(_lecon.pdfUrl);
+      final url = _urlComplete(lecon.pdfUrl);
       final response = await ApiClient().downloadStream(url);
+      if (kIsWeb) {
+        final octets = BytesBuilder(copy: false);
+        await for (final morceau in response.data!.stream) {
+          octets.add(morceau);
+        }
+        // Leçon changée pendant le téléchargement : résultat périmé.
+        if (!mounted || _lecon.id != lecon.id) return;
+        setState(() { _pdfBytes = octets.takeBytes(); _pdfLoading = false; });
+        _marquer(10).ignore();
+        return;
+      }
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/lecon_${_lecon.id}.pdf');
       final sink = file.openWrite();
@@ -315,7 +334,7 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
     if (_pdfLoading) {
       return Center(child: YkProgress(shape: YkProgressShape.circular, color: _accent));
     }
-    if (_pdfError != null || _pdfPath == null) {
+    if (_pdfError != null || (_pdfPath == null && _pdfBytes == null)) {
       return YkEmptyState(
         icon: Icons.error_outline_rounded,
         title: 'Erreur de chargement',
@@ -325,7 +344,8 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
       );
     }
     return YkPdfViewer(
-      filePath: _pdfPath!,
+      filePath: _pdfPath,
+      bytes: _pdfBytes,
       watermarkText: _watermark ?? 'Yéki',
       onPageChanged: _onPdfPageChanged,
     );

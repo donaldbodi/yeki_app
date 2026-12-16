@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 
 import '../../tokens/tokens.dart';
 import '../actions/yk_icon_button.dart';
+import 'yk_pdf_pages_view.dart';
 
 /// Lecteur PDF — CDC_DESIGN §5.3.5 : pagination, favoris, reprise,
 /// **filigrane** identifiant l'apprenant (nom + identifiant — voir CDC
@@ -21,18 +24,22 @@ import '../actions/yk_icon_button.dart';
 class YkPdfViewer extends StatefulWidget {
   const YkPdfViewer({
     super.key,
-    required this.filePath,
+    this.filePath,
+    this.bytes,
     required this.watermarkText,
     this.initialPage = 0,
     this.bookmarkedPages = const {},
     this.onToggleBookmark,
     this.onPageChanged,
-  });
+  }) : assert((filePath == null) != (bytes == null), 'Fournir filePath (mobile) ou bytes (web).');
 
   /// Chemin local du fichier déjà téléchargé — ce composant ne
   /// télécharge rien lui-même (cohérent avec `YkFileUpload`/`YkForm` :
   /// il reçoit des données prêtes, pas un réseau à gérer).
-  final String filePath;
+  final String? filePath;
+
+  /// Contenu du PDF — web, où le lecteur natif n'existe pas.
+  final Uint8List? bytes;
 
   /// Construit par l'appelant (ex. `'${nom} • #${matricule}'`) — jamais
   /// une valeur figée dans le composant.
@@ -62,21 +69,35 @@ class _YkPdfViewerState extends State<YkPdfViewer> {
 
     return Stack(
       children: [
-        PDFView(
-          filePath: widget.filePath,
-          defaultPage: widget.initialPage,
-          onRender: (pages) => setState(() => _pages = pages ?? 0),
-          onPageChanged: (page, total) {
-            setState(() => _currentPage = page ?? 0);
-            widget.onPageChanged?.call(page ?? 0, total ?? _pages);
-          },
-        ),
+        if (widget.bytes != null)
+          YkPdfPagesView(
+            octets: widget.bytes!,
+            initialPage: widget.initialPage,
+            onPageChanged: (page, total) {
+              setState(() {
+                _currentPage = page;
+                _pages = total;
+              });
+              widget.onPageChanged?.call(page, total);
+            },
+          )
+        else
+          PDFView(
+            filePath: widget.filePath,
+            defaultPage: widget.initialPage,
+            onRender: (pages) => setState(() => _pages = pages ?? 0),
+            onPageChanged: (page, total) {
+              setState(() => _currentPage = page ?? 0);
+              widget.onPageChanged?.call(page ?? 0, total ?? _pages);
+            },
+          ),
         Positioned.fill(
           child: IgnorePointer(
             child: CustomPaint(
               painter: _YkWatermarkPainter(
                 text: widget.watermarkText,
-                color: YkColors.textPrimary(context).withValues(alpha: 0.08),
+                // Les pages sont blanches, quel que soit le thème de l'app.
+                color: Colors.black.withValues(alpha: 0.08),
               ),
             ),
           ),

@@ -17,7 +17,6 @@
 // façon de consulter le contenu dans les deux cas de verrouillage, via
 // `LectureLeconPage` et son filigrane dynamique.
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -215,12 +214,6 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
   }
 
   void _ouvrirPdf(LeconItem lecon) {
-    // Le lecteur PDF intégré n'existe pas sur le web : l'enseignant ouvre le
-    // support de son cours dans un onglet.
-    if (kIsWeb && !_apprenant) {
-      launchUrl(Uri.parse(_urlComplete(lecon.pdfUrl)), mode: LaunchMode.externalApplication);
-      return;
-    }
     context.pushNamed(
       AppRoute.leconLecture,
       pathParameters: {'leconId': lecon.id.toString(), 'coursId': widget.coursId.toString()},
