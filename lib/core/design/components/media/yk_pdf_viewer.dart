@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 
@@ -68,6 +67,7 @@ class _YkPdfViewerState extends State<YkPdfViewer> {
     final bookmarked = widget.bookmarkedPages.contains(_currentPage);
 
     return Stack(
+      fit: StackFit.expand,
       children: [
         if (widget.bytes != null)
           YkPdfPagesView(
@@ -85,6 +85,13 @@ class _YkPdfViewerState extends State<YkPdfViewer> {
           PDFView(
             filePath: widget.filePath,
             defaultPage: widget.initialPage,
+            // Pages à la suite, qui remplissent toute la zone : par défaut,
+            // Android isole chaque page au milieu d'un écran vide. Sur iOS,
+            // `autoSpacing` règle aussi l'ajustement à la largeur.
+            autoSpacing: defaultTargetPlatform == TargetPlatform.iOS,
+            pageFling: false,
+            pageSnap: false,
+            backgroundColor: YkColors.surfaceVariant(context),
             onRender: (pages) => setState(() => _pages = pages ?? 0),
             onPageChanged: (page, total) {
               setState(() => _currentPage = page ?? 0);

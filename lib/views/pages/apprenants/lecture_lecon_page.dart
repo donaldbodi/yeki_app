@@ -214,7 +214,10 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
 
   void _onPdfPageChanged(int page, int total) {
     setState(() { _pdfCurrent = page; _pdfPages = total; });
-    if (total > 0 && page == total - 1) {
+    // Sur téléphone, la page signalée est celle du milieu de l'écran : avec des
+    // pages basses (diapositives), la dernière ne l'atteint jamais.
+    final derniere = !kIsWeb && total > 2 ? total - 2 : total - 1;
+    if (total > 0 && page >= derniere) {
       _marquer(100);
     } else if (total > 0 && page >= total ~/ 2) {
       _marquer(50);
@@ -358,32 +361,35 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
         color: YkColors.surface(context),
         border: Border(top: BorderSide(color: YkColors.border(context))),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: precedente == null
-                ? const SizedBox.shrink()
-                : TextButton.icon(
-                    onPressed: () => _changerLecon(precedente),
-                    icon: const Icon(Icons.chevron_left_rounded),
-                    label: Text(precedente.titre, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ),
-          ),
-          Expanded(
-            child: suivante == null
-                ? const SizedBox.shrink()
-                : TextButton(
-                    onPressed: () => _changerLecon(suivante),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Flexible(child: Text(suivante.titre, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                        const Icon(Icons.chevron_right_rounded),
-                      ],
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: precedente == null
+                  ? const SizedBox.shrink()
+                  : TextButton.icon(
+                      onPressed: () => _changerLecon(precedente),
+                      icon: const Icon(Icons.chevron_left_rounded),
+                      label: Text(precedente.titre, maxLines: 1, overflow: TextOverflow.ellipsis),
                     ),
-                  ),
-          ),
-        ],
+            ),
+            Expanded(
+              child: suivante == null
+                  ? const SizedBox.shrink()
+                  : TextButton(
+                      onPressed: () => _changerLecon(suivante),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Flexible(child: Text(suivante.titre, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          const Icon(Icons.chevron_right_rounded),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

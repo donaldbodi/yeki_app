@@ -1,6 +1,3 @@
 Nouveautés de cette version :
-- Vocapic : commentez vos images à la voix dans le forum. Choisissez une image, maintenez le micro, relâchez ; ajoutez-en autant que vous voulez (10 maximum).
-- Préoccupations en attente : préparez-en plusieurs, envoyez-les une à une ou toutes ensemble quand vous voulez.
-- Enseignants : les leçons s'ouvrent depuis votre interface.
-- Yéki IA prend la couleur du cours.
-- Les messages d'erreur et de confirmation s'affichent désormais devant les formulaires.
+- Leçons : le PDF occupe toute la place disponible, les pages défilent à la suite.
+- Répétiteurs : la recherche affiche enfin les répétiteurs de votre cours. Filtrez par ville, avec ou sans accents, ou cherchez dans toutes les villes.

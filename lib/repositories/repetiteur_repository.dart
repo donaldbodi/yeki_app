@@ -14,7 +14,7 @@ class RepetiteurRepository {
       RepetiteursEndpoints.repetiteursSearch,
       query: filters,
     );
-    final list = data is List ? data : (data['results'] as List? ?? []);
+    final list = (data as Map)['repetiteurs'] as List;
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 

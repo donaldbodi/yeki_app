@@ -3,6 +3,19 @@ import 'package:flutter/material.dart';
 import '../../tokens/tokens.dart';
 import '../feedback/yk_skeleton.dart';
 
+String _sansAccents(String texte) {
+  const accents = 'àâäáãçéèêëíîïìñóôöòõúùûüÿ';
+  const simples = 'aaaaaceeeeiiiinooooouuuuy';
+  final s = texte.toLowerCase();
+  return String.fromCharCodes([
+    for (final c in s.codeUnits)
+      switch (accents.indexOf(String.fromCharCode(c))) {
+        -1 => c,
+        final i => simples.codeUnitAt(i),
+      },
+  ]);
+}
+
 class YkDropdownItem<T> {
   const YkDropdownItem({required this.value, required this.label, this.icon});
   final T value;
@@ -57,6 +70,16 @@ class YkDropdown<T> extends StatelessWidget {
       label: Text(label),
       hintText: hint,
       enableFilter: items.length > 10,
+      // « yaounde » doit trouver « Yaoundé ».
+      filterCallback: items.length > 10
+          ? (entrees, saisie) {
+              final cherche = _sansAccents(saisie.trim());
+              return [
+                for (final e in entrees)
+                  if (_sansAccents(e.label).contains(cherche)) e,
+              ];
+            }
+          : null,
       requestFocusOnTap: true,
       width: double.infinity,
       onSelected: (v) => onChanged(v),

@@ -27,15 +27,16 @@ class YkPdfPagesView extends StatefulWidget {
 }
 
 class _YkPdfPagesViewState extends State<YkPdfPagesView> {
-  static const double _largeurMax = 900;
   static const double _espace = 8;
-  static const List<double> _zooms = [1, 1.5, 2, 3];
+
+  /// 1 = toute la largeur disponible.
+  static const List<double> _zooms = [0.5, 0.75, 1, 1.5, 2, 3];
 
   final ScrollController _vertical = ScrollController();
   final ScrollController _horizontal = ScrollController();
   PdfPages? _document;
   bool _erreur = false;
-  int _zoom = 0;
+  int _zoom = _zooms.indexOf(1);
   int _page = -1;
   double _largeur = 0;
 
@@ -143,7 +144,7 @@ class _YkPdfPagesViewState extends State<YkPdfPagesView> {
       color: YkColors.surfaceVariant(context),
       child: LayoutBuilder(
         builder: (context, contraintes) {
-          _largeur = math.min(contraintes.maxWidth, _largeurMax) * _zooms[_zoom];
+          _largeur = contraintes.maxWidth * _zooms[_zoom];
           final pixels = _largeur * MediaQuery.devicePixelRatioOf(context);
           return Stack(
             children: [
@@ -255,7 +256,11 @@ class _PageState extends State<_Page> {
     return ColoredBox(
       color: Colors.white,
       child: image == null
-          ? const Center(child: YkProgress(shape: YkProgressShape.circular, size: 28))
+          ? const Align(
+              // En haut : le milieu d'une page large est hors de l'écran.
+              alignment: Alignment(0, -0.7),
+              child: YkProgress(shape: YkProgressShape.circular, size: 28),
+            )
           : Image.memory(
               image,
               fit: BoxFit.fill,
