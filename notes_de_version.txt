@@ -1,3 +1,5 @@
 Nouveautés de cette version :
-- Application plus légère : environ 77 Mo au lieu de 116 Mo.
-- Les mises à jour s'installent désormais directement depuis l'application.
+- Changer de niveau : créez un compte pour votre nouveau niveau, l'ancien est conservé.
+- Plusieurs comptes : choisissez le vôtre à la connexion ou depuis les paramètres.
+- Mes départements : ajoutez un département de votre cursus et passez de l'un à l'autre sans perdre vos abonnements.
+- Application plus légère : environ 78 Mo.

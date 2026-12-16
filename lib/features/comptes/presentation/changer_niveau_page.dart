@@ -305,7 +305,7 @@ class _ChangerNiveauPageState extends State<ChangerNiveauPage> {
         SizedBox(height: YkSpacing.lg),
         YkSection(
           title: 'Informations de base',
-          subtitle: 'Modifiables ; appliquées à tous vos comptes.',
+          subtitle: 'Modifiables ; appliquées à tous vos comptes, sauf l’école.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -329,6 +329,7 @@ class _ChangerNiveauPageState extends State<ChangerNiveauPage> {
               YkTextField(
                 controller: _c.ecoleCtrl,
                 label: 'École',
+                helper: 'Propre à ce nouveau compte.',
                 prefixIcon: Icons.school_outlined,
                 errorText: _c.erreurs['ecole'],
               ),
