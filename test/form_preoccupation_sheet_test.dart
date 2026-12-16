@@ -56,10 +56,10 @@ void main() {
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Envoyer au forum'));
+    await tester.tap(find.text('Poster la préoccupation'));
     await tester.pump();
 
-    expect(find.text('Écrivez votre question.'), findsOneWidget);
+    expect(find.textContaining('Écrivez votre question'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

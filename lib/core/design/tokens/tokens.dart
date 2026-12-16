@@ -13,3 +13,4 @@ export 'motion.dart';
 export 'radius.dart';
 export 'spacing.dart';
 export 'typography.dart';
+export 'yk_accent.dart';

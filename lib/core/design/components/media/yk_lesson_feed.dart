@@ -33,9 +33,9 @@ class YkLessonFeed extends StatefulWidget {
   const YkLessonFeed({
     super.key,
     required this.items,
-    required this.onLike,
-    required this.onFavorite,
-    required this.onPreoccupation,
+    this.onLike,
+    this.onFavorite,
+    this.onPreoccupation,
     required this.onDownload,
     this.onSupplements,
     this.onPageChanged,
@@ -43,9 +43,10 @@ class YkLessonFeed extends StatefulWidget {
   });
 
   final List<YkLessonFeedItem> items;
-  final ValueChanged<String> onLike;
-  final ValueChanged<String> onFavorite;
-  final ValueChanged<String> onPreoccupation;
+  /// `null` (aimer, favori, préoccupation) masque le bouton.
+  final ValueChanged<String>? onLike;
+  final ValueChanged<String>? onFavorite;
+  final ValueChanged<String>? onPreoccupation;
   final ValueChanged<String> onDownload;
   final ValueChanged<String>? onSupplements;
   final ValueChanged<int>? onPageChanged;
@@ -111,21 +112,24 @@ class _YkLessonFeedState extends State<YkLessonFeed> {
           bottom: YkSpacing.xl,
           child: Column(
             children: [
-              _FeedAction(
-                icon: current.isLiked ? Icons.favorite : Icons.favorite_border,
-                label: 'Aimer',
-                onTap: () => widget.onLike(current.id),
-              ),
-              _FeedAction(
-                icon: current.isFavorite ? Icons.bookmark : Icons.bookmark_border,
-                label: 'Favori',
-                onTap: () => widget.onFavorite(current.id),
-              ),
-              _FeedAction(
-                icon: Icons.help_outline,
-                label: 'Préoccupation',
-                onTap: () => widget.onPreoccupation(current.id),
-              ),
+              if (widget.onLike != null)
+                _FeedAction(
+                  icon: current.isLiked ? Icons.favorite : Icons.favorite_border,
+                  label: 'Aimer',
+                  onTap: () => widget.onLike!(current.id),
+                ),
+              if (widget.onFavorite != null)
+                _FeedAction(
+                  icon: current.isFavorite ? Icons.bookmark : Icons.bookmark_border,
+                  label: 'Favori',
+                  onTap: () => widget.onFavorite!(current.id),
+                ),
+              if (widget.onPreoccupation != null)
+                _FeedAction(
+                  icon: Icons.help_outline,
+                  label: 'Préoccupation',
+                  onTap: () => widget.onPreoccupation!(current.id),
+                ),
               _FeedAction(
                 icon: Icons.download_outlined,
                 label: 'Télécharger',

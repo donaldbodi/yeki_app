@@ -45,8 +45,10 @@ import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/repositories/cours_repository.dart';
 import 'package:yeki/repositories/ia_repository.dart';
 import 'package:yeki/repositories/wallet_repository.dart';
+import 'package:yeki/utils/color_utils.dart';
 import 'package:yeki/utils/error_handler.dart';
 
 class _IAChatMessage {
@@ -130,6 +132,10 @@ class YekiIAChatPage extends StatefulWidget {
   final int? sourceId;
   final String sourceTitreInit;
 
+  /// Couleur du cours (ARGB) — chargée avec le cours si l'appelant ne la
+  /// connaît pas (exercice, devoir).
+  final int? coursColor;
+
   /// Prérempli depuis `detail_lecon_page.dart::_PreoccupationSheet` (bottom
   /// sheet propre à cet écran — pas `form_preoccupation_sheet.dart`), qui
   /// travaille encore en `File` (hors périmètre P10.5/P10.6, non retouché
@@ -146,6 +152,7 @@ class YekiIAChatPage extends StatefulWidget {
     this.sourceInitiale = 'libre',
     this.sourceId,
     this.sourceTitreInit = '',
+    this.coursColor,
     this.initialImage,
     this.initialAudio,
   });
@@ -157,6 +164,7 @@ class YekiIAChatPage extends StatefulWidget {
 class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStateMixin {
   final _iaRepo = IaRepository();
   final _walletRepo = WalletRepository();
+  late Color? _couleurCours = widget.coursColor != null ? Color(widget.coursColor!) : null;
   final List<_IAChatMessage> _messages = [];
   final _msgCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
@@ -181,6 +189,7 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
     super.initState();
     _typingCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat();
     _chargerHistorique();
+    if (_couleurCours == null) _chargerCouleurCours();
     _chargerSolde();
     _checkMicrophonePermission();
     _chargerMediaInitiaux();
@@ -192,6 +201,15 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
           if (mounted && _msgCtrl.text.isNotEmpty) _envoyer();
         });
       });
+    }
+  }
+
+  Future<void> _chargerCouleurCours() async {
+    try {
+      final cours = await CoursRepository().detail(widget.coursId);
+      if (mounted) setState(() => _couleurCours = couleurDepuisHex(cours.colorCode, YkColors.accent(context)));
+    } catch (_) {
+      // Couleur par défaut de l'application : rien à signaler.
     }
   }
 
@@ -489,6 +507,14 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    // Tout l'écran (composants `Yk*` compris) prend la couleur du cours.
+    return YkAccent(
+      couleur: _couleurCours ?? YkColors.accent(context),
+      child: Builder(builder: _buildPage),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       backgroundColor: YkColors.background(context),
       appBar: _buildAppBar(context),
@@ -540,10 +566,17 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-    // Dégradé de marque (`YkGradientAppBar`) — le titre/sous-titre passent
-    // en blanc pour rester lisibles sur ce fond, comme le reste des
-    // en-têtes dégradés de l'app.
+    final couleur = _couleurCours;
     return YkGradientAppBar(
+      // Couleur du cours, même dégradé que le lecteur de leçon ; dégradé de
+      // marque tant qu'elle n'est pas connue.
+      gradient: couleur == null
+          ? null
+          : LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [couleur, Color.alphaBlend(Colors.black26, couleur)],
+            ),
       titleWidget: Row(
         children: [
           CircleAvatar(

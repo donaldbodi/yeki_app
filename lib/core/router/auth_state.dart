@@ -28,6 +28,8 @@ class YekiAuthSnapshot {
 
   bool get isAuthenticated => token != null && token!.isNotEmpty;
 
+  bool get estApprenant => role == 'apprenant';
+
   YekiAuthSnapshot copyWith({
     bool? bootstrapped,
     String? token,

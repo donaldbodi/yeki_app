@@ -157,6 +157,7 @@ class _DetailCoursEnseignantPageState extends State<DetailCoursEnseignantPage> w
             ForumPage(
               preoccupationCoursId: int.tryParse(widget.coursId),
               preoccupationCoursTitre: widget.titre,
+              coursColor: widget.courseColor.toARGB32(),
             ),
           ],
         ),

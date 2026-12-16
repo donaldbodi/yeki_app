@@ -17,6 +17,7 @@
 // façon de consulter le contenu dans les deux cas de verrouillage, via
 // `LectureLeconPage` et son filigrane dynamique.
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +26,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:yeki/core/constants/api_constants.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/features/paiement/presentation/ouvrir_abonnement.dart';
 import 'package:yeki/repositories/cours_repository.dart';
@@ -68,6 +70,14 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
 
   Color get _accent => Color(widget.coursColor);
 
+  /// Un enseignant consulte la leçon : ni progression, ni « j'aime », ni
+  /// Yéki IA, ni exercices à passer.
+  final bool _apprenant = authState.value.estApprenant;
+
+  Future<void> _marquerVue(int leconId) async {
+    if (_apprenant) await _repo.marquerLecon(leconId, 10);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -99,7 +109,7 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
         });
       }
       if (lecons.isNotEmpty) {
-        await _repo.marquerLecon(lecons[_indexInitial].id, 10);
+        await _marquerVue(lecons[_indexInitial].id);
       }
     } catch (_) {
       if (mounted) YkSnack.error(context, 'Erreur de chargement.');
@@ -130,6 +140,10 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
 
   void _onPreoccupation(String leconIdStr) {
     final lecon = _lecons.firstWhere((l) => l.id.toString() == leconIdStr);
+    if (!_apprenant) {
+      _poserAuForum(lecon);
+      return;
+    }
     YkSheet.show<void>(
       context: context,
       title: 'Une question sur cette leçon ?',
@@ -146,6 +160,7 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
                 pathParameters: {'coursId': widget.coursId.toString()},
                 queryParameters: {
                   'coursTitre': widget.coursTitre,
+                  'coursColor': widget.coursColor.toString(),
                   'sourceInitiale': 'lecon',
                   'sourceId': lecon.id.toString(),
                   'sourceTitreInit': lecon.titre,
@@ -158,19 +173,23 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
             title: const Text('Poser au forum'),
             onTap: () {
               Navigator.pop(ctx);
-              ouvrirPreoccupation(
-                context: context,
-                source: 'lecon',
-                leconId: lecon.id,
-                leconTitre: lecon.titre,
-                coursId: widget.coursId,
-                coursTitre: widget.coursTitre,
-                coursColor: widget.coursColor,
-              );
+              _poserAuForum(lecon);
             },
           ),
         ],
       ),
+    );
+  }
+
+  void _poserAuForum(LeconItem lecon) {
+    ouvrirPreoccupation(
+      context: context,
+      source: 'lecon',
+      leconId: lecon.id,
+      leconTitre: lecon.titre,
+      coursId: widget.coursId,
+      coursTitre: widget.coursTitre,
+      coursColor: widget.coursColor,
     );
   }
 
@@ -196,6 +215,12 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
   }
 
   void _ouvrirPdf(LeconItem lecon) {
+    // Le lecteur PDF intégré n'existe pas sur le web : l'enseignant ouvre le
+    // support de son cours dans un onglet.
+    if (kIsWeb && !_apprenant) {
+      launchUrl(Uri.parse(_urlComplete(lecon.pdfUrl)), mode: LaunchMode.externalApplication);
+      return;
+    }
     context.pushNamed(
       AppRoute.leconLecture,
       pathParameters: {'leconId': lecon.id.toString(), 'coursId': widget.coursId.toString()},
@@ -307,16 +332,17 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
                     coursId: widget.coursId,
                     coursTitre: widget.coursTitre,
                     onOuvrirPdf: () => _ouvrirPdf(lecon),
-                    onExercices: () => _naviguerVersExercices(lecon),
+                    onExercices: _apprenant ? () => _naviguerVersExercices(lecon) : null,
                   ),
                 ),
             ],
-            onLike: _onLike,
-            onFavorite: _onFavorite,
-            onPreoccupation: _onPreoccupation,
+            onLike: _apprenant ? _onLike : null,
+            onFavorite: _apprenant ? _onFavorite : null,
+            // Le forum est fermé au service client (`route_guard_metadata.dart`).
+            onPreoccupation: authState.value.role == 'service_client' ? null : _onPreoccupation,
             onDownload: _onDownload,
             onSupplements: _onSupplements,
-            onPageChanged: (i) => _repo.marquerLecon(_lecons[i].id, 10),
+            onPageChanged: (i) => _marquerVue(_lecons[i].id),
             // Bug corrigé : `_indexInitial` était déjà correctement calculé
             // (recherche par id de la leçon réellement cliquée) mais
             // jamais transmis — l'écran s'ouvrait toujours sur la 1ʳᵉ
@@ -358,7 +384,7 @@ class _LeconFeedCard extends StatelessWidget {
   final int coursId;
   final String coursTitre;
   final VoidCallback onOuvrirPdf;
-  final VoidCallback onExercices;
+  final VoidCallback? onExercices;
 
   @override
   Widget build(BuildContext context) {
@@ -454,15 +480,16 @@ class _LeconFeedCard extends StatelessWidget {
                               onPressed: onOuvrirPdf,
                             ),
                           ),
-                        if (lecon.hasPdf) SizedBox(width: YkSpacing.sm),
-                        Expanded(
-                          child: YkButton(
-                            label: 'Exercices',
-                            icon: Icons.assignment_outlined,
-                            variant: YkButtonVariant.glass,
-                            onPressed: onExercices,
+                        if (lecon.hasPdf && onExercices != null) SizedBox(width: YkSpacing.sm),
+                        if (onExercices != null)
+                          Expanded(
+                            child: YkButton(
+                              label: 'Exercices',
+                              icon: Icons.assignment_outlined,
+                              variant: YkButtonVariant.glass,
+                              onPressed: onExercices,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ],

@@ -87,13 +87,12 @@ class YkButton extends StatelessWidget {
   ({Color background, Color foreground, Color? border}) _colors(BuildContext context) {
     final accent = color ?? YkColors.accent(context);
     final onAccent = YkColors.onAccent(context);
-    final dark = YkColors.isDark(context);
     switch (variant) {
       case YkButtonVariant.primary:
         return (background: accent, foreground: onAccent, border: null);
       case YkButtonVariant.secondary:
         return (
-          background: dark ? YkColors.primary800 : YkColors.primary100,
+          background: YkColors.accentDoux(context),
           foreground: accent,
           border: null,
         );

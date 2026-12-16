@@ -26,11 +26,15 @@ import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/models/vocapic_models.dart';
 import 'package:yeki/repositories/forum_repository.dart';
 import 'package:yeki/services/forum_realtime_service.dart';
 import 'package:yeki/utils/error_handler.dart';
 import 'package:yeki/widgets/forum_audio_player.dart';
+import 'package:yeki/widgets/formulaire_preoccupation.dart';
 import 'package:yeki/widgets/forum_style.dart';
+import 'package:yeki/widgets/vocapic/editeur_vocapic.dart';
+import 'package:yeki/widgets/vocapic/lecteur_vocapic.dart';
 
 String _formatTimeAgo(String iso) {
   try {
@@ -71,6 +75,7 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
   final TextEditingController _reponseCtrl = TextEditingController();
   bool _sending = false;
   Uint8List? _selectedImageBytes;
+  final ValueNotifier<List<SequenceVocapic>> _vocapic = ValueNotifier(const []);
 
   Color _accentColor(BuildContext context) =>
       widget.coursColor != null ? Color(widget.coursColor!) : YkColors.accent(context);
@@ -107,6 +112,7 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
     _rechargeDifferee?.cancel();
     _tempsReel?.arreter();
     _reponseCtrl.dispose();
+    _vocapic.dispose();
     super.dispose();
   }
 
@@ -159,8 +165,8 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
 
   Future<void> _envoyerReponse() async {
     final texte = _reponseCtrl.text.trim();
-    if (texte.isEmpty && _selectedImageBytes == null) {
-      ErrorHandler.showError(context, 'Veuillez écrire une réponse ou ajouter une image.');
+    if (texte.isEmpty && _selectedImageBytes == null && _vocapic.value.isEmpty) {
+      ErrorHandler.showError(context, 'Écrivez une réponse, ou ajoutez une image ou un Vocapic.');
       return;
     }
 
@@ -170,13 +176,23 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
         questionId: widget.questionId,
         contenu: texte,
         imageBytes: _selectedImageBytes,
+        vocapic: _vocapic.value,
       );
+      if (!mounted) return;
       _reponseCtrl.clear();
+      _vocapic.value = const [];
       setState(() => _selectedImageBytes = null);
       if (mounted) ErrorHandler.showSuccess(context, 'Réponse envoyée avec succès !');
       await _loadQuestion();
     } on ApiException catch (e) {
-      if (mounted) ErrorHandler.showError(context, e.message);
+      if (!mounted) return;
+      if (e.isEnAttente) {
+        // Gardée sur l'appareil, envoyée au retour du réseau.
+        _reponseCtrl.clear();
+        YkSnack.info(context, e.message);
+      } else {
+        ErrorHandler.showError(context, e.message);
+      }
     } catch (e) {
       debugPrint('Erreur envoi réponse: $e');
       if (mounted) ErrorHandler.showError(context, 'Erreur réseau: $e');
@@ -229,6 +245,7 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
   void _navigateToSource() {
     if (_question == null) return;
     final q = _question!;
+    if (ouvrirSourceEnseignant(context, q)) return;
     final accent = _accentColor(context);
 
     if (q.source == 'lecon' && q.leconId != null && q.coursId != null) {
@@ -260,13 +277,18 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => YkAccent(
+    couleur: _accentColor(context),
+    child: Builder(builder: _buildPage),
+  );
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       backgroundColor: YkColors.background(context),
       appBar: AppBar(
         title: const Text('Question'),
         actions: [
-          if (_question != null && _question!.source != 'libre')
+          if (_question != null && sourceOuvrable(_question!))
             IconButton(
               icon: const Icon(Icons.open_in_new_rounded),
               onPressed: _navigateToSource,
@@ -349,12 +371,17 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        q.contenu,
-                        style: YkTypography.bodyMd(
-                          context,
-                        ).copyWith(color: YkColors.textPrimary(context)),
-                      ),
+                      if (q.texte.isNotEmpty)
+                        Text(
+                          q.texte,
+                          style: YkTypography.bodyMd(
+                            context,
+                          ).copyWith(color: YkColors.textPrimary(context)),
+                        ),
+                      if (q.vocapic.isNotEmpty) ...[
+                        SizedBox(height: YkSpacing.sm),
+                        CarteVocapic(sequences: q.vocapic),
+                      ],
                       if (q.imageUrl != null) ...[
                         SizedBox(height: YkSpacing.sm),
                         ClipRRect(
@@ -501,10 +528,15 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
               ],
             ),
             SizedBox(height: YkSpacing.xs),
-            Text(
-              reponse.contenu,
-              style: YkTypography.bodySm(context).copyWith(color: YkColors.textPrimary(context)),
-            ),
+            if (reponse.contenu.isNotEmpty)
+              Text(
+                reponse.contenu,
+                style: YkTypography.bodySm(context).copyWith(color: YkColors.textPrimary(context)),
+              ),
+            if (reponse.vocapic.isNotEmpty) ...[
+              SizedBox(height: YkSpacing.xs),
+              CarteVocapic(sequences: reponse.vocapic),
+            ],
             if (reponse.imageUrl != null) ...[
               SizedBox(height: YkSpacing.xs),
               ClipRRect(
@@ -571,36 +603,63 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
     return Container(
       padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.sm, YkSpacing.md, YkSpacing.lg),
       color: YkColors.surface(context),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          YkIconButton(
-            icon: _selectedImageBytes != null ? Icons.check_circle : Icons.image_outlined,
-            label: 'Ajouter une image',
-            variant: YkIconButtonVariant.outlined,
-            onPressed: _pickerImage,
-          ),
-          SizedBox(width: YkSpacing.xs),
-          Expanded(
-            child: YkTextField(
-              controller: _reponseCtrl,
-              type: YkTextFieldType.multiline,
-              maxLines: 3,
-              hint: 'Écrire une réponse...',
-            ),
-          ),
-          SizedBox(width: YkSpacing.xs),
-          _sending
-              ? Padding(
-                  padding: EdgeInsets.all(YkSpacing.sm),
-                  child: YkProgress(shape: YkProgressShape.circular, size: 24),
-                )
-              : YkIconButton(
-                  icon: Icons.send_rounded,
-                  label: 'Envoyer',
-                  variant: YkIconButtonVariant.filled,
-                  onPressed: _envoyerReponse,
+          Row(
+            children: [
+              Expanded(
+                child: BoutonMedia(
+                  icone: Icons.image_outlined,
+                  label: 'Image',
+                  couleur: YkColors.info,
+                  onTap: _sending ? null : _pickerImage,
                 ),
+              ),
+              SizedBox(width: YkSpacing.xs),
+              Expanded(
+                child: BoutonMedia(
+                  icone: Icons.record_voice_over_rounded,
+                  label: 'Vocapic',
+                  couleur: YkColors.accent(context),
+                  onTap: _sending ? null : () => ouvrirEditeurVocapic(context, _vocapic),
+                ),
+              ),
+            ],
+          ),
+          if (_selectedImageBytes != null)
+            ApercuImage(
+              octets: _selectedImageBytes!,
+              onRetirer: () => setState(() => _selectedImageBytes = null),
+            ),
+          ApercuVocapic(sequences: _vocapic),
+          SizedBox(height: YkSpacing.xs),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: YkTextField(
+                  controller: _reponseCtrl,
+                  type: YkTextFieldType.multiline,
+                  maxLines: 2,
+                  hint: 'Écrire une réponse...',
+                ),
+              ),
+              SizedBox(width: YkSpacing.xs),
+              _sending
+                  ? Padding(
+                      padding: EdgeInsets.all(YkSpacing.sm),
+                      child: YkProgress(shape: YkProgressShape.circular, size: 24),
+                    )
+                  : YkIconButton(
+                      icon: Icons.send_rounded,
+                      label: 'Envoyer',
+                      variant: YkIconButtonVariant.filled,
+                      onPressed: _envoyerReponse,
+                    ),
+            ],
+          ),
         ],
       ),
     );

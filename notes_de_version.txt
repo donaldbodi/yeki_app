@@ -1,5 +1,6 @@
 Nouveautés de cette version :
-- Changer de niveau : créez un compte pour votre nouveau niveau, l'ancien est conservé.
-- Plusieurs comptes : choisissez le vôtre à la connexion ou depuis les paramètres.
-- Mes départements : ajoutez un département de votre cursus et passez de l'un à l'autre sans perdre vos abonnements.
-- Application plus légère : environ 78 Mo.
+- Vocapic : commentez vos images à la voix dans le forum. Choisissez une image, maintenez le micro, relâchez ; ajoutez-en autant que vous voulez (10 maximum).
+- Préoccupations en attente : préparez-en plusieurs, envoyez-les une à une ou toutes ensemble quand vous voulez.
+- Enseignants : les leçons s'ouvrent depuis votre interface.
+- Yéki IA prend la couleur du cours.
+- Les messages d'erreur et de confirmation s'affichent désormais devant les formulaires.

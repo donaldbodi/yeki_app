@@ -93,8 +93,9 @@ final Map<String, RouteAccess> routeAccessByName = {
   // partagé par les deux arbres, y renvoie.
   AppRoute.settings: RouteAccess.anyAuthenticated,
   AppRoute.coursDetail: RouteAccess.apprenant,
-  AppRoute.leconDetail: RouteAccess.apprenant,
-  AppRoute.leconLecture: RouteAccess.apprenant,
+  // Les enseignants consultent aussi les leçons depuis leur interface.
+  AppRoute.leconDetail: RouteAccess.anyAuthenticated,
+  AppRoute.leconLecture: RouteAccess.anyAuthenticated,
   AppRoute.exercicePasser: RouteAccess.apprenant,
   AppRoute.exerciceResultat: RouteAccess.apprenant,
   AppRoute.devoirComposer: RouteAccess.apprenant,

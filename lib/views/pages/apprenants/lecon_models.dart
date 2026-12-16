@@ -167,7 +167,12 @@ class SupplementCoursItem {
 /// enseignant de `lecons_cours.dart` (Phase 2, refonte identique
 /// maquette).
 class CoursDetailInfo {
-  const CoursDetailInfo({required this.niveau, required this.enseignantNom, this.enseignantAvatarUrl});
+  const CoursDetailInfo({
+    required this.niveau,
+    required this.enseignantNom,
+    this.enseignantAvatarUrl,
+    this.colorCode,
+  });
 
   final String niveau;
 
@@ -180,6 +185,9 @@ class CoursDetailInfo {
   /// (repli sur les initiales, déjà géré côté widget).
   final String? enseignantAvatarUrl;
 
+  /// Couleur du cours (`color_code`, « #RRGGBB ») — `null` si absente.
+  final String? colorCode;
+
   factory CoursDetailInfo.fromJson(Map<String, dynamic> json) {
     final principal = json['enseignant_principal'] as Map?;
     final user = principal?['user'] as Map?;
@@ -190,6 +198,7 @@ class CoursDetailInfo {
       niveau: json['niveau']?.toString() ?? '',
       enseignantNom: nomComplet.isEmpty ? null : nomComplet,
       enseignantAvatarUrl: principal?['avatar'] as String?,
+      colorCode: json['color_code']?.toString(),
     );
   }
 }

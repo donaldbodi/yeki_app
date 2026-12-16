@@ -9,27 +9,20 @@
 // fourni, indépendamment de `source`), donc corrigé pour ce fichier ET
 // pour tout futur appelant du repository.
 //
-// Navigation post-envoi simplifiée : le backend renvoie la question créée
-// COMPLÈTE (`id`, `cours_id`, `cours_titre`) — on navigue directement vers
-// `AppRoute.forumQuestionDetail` avec CET `id`, plutôt que vers l'onglet
-// Forum d'un cours en espérant qu'elle y apparaisse (l'ancien code avait
-// trois branches de navigation différentes selon le contexte d'appel ;
-// `tabController`/`onNaviguerForum` n'étaient en réalité jamais fournis
-// par aucun des 3 appelants réels de `ouvrirPreoccupation` — code mort
-// supprimé).
+// Navigation post-envoi : le backend renvoie la question créée COMPLÈTE, on
+// ouvre directement son détail (`AppRoute.forumQuestionDetail`).
 //
-// Bascule complète vers `ForumRepository` (plus de `http`/
-// `SharedPreferences` bruts) et `YkSheet`/`Yk*` (plus de 14 couleurs en
-// dur — rule 2).
+// Le formulaire lui-même est partagé avec l'onglet Forum
+// (`formulaire_preoccupation.dart`).
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
-import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/route_names.dart';
-import 'package:yeki/repositories/forum_repository.dart';
+import 'package:yeki/services/brouillons_preoccupation_service.dart';
+import 'package:yeki/widgets/formulaire_preoccupation.dart';
 import 'package:yeki/widgets/forum_style.dart';
 
 void ouvrirPreoccupation({
@@ -46,138 +39,89 @@ void ouvrirPreoccupation({
   int? devoirId,
   String? devoirTitre,
 }) {
-  showModalBottomSheet(
+  showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _PreoccupationSheet(
-      source: source,
+      contexte: ContextePreoccupation(
+        source: source,
+        leconId: leconId,
+        leconTitre: leconTitre,
+        coursId: coursId,
+        coursTitre: coursTitre,
+        exerciceId: exerciceId,
+        exerciceTitre: exerciceTitre,
+        devoirId: devoirId,
+        devoirTitre: devoirTitre,
+      ),
       contenuPrefill: contenuPrefill,
-      leconId: leconId,
-      leconTitre: leconTitre,
-      coursId: coursId,
-      coursTitre: coursTitre,
       coursColor: coursColor,
-      exerciceId: exerciceId,
-      exerciceTitre: exerciceTitre,
-      devoirId: devoirId,
-      devoirTitre: devoirTitre,
     ),
   );
 }
 
 class _PreoccupationSheet extends StatefulWidget {
   const _PreoccupationSheet({
-    required this.source,
+    required this.contexte,
     required this.contenuPrefill,
-    this.leconId,
-    this.leconTitre,
-    this.coursId,
-    this.coursTitre,
     this.coursColor,
-    this.exerciceId,
-    this.exerciceTitre,
-    this.devoirId,
-    this.devoirTitre,
   });
 
-  final String source;
+  final ContextePreoccupation contexte;
   final String contenuPrefill;
-  final int? leconId;
-  final String? leconTitre;
-  final int? coursId;
-  final String? coursTitre;
   final int? coursColor;
-  final int? exerciceId;
-  final String? exerciceTitre;
-  final int? devoirId;
-  final String? devoirTitre;
 
   @override
   State<_PreoccupationSheet> createState() => _PreoccupationSheetState();
 }
 
 class _PreoccupationSheetState extends State<_PreoccupationSheet> {
-  final _ctrl = TextEditingController();
-  final _repo = ForumRepository();
-  bool _sending = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl.text = widget.contenuPrefill;
-  }
+  late final SaisiePreoccupation _saisie = SaisiePreoccupation(
+    widget.contexte,
+    texteInitial: widget.contenuPrefill,
+  );
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _saisie.fermer();
     super.dispose();
   }
 
-  Future<void> _envoyer() async {
-    final texte = _ctrl.text.trim();
-    if (texte.isEmpty) {
-      YkSnack.error(context, 'Écrivez votre question.');
+  void _surEnvoyee(Map<String, dynamic>? question) {
+    _saisie.vider();
+    Navigator.pop(context);
+    final id = question?['id'] as int?;
+    if (id == null) {
+      YkSnack.info(context, 'Pas de connexion : envoi automatique dès le retour du réseau.');
       return;
     }
-
-    setState(() => _sending = true);
-    try {
-      final question = await _repo.creerQuestion(
-        contenu: texte,
-        source: widget.source,
-        leconId: widget.leconId,
-        leconTitre: widget.leconTitre,
-        coursId: widget.coursId,
-        coursTitre: widget.coursTitre,
-        exerciceId: widget.exerciceId,
-        exerciceTitre: widget.exerciceTitre,
-        devoirId: widget.devoirId,
-        devoirTitre: widget.devoirTitre,
-      );
-      if (!mounted) return;
-      Navigator.pop(context);
-
-      final newId = question['id'] as int?;
-      if (newId != null) {
-        context.pushNamed(
-          AppRoute.forumQuestionDetail,
-          pathParameters: {'questionId': newId.toString()},
-          queryParameters: {
-            if (widget.coursColor != null) 'coursColor': widget.coursColor.toString(),
-          },
-        );
-      }
-      YkSnack.success(context, 'Question envoyée au forum !');
-    } on ApiException catch (e) {
-      if (mounted) YkSnack.error(context, e.message);
-    } catch (_) {
-      if (mounted) YkSnack.error(context, 'Erreur réseau.');
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
+    context.pushNamed(
+      AppRoute.forumQuestionDetail,
+      pathParameters: {'questionId': id.toString()},
+      queryParameters: {if (widget.coursColor != null) 'coursColor': widget.coursColor.toString()},
+    );
+    YkSnack.success(context, 'Question envoyée au forum !');
   }
 
-  String _contexteLabel() {
-    switch (widget.source) {
-      case 'lecon':
-        return widget.leconTitre ?? '';
-      case 'exercice':
-        return widget.exerciceTitre ?? '';
-      case 'devoir':
-        return widget.devoirTitre ?? '';
-      default:
-        return 'Question libre';
-    }
+  void _surMiseEnAttente() {
+    _saisie.vider();
+    Navigator.pop(context);
+    YkSnack.success(
+      context,
+      'Gardée dans « En attente », dans le forum du cours : envoyez-la quand vous voulez.',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final couleur = sourcePreoccupationCouleur(context, widget.source);
-    final icone = sourcePreoccupationIcone(widget.source);
-    final contexteLabel = _contexteLabel();
+    final couleur = sourcePreoccupationCouleur(context, widget.contexte.source);
+    final icone = sourcePreoccupationIcone(widget.contexte.source);
+    final titreSource = widget.contexte.titreSource;
+    final contexteLabel = titreSource.isEmpty ? 'Question libre' : titreSource;
 
-    return Container(
+    final feuille = Container(
       decoration: BoxDecoration(
         color: YkColors.surface(context),
         borderRadius: BorderRadius.vertical(top: Radius.circular(YkRadius.xl)),
@@ -188,91 +132,69 @@ class _PreoccupationSheetState extends State<_PreoccupationSheet> {
         top: YkSpacing.md,
         bottom: MediaQuery.of(context).viewInsets.bottom + YkSpacing.lg,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: YkColors.border(context),
-                borderRadius: BorderRadius.circular(YkRadius.full),
-              ),
-            ),
-          ),
-          SizedBox(height: YkSpacing.lg),
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: couleur.withValues(alpha: 0.12),
-                child: Icon(icone, color: couleur, size: 20),
-              ),
-              SizedBox(width: YkSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Poser une question',
-                      style: YkTypography.h4(
-                        context,
-                      ).copyWith(color: YkColors.textPrimary(context)),
-                    ),
-                    if (contexteLabel.isNotEmpty)
-                      Text(
-                        contexteLabel,
-                        style: YkTypography.bodySm(context).copyWith(color: couleur),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                  ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: YkColors.border(context),
+                  borderRadius: BorderRadius.circular(YkRadius.full),
                 ),
               ),
-            ],
-          ),
-          SizedBox(height: YkSpacing.md),
-          YkCard(
-            variant: YkCardVariant.filled,
-            accentColor: couleur,
-            child: Row(
+            ),
+            SizedBox(height: YkSpacing.lg),
+            Row(
               children: [
-                Icon(Icons.link_rounded, size: 14, color: couleur),
-                SizedBox(width: YkSpacing.xs),
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: couleur.withValues(alpha: 0.12),
+                  child: Icon(icone, color: couleur, size: 20),
+                ),
+                SizedBox(width: YkSpacing.sm),
                 Expanded(
-                  child: Text(
-                    'Depuis ${sourcePreoccupationLabel(widget.source)} : $contexteLabel',
-                    style: YkTypography.bodySm(context).copyWith(color: couleur),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Poser une question',
+                        style: YkTypography.h4(
+                          context,
+                        ).copyWith(color: YkColors.textPrimary(context)),
+                      ),
+                      if (contexteLabel.isNotEmpty)
+                        Text(
+                          contexteLabel,
+                          style: YkTypography.bodySm(context).copyWith(color: couleur),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
-          SizedBox(height: YkSpacing.md),
-          YkTextField(
-            controller: _ctrl,
-            type: YkTextFieldType.multiline,
-            maxLines: 5,
-            autofocus: true,
-            hint: 'Décrivez votre préoccupation en détail...',
-          ),
-          SizedBox(height: YkSpacing.md),
-          YkButton(
-            label: 'Envoyer au forum',
-            icon: Icons.send_rounded,
-            isLoading: _sending,
-            onPressed: _sending ? null : _envoyer,
-          ),
-          SizedBox(height: YkSpacing.xs),
-          Text(
-            'Vous serez redirigé vers le forum après envoi.',
-            style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context)),
-          ),
-        ],
+            SizedBox(height: YkSpacing.md),
+            FormulairePreoccupation(
+              saisie: _saisie,
+              onEnvoyee: _surEnvoyee,
+              onMiseEnAttente: _surMiseEnAttente,
+              autofocus: true,
+            ),
+            SizedBox(height: YkSpacing.xs),
+            Text(
+              'Si vous fermez sans envoyer, votre préoccupation reste dans « En attente ».',
+              textAlign: TextAlign.center,
+              style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context)),
+            ),
+          ],
+        ),
       ),
     );
+    final accent = widget.coursColor;
+    return accent == null ? feuille : YkAccent(couleur: Color(accent), child: feuille);
   }
 }

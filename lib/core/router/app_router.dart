@@ -486,6 +486,7 @@ final GoRouter appRouter = GoRouter(
           sourceInitiale: _str(q['sourceInitiale'], 'libre'),
           sourceId: _intOrNull(q['sourceId']),
           sourceTitreInit: _str(q['sourceTitreInit']),
+          coursColor: _intOrNull(q['coursColor']),
           initialImage: extra?['initialImage'],
           initialAudio: extra?['initialAudio'],
         );

@@ -20,6 +20,7 @@ import 'package:yeki/core/constants/api_constants.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_client.dart';
+import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/auth_repository.dart';
 import 'package:yeki/repositories/cours_repository.dart';
@@ -64,6 +65,13 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
 
   Color get _accent => Color(widget.coursColor);
   LeconItem get _lecon => _lecons[_index];
+
+  /// Un enseignant lit la leçon sans progression ni Yéki IA.
+  final bool _apprenant = authState.value.estApprenant;
+
+  Future<void> _marquer(int pourcentage) async {
+    if (_apprenant) await _repo.marquerLecon(_lecon.id, pourcentage);
+  }
 
   @override
   void initState() {
@@ -152,7 +160,7 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
         sink.add(chunk);
       }
       await sink.close();
-      await _repo.marquerLecon(_lecon.id, 10);
+      await _marquer(10);
       if (mounted) setState(() { _pdfPath = file.path; _pdfLoading = false; });
     } catch (e) {
       // Diagnostic (pattern déjà établi cette session) : suspect probable
@@ -188,9 +196,9 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
   void _onPdfPageChanged(int page, int total) {
     setState(() { _pdfCurrent = page; _pdfPages = total; });
     if (total > 0 && page == total - 1) {
-      _repo.marquerLecon(_lecon.id, 100);
+      _marquer(100);
     } else if (total > 0 && page >= total ~/ 2) {
-      _repo.marquerLecon(_lecon.id, 50);
+      _marquer(50);
     }
   }
 
@@ -231,11 +239,12 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
         ),
         titleWidget: Text(lecon.titre, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
-          IconButton(
-            icon: Icon(lecon.estTerminee ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded),
-            tooltip: 'Marquer comme terminée',
-            onPressed: _marquerTerminee,
-          ),
+          if (_apprenant)
+            IconButton(
+              icon: Icon(lecon.estTerminee ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded),
+              tooltip: 'Marquer comme terminée',
+              onPressed: _marquerTerminee,
+            ),
         ],
         bottom: _pdfPages > 0
             ? PreferredSize(
@@ -254,38 +263,42 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
       floatingActionButton: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          YkFab(
-            icon: Icons.psychology_rounded,
-            label: 'Yéki IA',
-            variant: YkFabVariant.small,
-            backgroundColor: _accent,
-            onPressed: () => context.pushNamed(
-              AppRoute.iaChat,
-              pathParameters: {'coursId': widget.coursId.toString()},
-              queryParameters: {
-                'coursTitre': widget.coursTitre,
-                'sourceInitiale': 'lecon',
-                'sourceId': lecon.id.toString(),
-                'sourceTitreInit': lecon.titre,
-              },
+          if (_apprenant) ...[
+            YkFab(
+              icon: Icons.psychology_rounded,
+              label: 'Yéki IA',
+              variant: YkFabVariant.small,
+              backgroundColor: _accent,
+              onPressed: () => context.pushNamed(
+                AppRoute.iaChat,
+                pathParameters: {'coursId': widget.coursId.toString()},
+                queryParameters: {
+                  'coursTitre': widget.coursTitre,
+                  'coursColor': widget.coursColor.toString(),
+                  'sourceInitiale': 'lecon',
+                  'sourceId': lecon.id.toString(),
+                  'sourceTitreInit': lecon.titre,
+                },
+              ),
             ),
-          ),
-          SizedBox(height: YkSpacing.sm),
-          YkFab(
-            icon: Icons.forum_rounded,
-            label: 'Forum',
-            variant: YkFabVariant.small,
-            backgroundColor: YkColors.info,
-            onPressed: () => ouvrirPreoccupation(
-              context: context,
-              source: 'lecon',
-              leconId: lecon.id,
-              leconTitre: lecon.titre,
-              coursId: widget.coursId,
-              coursTitre: widget.coursTitre,
-              coursColor: widget.coursColor,
+            SizedBox(height: YkSpacing.sm),
+          ],
+          if (authState.value.role != 'service_client')
+            YkFab(
+              icon: Icons.forum_rounded,
+              label: 'Forum',
+              variant: YkFabVariant.small,
+              backgroundColor: YkColors.info,
+              onPressed: () => ouvrirPreoccupation(
+                context: context,
+                source: 'lecon',
+                leconId: lecon.id,
+                leconTitre: lecon.titre,
+                coursId: widget.coursId,
+                coursTitre: widget.coursTitre,
+                coursColor: widget.coursColor,
+              ),
             ),
-          ),
         ],
       ),
     );

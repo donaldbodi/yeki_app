@@ -21,25 +21,28 @@
 //   `yk_file_upload.dart`), même bug déjà corrigé ailleurs.
 
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:yeki/services/images_hors_ligne.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import 'package:yeki/core/constants/api_constants.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_exception.dart';
+import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/features/paiement/presentation/ouvrir_abonnement.dart';
+import 'package:yeki/models/vocapic_models.dart';
 import 'package:yeki/repositories/forum_repository.dart';
+import 'package:yeki/services/brouillons_preoccupation_service.dart';
 import 'package:yeki/services/forum_realtime_service.dart';
-import 'package:yeki/utils/error_handler.dart';
 import 'package:yeki/widgets/forum_audio_player.dart';
+import 'package:yeki/widgets/formulaire_preoccupation.dart';
 import 'package:yeki/widgets/forum_style.dart';
+import 'package:yeki/widgets/preoccupations_en_attente.dart';
+import 'package:yeki/widgets/vocapic/lecteur_vocapic.dart';
 
 String _formatTimeAgo(String iso) {
   try {
@@ -71,7 +74,11 @@ class QForum {
   final int? leconId, coursId, exerciceId, devoirId;
   final String leconTitre, coursTitre, exerciceTitre, devoirTitre;
   final String? imageUrl, audioUrl;
+  final List<SequenceVocapic> vocapic;
   List<RepForum> reponses;
+
+  /// Texte à afficher — vide pour une question faite seulement de médias.
+  String get texte => contenu == kMessageAvecMedia ? '' : contenu;
 
   QForum({
     required this.id,
@@ -95,6 +102,7 @@ class QForum {
     this.devoirTitre = '',
     this.imageUrl,
     this.audioUrl,
+    this.vocapic = const [],
     this.reponses = const [],
   });
 
@@ -120,6 +128,7 @@ class QForum {
     devoirTitre: j['devoir_titre'] ?? '',
     imageUrl: j['image_url'] as String?,
     audioUrl: j['audio_url'] as String?,
+    vocapic: SequenceVocapic.listeDepuisJson(j['vocapic']),
     reponses: (j['reponses'] as List? ?? []).map((r) => RepForum.fromJson(r)).toList(),
   );
 
@@ -148,6 +157,7 @@ class RepForum {
   int nbLikes;
   bool monLike;
   final String? imageUrl, audioUrl;
+  final List<SequenceVocapic> vocapic;
 
   RepForum({
     required this.id,
@@ -162,6 +172,7 @@ class RepForum {
     required this.monLike,
     this.imageUrl,
     this.audioUrl,
+    this.vocapic = const [],
   });
 
   factory RepForum.fromJson(Map<String, dynamic> j) => RepForum(
@@ -177,7 +188,27 @@ class RepForum {
     monLike: j['mon_like'] ?? false,
     imageUrl: j['image_url'] as String?,
     audioUrl: j['audio_url'] as String?,
+    vocapic: SequenceVocapic.listeDepuisJson(j['vocapic']),
   );
+}
+
+/// La leçon, l'exercice ou le devoir d'origine est-il consultable par
+/// l'utilisateur ? Un enseignant ne passe pas d'exercice.
+bool sourceOuvrable(QForum q) =>
+    q.source != 'libre' && (q.source != 'exercice' || authState.value.estApprenant);
+
+/// Devoir d'origine, côté enseignant : page de gestion plutôt que résultat.
+/// Renvoie `false` si la navigation habituelle convient.
+bool ouvrirSourceEnseignant(BuildContext context, QForum q) {
+  if (authState.value.estApprenant || q.source != 'devoir') return false;
+  if (q.devoirId != null && q.coursId != null) {
+    context.pushNamed(
+      AppRoute.devoirGererEnseignant,
+      pathParameters: {'devoirId': q.devoirId!.toString()},
+      queryParameters: {'coursId': q.coursId!.toString(), 'coursTitre': q.coursTitre},
+    );
+  }
+  return true;
 }
 
 // ════════════════════════════════════════════════════════════
@@ -245,13 +276,22 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
   final _searchCtrl = TextEditingController();
 
   bool _composerVisible = false;
-  final _composerCtrl = TextEditingController();
-  bool _sending = false;
-  String _composerSource = 'libre';
-  final ImagePicker _picker = ImagePicker();
-  Uint8List? _selectedImageBytes;
-  Uint8List? _selectedAudioBytes;
-  String? _selectedAudioNom;
+  late final SaisiePreoccupation _saisie = SaisiePreoccupation(
+    _contexteInitial,
+    texteInitial: widget.preoccupationContenu ?? '',
+  );
+
+  ContextePreoccupation get _contexteInitial => ContextePreoccupation(
+    source: widget.preoccupationSource ?? 'libre',
+    leconId: widget.preoccupationLeconId,
+    leconTitre: widget.preoccupationLeconTitre,
+    coursId: widget.preoccupationCoursId,
+    coursTitre: widget.preoccupationCoursTitre,
+    exerciceId: widget.preoccupationExerciceId,
+    exerciceTitre: widget.preoccupationExerciceTitre,
+    devoirId: widget.preoccupationDevoirId,
+    devoirTitre: widget.preoccupationDevoirTitre,
+  );
 
   Color _accentColor(BuildContext context) =>
       widget.coursColor != null ? Color(widget.coursColor!) : YkColors.accent(context);
@@ -266,13 +306,7 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
     });
     _demarrerSondage();
     _demarrerTempsReel();
-    if (widget.preoccupationContenu != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _composerCtrl.text = widget.preoccupationContenu!;
-        _composerSource = widget.preoccupationSource ?? 'libre';
-        setState(() => _composerVisible = true);
-      });
-    }
+    _composerVisible = widget.preoccupationContenu != null;
   }
 
   @override
@@ -282,7 +316,7 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
     _rechargeDifferee?.cancel();
     _tempsReel?.arreter();
     _searchCtrl.dispose();
-    _composerCtrl.dispose();
+    _saisie.fermer();
     super.dispose();
   }
 
@@ -392,37 +426,38 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
     }
   }
 
-  Future<void> _pickImage() async {
-    final XFile? picked = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 70);
-    if (picked != null && mounted) {
-      final bytes = await picked.readAsBytes();
-      setState(() => _selectedImageBytes = bytes);
+  void _ouvrirBrouillon(BrouillonPreoccupation brouillon) {
+    // Ce qui était en cours de rédaction rejoint la liste d'attente.
+    if (_saisie.aSauver) {
+      BrouillonsPreoccupationService.enregistrer(
+        _saisie.versBrouillon(),
+      ).catchError((Object e) => debugPrint('Brouillon non enregistré : $e'));
+    }
+    _saisie.charger(brouillon);
+    setState(() => _composerVisible = true);
+  }
+
+  void _surQuestionEnvoyee(Map<String, dynamic>? question) {
+    _saisie.vider(_contexteInitial);
+    setState(() {
+      if (question != null) _questions.insert(0, QForum.fromJson(question));
+      _composerVisible = false;
+    });
+    if (question != null) {
+      YkSnack.success(context, 'Préoccupation envoyée');
+    } else {
+      YkSnack.info(context, 'Pas de connexion : envoi automatique dès le retour du réseau.');
     }
   }
 
-  Future<void> _pickAudio() async {
-    final XFile? picked = await _picker.pickMedia();
-    if (picked != null && mounted) {
-      final ext = picked.path.split('.').last.toLowerCase();
-      if (ext == 'mp3' || ext == 'm4a' || ext == 'wav' || ext == 'aac') {
-        final bytes = await picked.readAsBytes();
-        setState(() {
-          _selectedAudioBytes = bytes;
-          _selectedAudioNom = picked.name;
-        });
-      } else {
-        ErrorHandler.showError(context, 'Format audio non supporté');
-      }
-    }
+  /// Le formulaire reste ouvert et vide : on peut en préparer plusieurs.
+  void _surMiseEnAttente() {
+    _saisie.vider(_contexteInitial);
+    YkSnack.success(context, 'Gardée dans « En attente » : envoyez-la quand vous voulez.');
   }
-
-  void _removeImage() => setState(() => _selectedImageBytes = null);
-  void _removeAudio() => setState(() {
-    _selectedAudioBytes = null;
-    _selectedAudioNom = null;
-  });
 
   void _navigateToSource(QForum q) {
+    if (ouvrirSourceEnseignant(context, q)) return;
     if (q.source == 'lecon' && q.leconId != null && q.coursId != null) {
       context.pushNamed(
         AppRoute.leconLecture,
@@ -451,46 +486,6 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
     }
   }
 
-  Future<void> _envoyerQuestion() async {
-    final texte = _composerCtrl.text.trim();
-    if (texte.isEmpty && _selectedImageBytes == null && _selectedAudioBytes == null) {
-      ErrorHandler.showError(context, 'Veuillez écrire une question, ajouter une image ou un audio.');
-      return;
-    }
-
-    setState(() => _sending = true);
-    try {
-      final data = await _repo.creerQuestion(
-        contenu: texte.isEmpty ? '[Message avec média]' : texte,
-        source: _composerSource,
-        coursId: widget.preoccupationCoursId,
-        coursTitre: widget.preoccupationCoursTitre,
-        leconId: widget.preoccupationLeconId,
-        leconTitre: widget.preoccupationLeconTitre,
-        exerciceId: widget.preoccupationExerciceId,
-        exerciceTitre: widget.preoccupationExerciceTitre,
-        devoirId: widget.preoccupationDevoirId,
-        devoirTitre: widget.preoccupationDevoirTitre,
-        imageBytes: _selectedImageBytes,
-        audioBytes: _selectedAudioBytes,
-      );
-      final nouvelleQuestion = QForum.fromJson(data);
-      setState(() {
-        _questions.insert(0, nouvelleQuestion);
-        _composerCtrl.clear();
-        _selectedImageBytes = null;
-        _selectedAudioBytes = null;
-        _selectedAudioNom = null;
-        _composerVisible = false;
-      });
-      if (mounted) ErrorHandler.showSuccess(context, '✓ Question envoyée avec succès');
-    } catch (e) {
-      if (mounted) ErrorHandler.showError(context, 'Erreur lors de l\'envoi: $e');
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
-  }
-
   List<QForum> get _filteredQuestions {
     var list = _questions;
     if (_searchText.isNotEmpty) {
@@ -509,7 +504,12 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => YkAccent(
+    couleur: _accentColor(context),
+    child: Builder(builder: _buildPage),
+  );
+
+  Widget _buildPage(BuildContext context) {
     if (_loading) {
       return Container(
         color: YkColors.background(context),
@@ -566,6 +566,11 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
                       child: _buildComposer(context),
                     )
                   : const SizedBox.shrink(),
+            ),
+            PreoccupationsEnAttente(
+              coursId: widget.preoccupationCoursId,
+              onModifier: _ouvrirBrouillon,
+              onEnvoyees: () => _loadQuestions(silent: true),
             ),
             if (!_composerVisible)
               Padding(
@@ -676,168 +681,51 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
               ),
             ],
           ),
-          if (widget.preoccupationSource != null && widget.preoccupationSource != 'libre') ...[
-            SizedBox(height: YkSpacing.xs),
-            _buildContextBadge(
-              context,
-              source: widget.preoccupationSource!,
-              contextLabel:
-                  widget.preoccupationLeconTitre ??
-                  widget.preoccupationDevoirTitre ??
-                  widget.preoccupationExerciceTitre ??
-                  '',
-            ),
-          ],
-          SizedBox(height: YkSpacing.sm),
-          if (widget.preoccupationSource == null) ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: ['libre', 'lecon', 'exercice', 'devoir'].map((s) {
-                  final isSelected = _composerSource == s;
-                  final color = sourcePreoccupationCouleur(context, s);
-                  return Padding(
-                    padding: EdgeInsets.only(right: YkSpacing.xxs),
-                    child: YkChip(
-                      label: sourceLabelCourt(s),
-                      variant: YkChipVariant.filter,
-                      selected: isSelected,
-                      accentColor: color,
-                      avatar: Icon(sourcePreoccupationIcone(s), size: 14, color: color),
-                      onSelected: (_) => setState(() => _composerSource = s),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            SizedBox(height: YkSpacing.xs),
-          ],
-          YkTextField(
-            controller: _composerCtrl,
-            type: YkTextFieldType.multiline,
-            maxLines: 4,
-            hint: 'Décrivez votre question ou difficulté...',
+          ListenableBuilder(
+            listenable: _saisie,
+            builder: (context, _) => _buildSource(context),
           ),
-          SizedBox(height: YkSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMediaButton(
-                  context,
-                  icon: Icons.image_outlined,
-                  label: 'Image',
-                  color: YkColors.info,
-                  onTap: _pickImage,
-                ),
-              ),
-              SizedBox(width: YkSpacing.sm),
-              Expanded(
-                child: _buildMediaButton(
-                  context,
-                  icon: Icons.audiotrack_rounded,
-                  label: 'Audio',
-                  color: YkColors.accent(context),
-                  onTap: _pickAudio,
-                ),
-              ),
-            ],
-          ),
-          if (_selectedImageBytes != null) ...[
-            SizedBox(height: YkSpacing.xs),
-            SizedBox(
-              height: 80,
-              width: double.infinity,
-              child: Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(YkRadius.sm),
-                    child: Image.memory(
-                      _selectedImageBytes!,
-                      width: double.infinity,
-                      height: 80,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: GestureDetector(
-                      onTap: _removeImage,
-                      child: ClipOval(
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          color: Colors.black54,
-                          child: const Icon(Icons.close_rounded, size: 16, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          if (_selectedAudioBytes != null) ...[
-            SizedBox(height: YkSpacing.xs),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(YkRadius.sm),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: YkSpacing.sm, vertical: YkSpacing.xs),
-                color: YkColors.surfaceVariant(context),
-                child: Row(
-                  children: [
-                    Icon(Icons.audiotrack_rounded, color: YkColors.accent(context), size: 18),
-                    SizedBox(width: YkSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        _selectedAudioNom ?? 'Audio sélectionné',
-                        style: YkTypography.bodySm(
-                          context,
-                        ).copyWith(color: YkColors.textSecondary(context)),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    GestureDetector(onTap: _removeAudio, child: const Icon(Icons.close_rounded, size: 18)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          SizedBox(height: YkSpacing.sm),
-          YkButton(
-            label: 'Poster la préoccupation',
-            icon: Icons.send_rounded,
-            onPressed: _sending ? null : _envoyerQuestion,
-            isLoading: _sending,
+          SizedBox(height: YkSpacing.xs),
+          FormulairePreoccupation(
+            saisie: _saisie,
+            onEnvoyee: _surQuestionEnvoyee,
+            onMiseEnAttente: _surMiseEnAttente,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMediaButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(YkRadius.sm),
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: YkSpacing.xs),
-          color: color.withValues(alpha: 0.08),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 14, color: color),
-              SizedBox(width: YkSpacing.xxs),
-              Text(label, style: YkTypography.bodySm(context).copyWith(color: color)),
-            ],
-          ),
+  /// Leçon, exercice ou devoir concerné ; à défaut, choix du thème.
+  Widget _buildSource(BuildContext context) {
+    final contexte = _saisie.contexte;
+    if (contexte.titreSource.isNotEmpty) {
+      return Padding(
+        padding: EdgeInsets.only(top: YkSpacing.xs),
+        child: _buildContextBadge(
+          context,
+          source: contexte.source,
+          contextLabel: contexte.titreSource,
         ),
+      );
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: ['libre', 'lecon', 'exercice', 'devoir'].map((s) {
+          final color = sourcePreoccupationCouleur(context, s);
+          return Padding(
+            padding: EdgeInsets.only(right: YkSpacing.xxs),
+            child: YkChip(
+              label: sourceLabelCourt(s),
+              variant: YkChipVariant.filter,
+              selected: contexte.source == s,
+              accentColor: color,
+              avatar: Icon(sourcePreoccupationIcone(s), size: 14, color: color),
+              onSelected: (_) => _saisie.source = s,
+            ),
+          );
+        }).toList(),
       ),
     );
   }
@@ -919,12 +807,17 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
               ],
             ),
             SizedBox(height: YkSpacing.xs),
-            Text(
-              q.contenu,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context)),
-            ),
+            if (q.texte.isNotEmpty)
+              Text(
+                q.texte,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context)),
+              ),
+            if (q.vocapic.isNotEmpty) ...[
+              SizedBox(height: YkSpacing.xs),
+              CarteVocapic(sequences: q.vocapic),
+            ],
             if (q.imageUrl != null && q.imageUrl!.isNotEmpty) ...[
               SizedBox(height: YkSpacing.xs),
               ClipRRect(
@@ -972,10 +865,11 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
                 SizedBox(width: YkSpacing.xs),
                 _statIcon(context, Icons.remove_red_eye_outlined, '${q.nbVues}'),
                 SizedBox(width: YkSpacing.xs),
-                GestureDetector(
-                  onTap: () => _navigateToSource(q),
-                  child: Icon(Icons.open_in_new_rounded, size: 14, color: YkColors.textTertiary(context)),
-                ),
+                if (sourceOuvrable(q))
+                  GestureDetector(
+                    onTap: () => _navigateToSource(q),
+                    child: Icon(Icons.open_in_new_rounded, size: 14, color: YkColors.textTertiary(context)),
+                  ),
                 SizedBox(width: YkSpacing.xxs),
                 Text(
                   _formatTimeAgo(q.creeLe),

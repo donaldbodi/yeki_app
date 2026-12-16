@@ -1,9 +1,29 @@
 import 'dart:typed_data';
 
-import 'package:dio/dio.dart' show FormData, MultipartFile;
+import 'package:dio/dio.dart' show FormData, MultipartFile, Options;
 
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/network/api_endpoints.dart';
+import 'package:yeki/models/vocapic_models.dart';
+
+/// Texte d'une question composée seulement de médias (le serveur exige un
+/// texte) — masqué à l'affichage.
+const String kMessageAvecMedia = '[Message avec média]';
+
+/// Un Vocapic pèse quelques Mo : délais adaptés aux connexions lentes.
+final Options _envoiMedia = Options(
+  sendTimeout: const Duration(minutes: 5),
+  receiveTimeout: const Duration(seconds: 90),
+);
+
+/// Champs attendus par `apps/forum/vocapic.py`.
+Map<String, dynamic> _champsVocapic(List<SequenceVocapic> sequences) => {
+  for (final (i, s) in sequences.indexed) ...{
+    'vocapic_image_$i': MultipartFile.fromBytes(s.image!, filename: 'vocapic_$i.jpg'),
+    'vocapic_audio_$i': MultipartFile.fromBytes(s.audio!, filename: 'vocapic_$i.${s.extension}'),
+    'vocapic_duree_$i': s.dureeMs,
+  },
+};
 
 /// Forum (P10.5 — étendu au-delà de la liste initiale : détail, réponses,
 /// likes, résolution, sondage temps réel), consommé par `forum_page.dart`,
@@ -47,14 +67,22 @@ class ForumRepository {
     required String contenu,
     Uint8List? imageBytes,
     String? imageNom,
+    List<SequenceVocapic> vocapic = const [],
   }) async {
-    final data = imageBytes != null
+    final avecMedia = imageBytes != null || vocapic.isNotEmpty;
+    final data = avecMedia
         ? FormData.fromMap({
             'contenu': contenu,
-            'image': MultipartFile.fromBytes(imageBytes, filename: imageNom ?? 'image.jpg'),
+            if (imageBytes != null)
+              'image': MultipartFile.fromBytes(imageBytes, filename: imageNom ?? 'image.jpg'),
+            ..._champsVocapic(vocapic),
           })
         : {'contenu': contenu};
-    await _api.post(ForumEndpoints.forumQuestionsRepondre(questionId), data: data);
+    await _api.post(
+      ForumEndpoints.forumQuestionsRepondre(questionId),
+      data: data,
+      options: avecMedia ? _envoiMedia : null,
+    );
   }
 
   Future<Map<String, dynamic>> liker(int reponseId) async {
@@ -88,6 +116,8 @@ class ForumRepository {
     String? devoirTitre,
     Uint8List? imageBytes,
     Uint8List? audioBytes,
+    String? audioNom,
+    List<SequenceVocapic> vocapic = const [],
   }) async {
     final champs = <String, dynamic>{'contenu': contenu, 'source': source};
     if (leconId != null) {
@@ -107,7 +137,8 @@ class ForumRepository {
       champs['devoir_titre'] = devoirTitre ?? '';
     }
     final horodatage = DateTime.now().millisecondsSinceEpoch;
-    final data = (imageBytes != null || audioBytes != null)
+    final extensionAudio = audioNom?.split('.').last.toLowerCase() ?? 'm4a';
+    final data = (imageBytes != null || audioBytes != null || vocapic.isNotEmpty)
         ? await _api.post(
             ForumEndpoints.forumQuestions,
             data: FormData.fromMap({
@@ -115,8 +146,10 @@ class ForumRepository {
               if (imageBytes != null)
                 'image': MultipartFile.fromBytes(imageBytes, filename: 'question_image_$horodatage.jpg'),
               if (audioBytes != null)
-                'audio': MultipartFile.fromBytes(audioBytes, filename: 'question_audio_$horodatage.m4a'),
+                'audio': MultipartFile.fromBytes(audioBytes, filename: 'question_audio_$horodatage.$extensionAudio'),
+              ..._champsVocapic(vocapic),
             }),
+            options: _envoiMedia,
           )
         : await _api.post(ForumEndpoints.forumQuestions, data: champs);
     return Map<String, dynamic>.from(data as Map);

@@ -3,6 +3,8 @@ import 'dart:ui' show Brightness;
 import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/widgets.dart';
 
+import 'yk_accent.dart';
+
 /// Palette — CDC_DESIGN §3.2/§3.7.
 ///
 /// Valeurs recopiées EXACTEMENT du document : elles ont été calculées et
@@ -107,12 +109,26 @@ class YkColors {
   /// Couleur d'accent primaire adaptée au thème (primary300 en sombre,
   /// voir §3.7 — jamais primary700 sur fond sombre, contraste insuffisant).
   static Color accent(BuildContext context) =>
-      isDark(context) ? primary300 : primary700;
+      YkAccent.maybeOf(context) ?? (isDark(context) ? primary300 : primary700);
 
   /// Couleur de texte/icône lisible SUR [accent] (ex. libellé de bouton
   /// `primary`).
-  static Color onAccent(BuildContext context) =>
-      isDark(context) ? primary900 : textOnPrimary;
+  static Color onAccent(BuildContext context) {
+    final accentLocal = YkAccent.maybeOf(context);
+    if (accentLocal != null) return surCouleur(accentLocal);
+    return isDark(context) ? primary900 : textOnPrimary;
+  }
+
+  /// Blanc, ou sombre sur une couleur trop claire pour du texte blanc.
+  static Color surCouleur(Color fond) =>
+      fond.computeLuminance() > 0.45 ? primary900 : textOnPrimary;
+
+  /// Fond teinté discret assorti à [accent] (boutons `tonal`/`secondary`).
+  static Color accentDoux(BuildContext context) {
+    final accentLocal = YkAccent.maybeOf(context);
+    if (accentLocal != null) return accentLocal.withValues(alpha: 0.14);
+    return isDark(context) ? primary800 : primary100;
+  }
 
   // ── Or/XP (gamification) ─────────────────────────────────────────────
   // Réservé exclusivement à la gamification (XP, séries, badges,

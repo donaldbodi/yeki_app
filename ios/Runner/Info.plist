@@ -54,5 +54,11 @@
 	     AdMob) — texte à faire valider par vous avant publication. -->
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Cette identification permet d'afficher des publicités pertinentes et de soutenir le contenu gratuit de Yéki.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Le micro sert à enregistrer vos messages vocaux et à commenter vos images.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Vos photos servent à illustrer vos questions et vos réponses.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>L'appareil photo sert à photographier un exercice ou un cours pour votre question.</string>
 </dict>
 </plist>
