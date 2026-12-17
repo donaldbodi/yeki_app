@@ -160,6 +160,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      await tester.ensureVisible(find.text('Déjà un compte ? Se connecter'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Déjà un compte ? Se connecter'));
       await tester.pumpAndSettle();
 

@@ -6,6 +6,7 @@
 // (voir la note correspondante dans guards.dart), pas sur /login.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,7 +30,7 @@ Future<String> _landingPathForRole(WidgetTester tester, String role) async {
     'onboarding_done': true,
   });
 
-  await tester.pumpWidget(MaterialApp.router(routerConfig: appRouter));
+  await tester.pumpWidget(ProviderScope(child: MaterialApp.router(routerConfig: appRouter)));
   await tester.pump();
 
   // `authState.bootstrap()` doit s'exécuter APRÈS le montage : c'est la
@@ -74,7 +75,7 @@ Future<String> _landingPathForRole(WidgetTester tester, String role) async {
   // rapport avec le nôtre, déjà exécuté ci-dessus, mais ce minuteur doit
   // quand même se déclencher pendant le test (le `FakeAsync` de
   // `testWidgets` échoue sinon avec « Pending timers » au tearDown).
-  await tester.pump(const Duration(seconds: 3));
+  await tester.pump(const Duration(seconds: 5));
   tester.takeException();
 
   return appRouter.routerDelegate.currentConfiguration.uri.toString();
@@ -115,7 +116,7 @@ void main() {
       'role': 'apprenant',
       'onboarding_done': true,
     });
-    await tester.pumpWidget(MaterialApp.router(routerConfig: appRouter));
+    await tester.pumpWidget(ProviderScope(child: MaterialApp.router(routerConfig: appRouter)));
     await tester.pump();
     await authState.bootstrap();
     appRouter.go('/splash');
@@ -123,7 +124,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       tester.takeException();
     }
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 5));
     tester.takeException();
 
     appRouter.goNamed(AppRoute.coursDetailEnseignant,

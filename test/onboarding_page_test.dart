@@ -1,5 +1,5 @@
 // Vérifie la refonte P5.2 de l'écran Onboarding : rendu sans exception
-// aux ruptures/thèmes, navigation Suivant/Passer entre les 4 pages,
+// aux ruptures/thèmes, navigation Suivant/Passer entre les 3 écrans,
 // persistance de fin d'onboarding (authState.finishOnboarding()) pour un
 // parcours non authentifié, et le vrai correctif fonctionnel — un
 // utilisateur DÉJÀ authentifié qui rejoue l'onboarding depuis Paramètres
@@ -41,25 +41,26 @@ void main() {
     testWidgets('affiche la première page et le libellé "Suivant"', (tester) async {
       await tester.pumpWidget(_host());
       await tester.pump();
-      expect(find.text('Découvrez Yéki'), findsOneWidget);
+      expect(find.text('Bienvenue sur Yéki'), findsOneWidget);
       expect(find.text('Suivant'), findsOneWidget);
-      expect(find.text('Commencer'), findsNothing);
+      expect(find.text('Créer un compte'), findsNothing);
     });
   });
 
   group('Navigation entre pages', () {
-    testWidgets('Suivant avance les 4 pages, "Commencer" apparaît sur la dernière', (
+    testWidgets('Suivant avance les 3 écrans, "Créer un compte" apparaît sur le dernier', (
       tester,
     ) async {
       await tester.pumpWidget(_host());
       await tester.pump();
 
-      for (final title in ['Cours et exercices', 'Classement et olympiades', 'Yéki IA']) {
+      for (final title in ['Exercez-vous et progressez', 'Jamais seul pour apprendre']) {
         await tester.tap(find.text('Suivant'));
         await tester.pumpAndSettle();
         expect(find.text(title), findsOneWidget);
       }
-      expect(find.text('Commencer'), findsOneWidget);
+      expect(find.text('Créer un compte'), findsOneWidget);
+      expect(find.text("J'ai déjà un compte"), findsOneWidget);
       expect(find.text('Suivant'), findsNothing);
     });
   });
@@ -121,7 +122,7 @@ void main() {
       await tester.pump();
       router.push('/onboarding');
       await tester.pumpAndSettle();
-      expect(find.text('Découvrez Yéki'), findsOneWidget);
+      expect(find.text('Bienvenue sur Yéki'), findsOneWidget);
 
       await tester.tap(find.text('Passer'));
       await tester.pumpAndSettle();

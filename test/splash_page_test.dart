@@ -42,10 +42,10 @@ void main() {
   });
 
   Future<void> drainPendingTimers(WidgetTester tester) async {
-    // Purge le filet de sécurité de 2s (`Future.any([bootstrap(),
-    // Future.delayed(2s)])`) avant la fin du test (sans quoi
+    // Purge le filet de sécurité de 4s (`Future.any([bootstrap(),
+    // Future.delayed(4s)])`) avant la fin du test (sans quoi
     // `!timersPending` échoue au tearDown).
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 5));
   }
 
   group('Rendu', () {
@@ -86,7 +86,7 @@ void main() {
 
   group('P5.1bis — bootstrap non retardé', () {
     testWidgets(
-      'authState.bootstrap() se termine bien avant le filet de sécurité de 2s '
+      'authState.bootstrap() se termine bien avant le filet de sécurité de 4s '
       '(preuve qu\'aucun délai minimum artificiel ne le retarde plus)',
       (tester) async {
         addTearDown(() => authState.value = const YekiAuthSnapshot());
@@ -98,7 +98,7 @@ void main() {
         // SharedPreferences : un peu plus lent qu'un micro-tick pur, mais
         // ce test vérifie l'absence d'un délai ARTIFICIEL de plusieurs
         // secondes (l'ancien `_kMinSplashDuration`), pas une latence nulle
-        // — 500 ms restent très loin des 2 s du filet de sécurité.
+        // — 500 ms restent très loin des 4 s du filet de sécurité.
         await tester.pump(const Duration(milliseconds: 500));
         expect(authState.value.bootstrapped, isTrue);
         await drainPendingTimers(tester);
