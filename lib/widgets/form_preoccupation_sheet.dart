@@ -41,6 +41,7 @@ void ouvrirPreoccupation({
 }) {
   showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
@@ -121,32 +122,10 @@ class _PreoccupationSheetState extends State<_PreoccupationSheet> {
     final titreSource = widget.contexte.titreSource;
     final contexteLabel = titreSource.isEmpty ? 'Question libre' : titreSource;
 
-    final feuille = Container(
-      decoration: BoxDecoration(
-        color: YkColors.surface(context),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(YkRadius.xl)),
-      ),
-      padding: EdgeInsets.only(
-        left: YkSpacing.lg,
-        right: YkSpacing.lg,
-        top: YkSpacing.md,
-        bottom: MediaQuery.of(context).viewInsets.bottom + YkSpacing.lg,
-      ),
-      child: SingleChildScrollView(
+    final feuille = YkCadreFeuille(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: YkColors.border(context),
-                  borderRadius: BorderRadius.circular(YkRadius.full),
-                ),
-              ),
-            ),
-            SizedBox(height: YkSpacing.lg),
             Row(
               children: [
                 CircleAvatar(
@@ -192,7 +171,6 @@ class _PreoccupationSheetState extends State<_PreoccupationSheet> {
             ),
           ],
         ),
-      ),
     );
     final accent = widget.coursColor;
     return accent == null ? feuille : YkAccent(couleur: Color(accent), child: feuille);

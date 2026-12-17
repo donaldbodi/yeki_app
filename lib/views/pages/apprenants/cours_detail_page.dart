@@ -214,7 +214,7 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
       // égal à `_headerHeight` (voir plus bas).
       extendBodyBehindAppBar: true,
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(96),
+        preferredSize: const Size.fromHeight(108),
         // En-tête « verre dépoli » — maquette « 09 · Détail cours »
         // (`background: var(--glass); backdrop-filter: blur(20px);
         // border-bottom: 1px solid var(--border)`), jusqu'ici absent
@@ -232,7 +232,7 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
                 child: Column(
                   children: [
                     Padding(
-                      padding: EdgeInsets.fromLTRB(YkSpacing.xxs, YkSpacing.xxs, YkSpacing.md, 0),
+                      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.xxs, YkSpacing.md, YkSpacing.xxs),
                       child: Row(
                         children: [
                           YkIconButton(
@@ -316,7 +316,7 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
   /// — le contenu défilable de chaque onglet en a besoin comme padding
   /// haut, `Scaffold(extendBodyBehindAppBar: true)` ne le fait pas pour
   /// eux automatiquement.
-  double get _headerHeight => MediaQuery.of(context).padding.top + 96;
+  double get _headerHeight => MediaQuery.of(context).padding.top + 108;
 
   Widget _buildTabViews() {
     return TabBarView(

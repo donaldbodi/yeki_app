@@ -158,7 +158,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
                   groupValue: selection,
                   title: Text(c['nom'] ?? c['username'] ?? ''),
                   subtitle: Text(c['email'] ?? ''),
-                  onChanged: (v) => setS(() => selection = v),
+                  onChanged: (v) => YkSheet.modifier(ctx, () => selection = v),
                 ),
           ],
         ),
@@ -212,7 +212,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
     return RefreshIndicator(
       onRefresh: _charger,
       child: ListView(
-        padding: EdgeInsets.all(YkSpacing.md),
+        padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         children: [
           _parcoursCard(context),
           SizedBox(height: YkSpacing.md),
@@ -308,11 +308,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
         children: [
           Row(
             children: [
-              Container(
-                padding: EdgeInsets.all(YkSpacing.xs),
-                decoration: BoxDecoration(color: couleur.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(YkRadius.md)),
-                child: Icon(_typeDeptIcons[typeDept] ?? Icons.domain_rounded, color: couleur, size: 22),
-              ),
+              YkIconTile(icon: _typeDeptIcons[typeDept] ?? Icons.domain_rounded, color: couleur),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(
@@ -322,6 +318,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
                     SizedBox(height: YkSpacing.xxs),
                     Wrap(
                       spacing: YkSpacing.xs,
+                      runSpacing: YkSpacing.xxs,
                       children: [
                         YkBadge(variant: YkBadgeVariant.label, label: _typeDeptLabels[typeDept] ?? 'Département', color: couleur),
                         YkBadge(
@@ -356,15 +353,12 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
           else
             YkBadge(variant: YkBadgeVariant.label, label: 'Aucun cadre nommé', color: YkColors.warning),
           SizedBox(height: YkSpacing.sm),
-          Row(
+          Wrap(
+            spacing: YkSpacing.md,
+            runSpacing: YkSpacing.xs,
             children: [
-              Icon(Icons.book_outlined, size: 13, color: YkColors.textSecondary(context)),
-              SizedBox(width: YkSpacing.xxs),
-              Text('${dept['nb_cours'] ?? 0} cours', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
-              SizedBox(width: YkSpacing.sm),
-              Icon(Icons.people_outline, size: 13, color: YkColors.textSecondary(context)),
-              SizedBox(width: YkSpacing.xxs),
-              Text('${dept['nb_inscrits'] ?? 0} inscrits', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
+              YkMetric(icon: Icons.book_outlined, color: YkColors.textSecondary(context), label: '${dept['nb_cours'] ?? 0} cours'),
+              YkMetric(icon: Icons.people_outline, color: YkColors.textSecondary(context), label: '${dept['nb_inscrits'] ?? 0} inscrits'),
             ],
           ),
         ],
@@ -379,7 +373,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
     return RefreshIndicator(
       onRefresh: _charger,
       child: ListView.separated(
-        padding: EdgeInsets.all(YkSpacing.md),
+        padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         itemCount: _cadres.length,
         separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
         itemBuilder: (_, i) => _cadreCard(context, _cadres[i]),
@@ -455,7 +449,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
         return RefreshIndicator(
           onRefresh: _charger,
           child: ListView.separated(
-            padding: EdgeInsets.all(YkSpacing.md),
+            padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
             itemCount: cours.length,
             separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
             itemBuilder: (_, i) => _coursCard(context, cours[i]),
@@ -476,11 +470,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
       ),
       child: Row(
         children: [
-          Container(
-            padding: EdgeInsets.all(YkSpacing.xs),
-            decoration: BoxDecoration(color: couleur.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(YkRadius.md)),
-            child: Icon(Icons.book_rounded, color: couleur, size: 22),
-          ),
+          YkIconTile(icon: Icons.book_rounded, color: couleur),
           SizedBox(width: YkSpacing.sm),
           Expanded(
             child: Column(

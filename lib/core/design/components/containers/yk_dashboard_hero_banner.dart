@@ -12,7 +12,9 @@
 import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
+import '../feedback/yk_glow.dart';
 import 'yk_card.dart';
+import 'yk_glass_panel.dart';
 
 class YkDashboardHeroBanner extends StatelessWidget {
   const YkDashboardHeroBanner({super.key, required this.title, required this.stats});
@@ -34,17 +36,13 @@ class YkDashboardHeroBanner extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [YkColors.primary800, YkColors.primary700, YkColors.primary500],
+        stops: const [0, 0.5, 1],
       ),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(
-            top: -40,
-            right: -40,
-            child: ClipOval(
-              child: Container(width: 140, height: 140, color: YkColors.textOnPrimary.withValues(alpha: 0.08)),
-            ),
-          ),
+          Positioned(top: -70, right: -50, child: YkRadialGlow(color: YkColors.primary200, alpha: 0.42, size: 220)),
+          Positioned(bottom: -90, left: -60, child: YkRadialGlow(color: YkColors.primary400, alpha: 0.35, size: 220)),
           Padding(
             padding: EdgeInsets.all(YkSpacing.lg),
             child: Column(
@@ -74,16 +72,40 @@ class YkDashboardHeroBanner extends StatelessWidget {
   }
 
   Widget _bulle(BuildContext context, String valeur, String label) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(YkRadius.md),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: YkSpacing.sm, vertical: YkSpacing.sm),
-        color: YkColors.textOnPrimary.withValues(alpha: 0.12),
+    return YkGlassPanel(
+      radius: BorderRadius.circular(YkRadius.md),
+      ombre: YkElevation.e0,
+      remplissage: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [YkColors.textOnPrimary.withValues(alpha: 0.22), YkColors.textOnPrimary.withValues(alpha: 0.08)],
+      ),
+      contour: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [YkColors.textOnPrimary.withValues(alpha: 0.45), YkColors.textOnPrimary.withValues(alpha: 0.10)],
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(YkSpacing.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(valeur, style: YkTypography.h4(context).copyWith(color: YkColors.textOnPrimary, fontWeight: FontWeight.w800)),
-            Text(label, style: YkTypography.caption(context).copyWith(color: YkColors.textOnPrimary.withValues(alpha: 0.8))),
+            Text(
+              valeur,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: YkTypography.h2(context).copyWith(color: YkColors.textOnPrimary),
+            ),
+            SizedBox(height: 2),
+            // « Départements » tient toujours sur une ligne.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                style: YkTypography.caption(context).copyWith(color: YkColors.textOnPrimary.withValues(alpha: 0.88)),
+              ),
+            ),
           ],
         ),
       ),

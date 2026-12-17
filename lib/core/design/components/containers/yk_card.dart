@@ -1,8 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
+import '../actions/yk_press.dart';
+import 'yk_glass_panel.dart';
 
 /// Ton visuel de [YkCard] — CDC_DESIGN §5.3.3.
 ///
@@ -55,77 +55,63 @@ class YkCard extends StatelessWidget {
     // interne) : ce contraste de rayon entre la carte et son contenu
     // (icône, avatar) est ce que la maquette utilise systématiquement.
     final radius = BorderRadius.circular(YkRadius.lg);
-    final content = Padding(
-      padding: padding ?? EdgeInsets.all(YkSpacing.md),
-      child: child,
-    );
+    final content = Padding(padding: padding ?? EdgeInsets.all(YkSpacing.md), child: child);
 
-    Widget card;
-    switch (variant) {
-      case YkCardVariant.elevated:
-        card = Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: gradient == null ? YkColors.surface(context) : null,
-            gradient: gradient,
-            borderRadius: radius,
-            boxShadow: YkElevation.e1,
-            // Bordure neutre systématique (maquette : la couleur du cours
-            // reste confinée à la tuile d'icône/badge/barre de progression,
-            // jamais à la bordure de la carte elle-même) — `accentColor`
-            // n'affecte plus ce variant, seulement `filled`/`outlined`/`glass`.
-            border: Border.all(color: YkColors.border(context), width: 1),
-          ),
-          child: content,
-        );
-      case YkCardVariant.tinted:
-        card = Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: gradient == null ? YkColors.surface(context) : null,
-            gradient: gradient,
-            borderRadius: radius,
-            boxShadow: YkElevation.e1,
-            border: Border.all(color: accentColor ?? YkColors.border(context), width: 1),
-          ),
-          child: content,
-        );
-      case YkCardVariant.filled:
-        card = Container(
-          decoration: BoxDecoration(
-            color: accentColor?.withValues(alpha: 0.1) ?? YkColors.surfaceVariant(context),
-            borderRadius: radius,
-          ),
-          child: content,
-        );
-      case YkCardVariant.outlined:
-        card = Container(
-          decoration: BoxDecoration(
-            color: YkColors.surface(context),
-            borderRadius: radius,
-            border: Border.all(color: accentColor ?? YkColors.border(context), width: 1),
-          ),
-          child: content,
-        );
-      case YkCardVariant.glass:
-        card = ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: Container(
-              decoration: BoxDecoration(
-                color: YkColors.surface(context).withValues(alpha: 0.6),
-                borderRadius: radius,
-                border: Border.all(
-                  color: (accentColor ?? YkColors.surface(context)).withValues(alpha: 0.3),
-                ),
-                boxShadow: YkElevation.e2,
+    // L'encre du toucher est DANS la carte : posée derrière, elle restait
+    // invisible sous un fond opaque.
+    final interieur = onTap == null
+        ? content
+        : Material(
+            type: MaterialType.transparency,
+            child: InkWell(onTap: onTap, borderRadius: radius, child: content),
+          );
+
+    final accent = accentColor;
+    final blanc = YkColors.textOnPrimary;
+    final Widget card = switch (variant) {
+      YkCardVariant.elevated || YkCardVariant.tinted => YkGlassPanel(
+        radius: radius,
+        remplissage: gradient,
+        // `elevated` garde un trait neutre : la couleur du cours reste sur sa
+        // tuile, ses pastilles et sa progression.
+        contour: gradient != null
+            ? LinearGradient(colors: [blanc.withValues(alpha: 0.35), blanc.withValues(alpha: 0.08)])
+            : variant == YkCardVariant.tinted && accent != null
+            ? YkGlass.contour(context, accent: accent)
+            : null,
+        ombre: gradient == null ? YkElevation.e1 : YkElevation.e3,
+        child: interieur,
+      ),
+      YkCardVariant.filled => YkGlassPanel(
+        radius: radius,
+        ombre: YkElevation.e0,
+        remplissage: accent == null
+            ? LinearGradient(colors: [YkColors.surfaceVariant(context), YkColors.surfaceVariant(context)])
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [accent.withValues(alpha: 0.13), accent.withValues(alpha: 0.06)],
               ),
-              child: content,
-            ),
-          ),
-        );
-    }
+        contour: accent == null ? null : YkGlass.contour(context, accent: accent.withValues(alpha: 0.5)),
+        child: interieur,
+      ),
+      YkCardVariant.outlined => YkGlassPanel(
+        radius: radius,
+        ombre: YkElevation.e0,
+        contour: accent != null
+            ? YkGlass.contour(context, accent: accent)
+            : LinearGradient(colors: [YkColors.border(context), YkColors.border(context)]),
+        child: interieur,
+      ),
+      YkCardVariant.glass => YkGlassPanel(
+        radius: radius,
+        flou: true,
+        remplissage: YkGlass.barre(context),
+        contour: accent == null ? null : YkGlass.contour(context, accent: accent),
+        ombre: YkElevation.e2,
+        child: interieur,
+      ),
+    };
 
     if (onTap == null) return card;
 
@@ -133,11 +119,7 @@ class YkCard extends StatelessWidget {
       button: true,
       label: semanticLabel,
       excludeSemantics: semanticLabel != null,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        child: InkWell(onTap: onTap, borderRadius: radius, child: card),
-      ),
+      child: YkPress(echelle: 0.985, child: card),
     );
   }
 }

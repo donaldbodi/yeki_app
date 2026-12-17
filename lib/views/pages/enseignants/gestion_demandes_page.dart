@@ -115,8 +115,7 @@ class _GestionDemandesPageState extends State<GestionDemandesPage> with SingleTi
       ),
       body: Column(
         children: [
-          Container(
-            color: YkColors.surface(context),
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: YkSpacing.md, vertical: YkSpacing.xs),
             child: YkTabs(
               controller: _tabController,

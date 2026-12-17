@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
 import '../actions/yk_button.dart';
+import '../containers/yk_dialog.dart';
+import '../containers/yk_glass_panel.dart';
+import '../containers/yk_sheet.dart';
 
 /// Politique de sortie — CDC_DESIGN §5.6. **Deux règles différentes, à ne
 /// jamais confondre** (cause probable des incohérences historiques de la
@@ -101,35 +104,32 @@ class _YkConfirmSheetView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Container(
-        margin: EdgeInsets.all(YkSpacing.sm),
-        padding: EdgeInsets.all(YkSpacing.lg),
-        decoration: BoxDecoration(
-          color: YkColors.surface(context),
-          borderRadius: BorderRadius.circular(YkRadius.xl),
-        ),
-        child: Column(
+      child: Padding(
+        padding: EdgeInsets.all(YkSpacing.sm),
+        child: YkGlassPanel(
+          radius: BorderRadius.circular(YkRadius.xxl),
+          remplissage: YkGlass.popup(context),
+          ombre: YkElevation.e4,
+          flou: true,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(YkSpacing.lg, 0, YkSpacing.lg, YkSpacing.lg),
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: YkColors.border(context),
-                  borderRadius: BorderRadius.circular(YkRadius.full),
-                ),
-              ),
-            ),
+            const YkPoignee(),
+            SizedBox(height: YkSpacing.md),
+            Center(child: YkHaloIcon(icon: Icons.logout_rounded, color: YkColors.error, size: 64)),
             SizedBox(height: YkSpacing.md),
             Text(
               content.title,
+              textAlign: TextAlign.center,
               style: YkTypography.h3(context).copyWith(color: YkColors.textPrimary(context)),
             ),
             SizedBox(height: YkSpacing.sm),
             Text(
               content.message,
+              textAlign: TextAlign.center,
               style: YkTypography.bodyMd(context).copyWith(color: YkColors.textSecondary(context)),
             ),
             SizedBox(height: YkSpacing.lg),
@@ -141,10 +141,12 @@ class _YkConfirmSheetView extends StatelessWidget {
             SizedBox(height: YkSpacing.sm),
             YkButton(
               label: 'Rester',
-              variant: YkButtonVariant.ghost,
+              variant: YkButtonVariant.secondary,
               onPressed: () => Navigator.of(context).pop(false),
             ),
           ],
+        ),
+          ),
         ),
       ),
     );

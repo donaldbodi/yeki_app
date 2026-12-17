@@ -18,7 +18,7 @@ class YkTooltip extends StatelessWidget {
         color: YkColors.textPrimary(context),
         borderRadius: BorderRadius.circular(YkRadius.xs),
       ),
-      textStyle: YkTypography.caption(context).copyWith(color: YkColors.background(context)),
+      textStyle: YkTypography.caption(context).copyWith(color: YkColors.surface(context)),
       child: child,
     );
   }

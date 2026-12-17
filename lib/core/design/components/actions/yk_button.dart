@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
+import 'yk_press.dart';
 
 /// Ton visuel du bouton — CDC_DESIGN §5.3.1.
 ///
@@ -68,6 +69,12 @@ class YkButton extends StatelessWidget {
     YkButtonSize.sm => 36,
     YkButtonSize.md => 44,
     YkButtonSize.lg => 52,
+  };
+
+  double get _rayon => switch (size) {
+    YkButtonSize.sm => 11,
+    YkButtonSize.md => 14,
+    YkButtonSize.lg => 16,
   };
 
   double get _iconSize => switch (size) {
@@ -142,12 +149,20 @@ class YkButton extends StatelessWidget {
             ],
           );
 
-    final button = Material(
-      color: background,
-      borderRadius: BorderRadius.circular(YkRadius.sm),
-      child: InkWell(
+    final radius = BorderRadius.circular(_rayon);
+    final plein = variant == YkButtonVariant.primary || variant == YkButtonVariant.destructive;
+    final button = Container(
+      decoration: BoxDecoration(
+        color: plein && enabled ? null : background,
+        gradient: plein && enabled ? YkGlass.plein(background) : null,
+        borderRadius: radius,
+        boxShadow: plein && enabled ? YkGlass.halo(background) : null,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
         onTap: enabled ? onPressed : null,
-        borderRadius: BorderRadius.circular(YkRadius.sm),
+        borderRadius: radius,
         focusColor: colors.foreground.withValues(alpha: 0.12),
         hoverColor: colors.foreground.withValues(alpha: 0.08),
         highlightColor: colors.foreground.withValues(alpha: 0.16),
@@ -157,8 +172,12 @@ class YkButton extends StatelessWidget {
           width: _iconOnly ? _height : null,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(YkRadius.sm),
-            border: border != null ? Border.all(color: border, width: 1.5) : null,
+            borderRadius: radius,
+            border: border != null
+                ? Border.all(color: border)
+                : plein && enabled
+                ? Border.all(color: YkColors.textOnPrimary.withValues(alpha: 0.16))
+                : null,
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -174,6 +193,7 @@ class YkButton extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
 
     return Semantics(
@@ -181,12 +201,15 @@ class YkButton extends StatelessWidget {
       enabled: enabled,
       label: semanticLabel ?? label,
       excludeSemantics: true,
-      child: variant == YkButtonVariant.glass
+      child: YkPress(
+        actif: enabled,
+        child: variant == YkButtonVariant.glass
           ? ClipRRect(
-              borderRadius: BorderRadius.circular(YkRadius.sm),
+              borderRadius: radius,
               child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16), child: button),
             )
           : button,
+      ),
     );
   }
 }

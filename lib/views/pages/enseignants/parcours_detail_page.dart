@@ -7,6 +7,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/router/route_names.dart';
@@ -107,8 +108,6 @@ class _ParcoursDetailPageState extends State<ParcoursDetailPage> {
             ),
           ],
         ),
-        backgroundColor: YkColors.surface(context),
-        elevation: 0,
         actions: [
           IconButton(
             icon: Icon(Icons.refresh, color: accent),
@@ -122,26 +121,7 @@ class _ParcoursDetailPageState extends State<ParcoursDetailPage> {
               onRefresh: _charger,
               color: accent,
               child: _departements.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              color: accent.withValues(alpha: 0.08),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(Icons.domain_outlined, size: 48, color: accent),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Aucun département',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: YkColors.textPrimary(context)),
-                          ),
-                        ],
-                      ),
-                    )
+                  ? YkEmptyState(icon: Icons.domain_outlined, title: 'Aucun département', message: '')
                   : ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: _departements.length,
@@ -158,124 +138,58 @@ class _ParcoursDetailPageState extends State<ParcoursDetailPage> {
     final nbApp = dept['nb_apprenants'] ?? 0;
     final typeDept = dept['type_departement'] ?? 'cursus';
 
-    return GestureDetector(
-      onTap: () => _ouvrirDetailDepartement(dept),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        decoration: BoxDecoration(
-          color: YkColors.surface(context),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: YkColors.border(context), width: 1),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+    return Padding(
+      padding: EdgeInsets.only(bottom: YkSpacing.sm),
+      child: YkCard(
+        accentColor: color,
+        onTap: () => _ouvrirDetailDepartement(dept),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // En-tête
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.05),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: color.withValues(alpha: 0.2), width: 0.8),
-                    ),
-                    child: Icon(
-                      _getTypeIcon(typeDept),
-                      color: color,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          dept['nom'] ?? 'Département',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: YkColors.textPrimary(context)),
-                        ),
-                        Text(
-                          _getTypeLabel(typeDept),
-                          style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '$nbCours cours',
-                      style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Contenu
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (dept['description'] != null && dept['description'].toString().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        dept['description'],
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: YkColors.textSecondary(context), height: 1.4),
-                      ),
-                    ),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+            Row(
+              children: [
+                YkIconTile(icon: _getTypeIcon(typeDept), color: color),
+                SizedBox(width: YkSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _infoChip(Icons.people_rounded, '$nbApp apprenants', YkColors.info),
-                      _infoChip(Icons.book_rounded, '$nbCours cours', YkColors.accent(context)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: LinearProgressIndicator(
-                            value: taux / 100,
-                            backgroundColor: YkColors.border(context),
-                            color: color,
-                            minHeight: 6,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
                       Text(
-                        '${taux.toStringAsFixed(0)}%',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color),
+                        dept['nom'] ?? 'Département',
+                        style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context)),
                       ),
+                      Text(_getTypeLabel(typeDept), style: YkTypography.caption(context).copyWith(color: color)),
                     ],
                   ),
-                ],
+                ),
+                YkBadge(variant: YkBadgeVariant.label, label: '$nbCours cours', color: color),
+              ],
+            ),
+            if (dept['description'] != null && dept['description'].toString().isNotEmpty) ...[
+              SizedBox(height: YkSpacing.sm),
+              Text(
+                dept['description'],
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
               ),
+            ],
+            SizedBox(height: YkSpacing.sm),
+            Wrap(
+              spacing: YkSpacing.md,
+              runSpacing: YkSpacing.xs,
+              children: [
+                YkMetric(icon: Icons.people_rounded, color: color, label: '$nbApp apprenants'),
+                YkMetric(icon: Icons.book_rounded, color: color, label: '$nbCours cours'),
+              ],
+            ),
+            SizedBox(height: YkSpacing.sm),
+            Row(
+              children: [
+                Expanded(child: YkProgress(shape: YkProgressShape.linear, value: taux / 100, color: color)),
+                SizedBox(width: YkSpacing.sm),
+                Text('${taux.toStringAsFixed(0)}%', style: YkTypography.label(context).copyWith(color: color)),
+              ],
             ),
           ],
         ),
@@ -307,27 +221,5 @@ class _ParcoursDetailPageState extends State<ParcoursDetailPage> {
       default:
         return 'Département';
     }
-  }
-
-  Widget _infoChip(IconData icon, String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.15), width: 0.5),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 11, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w500),
-          ),
-        ],
-      ),
-    );
   }
 }

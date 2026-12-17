@@ -164,9 +164,9 @@ class _DepartementDetailPageState extends State<DepartementDetailPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: Colors.white, size: 12),
+            Icon(icon, color: Colors.white, size: 14),
             SizedBox(width: YkSpacing.xxs),
-            Text(label, style: YkTypography.caption(context).copyWith(color: Colors.white, fontSize: 11)),
+            Text(label, style: YkTypography.caption(context).copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -184,11 +184,7 @@ class _DepartementDetailPageState extends State<DepartementDetailPage> {
         children: [
           Row(
             children: [
-              Container(
-                padding: EdgeInsets.all(YkSpacing.xs),
-                decoration: BoxDecoration(color: couleur.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(YkRadius.md)),
-                child: Icon(Icons.book_rounded, color: couleur, size: 22),
-              ),
+              YkIconTile(icon: Icons.book_rounded, color: couleur),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(
@@ -206,9 +202,9 @@ class _DepartementDetailPageState extends State<DepartementDetailPage> {
             spacing: YkSpacing.xs,
             runSpacing: YkSpacing.xxs,
             children: [
-              YkBadge(variant: YkBadgeVariant.label, label: '${cours['nb_apprenants'] ?? 0} apprenants', color: YkColors.success),
-              YkBadge(variant: YkBadgeVariant.label, label: '${cours['nb_lecons'] ?? 0} leçons', color: YkColors.info),
-              YkBadge(variant: YkBadgeVariant.label, label: '${cours['nb_devoirs'] ?? 0} devoirs', color: YkColors.warning),
+              YkMetric(icon: Icons.people_rounded, color: couleur, label: '${cours['nb_apprenants'] ?? 0} apprenants'),
+              YkMetric(icon: Icons.play_lesson_rounded, color: couleur, label: '${cours['nb_lecons'] ?? 0} leçons'),
+              YkMetric(icon: Icons.assignment_rounded, color: couleur, label: '${cours['nb_devoirs'] ?? 0} devoirs'),
             ],
           ),
           SizedBox(height: YkSpacing.sm),

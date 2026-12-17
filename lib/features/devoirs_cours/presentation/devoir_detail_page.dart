@@ -269,10 +269,7 @@ class _DevoirDetailPageState extends State<DevoirDetailPage> {
         animation: _controller,
         builder: (ctx, _) {
           if (_controller.chargementSoumissions || _controller.soumissions == null) {
-            return Padding(
-              padding: EdgeInsets.all(YkSpacing.md),
-              child: YkSkeleton.list(itemCount: 3, itemHeight: 72),
-            );
+            return YkSkeleton.list(itemCount: 3, itemHeight: 72);
           }
           return SoumissionsSheet(
             soumissions: _controller.soumissions!,

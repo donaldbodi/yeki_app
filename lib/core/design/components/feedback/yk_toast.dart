@@ -29,6 +29,7 @@ class YkToast {
                   color: YkColors.surface(ctx),
                   borderRadius: BorderRadius.circular(YkRadius.md),
                   boxShadow: YkElevation.e3,
+                  border: Border.all(color: YkColors.border(ctx)),
                 ),
                 child: Text(
                   message,

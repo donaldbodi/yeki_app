@@ -192,7 +192,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
   Future<void> _retirerEnseignant(int coursId, int enseignantId, String nom) async {
     final confirme = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => YkAlertDialog(
         title: const Text("Retirer l'assistant"),
         content: Text('Voulez-vous retirer "$nom" de ce cours ?'),
         actions: [
@@ -254,7 +254,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
                   title: Text(ens['nom'] ?? ens['username'] ?? ''),
                   subtitle: (ens['email'] as String?)?.isNotEmpty == true ? Text(ens['email']) : null,
                   value: selectionIds.contains(ens['id']),
-                  onChanged: (v) => setS(() => v == true ? selectionIds.add(ens['id'] as int) : selectionIds.remove(ens['id'])),
+                  onChanged: (v) => YkSheet.modifier(ctx, () => v == true ? selectionIds.add(ens['id'] as int) : selectionIds.remove(ens['id'])),
                 ),
           ],
         ),
@@ -357,11 +357,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
         children: [
           Row(
             children: [
-              Container(
-                padding: EdgeInsets.all(YkSpacing.xs),
-                decoration: BoxDecoration(color: couleur.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(YkRadius.md)),
-                child: Icon(Icons.book_rounded, color: couleur, size: 22),
-              ),
+              YkIconTile(icon: Icons.book_rounded, color: couleur),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(
@@ -375,19 +371,13 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
             ],
           ),
           SizedBox(height: YkSpacing.sm),
-          Row(
+          Wrap(
+            spacing: YkSpacing.md,
+            runSpacing: YkSpacing.xs,
             children: [
-              Icon(Icons.article_rounded, size: 12, color: YkColors.info),
-              const SizedBox(width: 4),
-              Text('${c['nb_lecons'] ?? 0} leçons', style: YkTypography.caption(context)),
-              SizedBox(width: YkSpacing.sm),
-              Icon(Icons.assignment_rounded, size: 12, color: YkColors.warning),
-              const SizedBox(width: 4),
-              Text('${c['nb_devoirs'] ?? 0} devoirs', style: YkTypography.caption(context)),
-              SizedBox(width: YkSpacing.sm),
-              Icon(Icons.people_rounded, size: 12, color: YkColors.success),
-              const SizedBox(width: 4),
-              Text('${c['nb_apprenants'] ?? 0} élèves', style: YkTypography.caption(context)),
+              YkMetric(icon: Icons.article_rounded, color: YkColors.info, label: '${c['nb_lecons'] ?? 0} leçons'),
+              YkMetric(icon: Icons.assignment_rounded, color: YkColors.warning, label: '${c['nb_devoirs'] ?? 0} devoirs'),
+              YkMetric(icon: Icons.people_rounded, color: YkColors.success, label: '${c['nb_apprenants'] ?? 0} élèves'),
             ],
           ),
           Theme(
@@ -416,7 +406,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
       padding: EdgeInsets.only(bottom: YkSpacing.xs),
       child: Row(
         children: [
-          CircleAvatar(radius: 16, backgroundColor: YkColors.accent(context).withValues(alpha: 0.12), child: Text(username.isNotEmpty ? username[0].toUpperCase() : 'A')),
+          YkAvatar(fallbackText: username, size: YkAvatarSize.sm),
           SizedBox(width: YkSpacing.sm),
           Expanded(
             child: Column(
@@ -504,7 +494,11 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
                         SizedBox(height: YkSpacing.xxs),
                         Container(
                           height: (t.nbRendus / maxAffiche) * 80.0,
-                          decoration: BoxDecoration(color: YkColors.accent(context), borderRadius: BorderRadius.vertical(top: Radius.circular(YkRadius.xs))),
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          decoration: BoxDecoration(
+                            gradient: YkGlass.plein(YkColors.accent(context)),
+                            borderRadius: BorderRadius.circular(YkRadius.xs),
+                          ),
                         ),
                         SizedBox(height: YkSpacing.xxs),
                         Text(DateFormat('dd/MM').format(t.date), style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context))),
@@ -583,13 +577,13 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
               ],
             ),
             SizedBox(height: YkSpacing.xs),
-            Row(
+            Wrap(
+              spacing: YkSpacing.md,
+              runSpacing: YkSpacing.xxs,
               children: [
-                Text('${dd.nbRendus} rendus', style: YkTypography.caption(context).copyWith(color: YkColors.info)),
-                SizedBox(width: YkSpacing.sm),
-                Text('${dd.nbRetards} retards', style: YkTypography.caption(context).copyWith(color: YkColors.warning)),
-                SizedBox(width: YkSpacing.sm),
-                Text('Moy : ${dd.noteMoyenne.toStringAsFixed(1)}/20', style: YkTypography.caption(context)),
+                YkMetric(icon: Icons.task_alt_rounded, color: YkColors.info, label: '${dd.nbRendus} rendus'),
+                YkMetric(icon: Icons.timer_outlined, color: YkColors.warning, label: '${dd.nbRetards} retards'),
+                YkMetric(icon: Icons.analytics_outlined, label: 'Moy : ${dd.noteMoyenne.toStringAsFixed(1)}/20'),
               ],
             ),
           ],

@@ -9,6 +9,7 @@ export 'breakpoints.dart';
 export 'colors.dart';
 export 'douala_time.dart';
 export 'elevation.dart';
+export 'glass.dart';
 export 'motion.dart';
 export 'radius.dart';
 export 'spacing.dart';

@@ -108,26 +108,23 @@ class _FormulaireParcoursWidgetState extends State<_FormulaireParcours> {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _state,
-      builder: (context, _) => Padding(
-        padding: EdgeInsets.all(YkSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            YkTextField(controller: _nomCtrl, label: 'Nom du parcours', required: true),
-            SizedBox(height: YkSpacing.sm),
-            YkTextField(controller: _descCtrl, label: 'Description', type: YkTextFieldType.multiline),
-            SizedBox(height: YkSpacing.md),
-            YkDropdown<String>(
-              items: _typesParcours,
-              value: _state.type,
-              label: 'Type de parcours',
-              onChanged: (v) => _state.setType(v ?? _state.type),
-            ),
-            SizedBox(height: YkSpacing.lg),
-            YkButton(label: 'Enregistrer', isLoading: _state.enCours, onPressed: _state.enCours ? null : _valider),
-          ],
-        ),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          YkTextField(controller: _nomCtrl, label: 'Nom du parcours', required: true),
+          SizedBox(height: YkSpacing.sm),
+          YkTextField(controller: _descCtrl, label: 'Description', type: YkTextFieldType.multiline),
+          SizedBox(height: YkSpacing.md),
+          YkDropdown<String>(
+            items: _typesParcours,
+            value: _state.type,
+            label: 'Type de parcours',
+            onChanged: (v) => _state.setType(v ?? _state.type),
+          ),
+          SizedBox(height: YkSpacing.lg),
+          YkButton(label: 'Enregistrer', isLoading: _state.enCours, onPressed: _state.enCours ? null : _valider),
+        ],
       ),
     );
   }
@@ -197,69 +194,66 @@ class _ChangerAdminBodyState extends State<_ChangerAdminBody> {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _state,
-      builder: (context, _) => Padding(
-        padding: EdgeInsets.all(YkSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Parcours : ${widget.parcours.nom}',
-              style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
-            ),
-            SizedBox(height: YkSpacing.md),
-            FutureBuilder<List<AdminEnseignantRef>>(
-              future: _state.future,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const YkSkeleton.list(itemCount: 3);
-                }
-                if (snapshot.hasError) {
-                  return YkEmptyState(
-                    icon: Icons.error_outline_rounded,
-                    title: 'Erreur de chargement',
-                    message: "Impossible de charger la liste des enseignants administrateurs.",
-                    actionLabel: 'Réessayer',
-                    onAction: _state.recharger,
-                  );
-                }
-                final candidats = snapshot.data ?? const [];
-                if (candidats.isEmpty) {
-                  return const YkEmptyState(
-                    title: 'Aucun enseignant administrateur',
-                    message: "Aucun compte avec le rôle « enseignant_admin » n'est actif.",
-                    icon: Icons.admin_panel_settings_outlined,
-                  );
-                }
-                _state.selected ??= widget.parcours.enseignantAdmin?.id;
-                return ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.4),
-                  child: ListView(
-                    shrinkWrap: true,
-                    children: [
-                      for (final c in candidats)
-                        RadioListTile<int>(
-                          value: c.id,
-                          groupValue: _state.selected,
-                          title: Text(c.nom, style: TextStyle(color: YkColors.textPrimary(context))),
-                          subtitle: c.email != null
-                              ? Text(c.email!, style: TextStyle(color: YkColors.textSecondary(context)))
-                              : null,
-                          onChanged: (v) => _state.setSelected(v),
-                        ),
-                    ],
-                  ),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Parcours : ${widget.parcours.nom}',
+            style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
+          ),
+          SizedBox(height: YkSpacing.md),
+          FutureBuilder<List<AdminEnseignantRef>>(
+            future: _state.future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const YkSkeleton.list(itemCount: 3);
+              }
+              if (snapshot.hasError) {
+                return YkEmptyState(
+                  icon: Icons.error_outline_rounded,
+                  title: 'Erreur de chargement',
+                  message: "Impossible de charger la liste des enseignants administrateurs.",
+                  actionLabel: 'Réessayer',
+                  onAction: _state.recharger,
                 );
-              },
-            ),
-            SizedBox(height: YkSpacing.md),
-            YkButton(
-              label: 'Confirmer',
-              isLoading: _state.enCours,
-              onPressed: _state.enCours || _state.selected == null ? null : _confirmer,
-            ),
-          ],
-        ),
+              }
+              final candidats = snapshot.data ?? const [];
+              if (candidats.isEmpty) {
+                return const YkEmptyState(
+                  title: 'Aucun enseignant administrateur',
+                  message: "Aucun compte avec le rôle « enseignant_admin » n'est actif.",
+                  icon: Icons.admin_panel_settings_outlined,
+                );
+              }
+              _state.selected ??= widget.parcours.enseignantAdmin?.id;
+              return ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.4),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final c in candidats)
+                      RadioListTile<int>(
+                        value: c.id,
+                        groupValue: _state.selected,
+                        title: Text(c.nom, style: TextStyle(color: YkColors.textPrimary(context))),
+                        subtitle: c.email != null
+                            ? Text(c.email!, style: TextStyle(color: YkColors.textSecondary(context)))
+                            : null,
+                        onChanged: (v) => _state.setSelected(v),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          SizedBox(height: YkSpacing.md),
+          YkButton(
+            label: 'Confirmer',
+            isLoading: _state.enCours,
+            onPressed: _state.enCours || _state.selected == null ? null : _confirmer,
+          ),
+        ],
       ),
     );
   }

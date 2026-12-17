@@ -69,11 +69,12 @@ class EnseignantDashboardSkeleton extends StatelessWidget {
     return Scaffold(
       backgroundColor: YkColors.background(context),
       floatingActionButton: fab,
-      body: NestedScrollView(
+      body: YkLargeurPage(
+        child: NestedScrollView(
         headerSliverBuilder: (_, _) => [
           if (heroCard != null)
             SliverToBoxAdapter(
-              child: Padding(padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 0), child: heroCard),
+              child: Padding(padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, YkSpacing.xs), child: heroCard),
             ),
           SliverPersistentHeader(
             pinned: true,
@@ -90,12 +91,27 @@ class EnseignantDashboardSkeleton extends StatelessWidget {
           ),
         ],
         body: TabBarView(controller: tabController, children: [for (final t in tabs) t.body]),
+        ),
       ),
     );
   }
 }
 
-/// Grille 2×2 de `YkStatCard` — remplace le patron `GridView.count(
+/// Centre le contenu et borne sa largeur : sur grand écran, les cartes
+/// s'étiraient d'un bord à l'autre.
+class YkLargeurPage extends StatelessWidget {
+  const YkLargeurPage({super.key, required this.child});
+
+  final Widget child;
+
+  
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1180), child: child),
+  );
+}
+
+/// Grille de `YkStatCard` : 2 par ligne sur téléphone, 4 sur grand écran — remplace le patron `GridView.count(
 /// crossAxisCount: 2, ...)` de `_StatItem`/`_SI`/`_StatItem` dupliqué dans
 /// les 4 dashboards.
 class YkDashboardStatGrid extends StatelessWidget {
@@ -105,13 +121,18 @@ class YkDashboardStatGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
+    // Hauteur fixée (et non proportionnelle à la largeur) : le contenu
+    // débordait sur les téléphones étroits. Elle suit la taille du texte.
+    return GridView(
       shrinkWrap: true,
+      padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: YkSpacing.sm,
-      mainAxisSpacing: YkSpacing.sm,
-      childAspectRatio: 1.5,
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 290,
+        mainAxisExtent: 78 + MediaQuery.textScalerOf(context).scale(66),
+        crossAxisSpacing: YkSpacing.sm,
+        mainAxisSpacing: YkSpacing.sm,
+      ),
       children: cards,
     );
   }

@@ -52,14 +52,7 @@ class TousCoursTab extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Container(
-                    padding: EdgeInsets.all(YkSpacing.sm),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(YkRadius.sm),
-                    ),
-                    child: Icon(Icons.book, color: color, size: 20),
-                  ),
+                  YkIconTile(icon: Icons.book, color: color),
                   SizedBox(width: YkSpacing.sm),
                   Expanded(
                     child: Column(

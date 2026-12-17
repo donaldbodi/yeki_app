@@ -30,8 +30,6 @@ class YkMenu<T> extends StatelessWidget {
     return PopupMenuButton<T>(
       tooltip: tooltip,
       onSelected: onSelected,
-      color: YkColors.surface(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YkRadius.md)),
       itemBuilder: (context) => [
         for (final item in items)
           PopupMenuItem<T>(
@@ -39,7 +37,7 @@ class YkMenu<T> extends StatelessWidget {
             child: Row(
               children: [
                 if (item.icon != null) ...[
-                  Icon(item.icon, size: 18, color: YkColors.textSecondary(context)),
+                  Icon(item.icon, size: 20, color: YkColors.accent(context)),
                   SizedBox(width: YkSpacing.sm),
                 ],
                 Text(item.label, style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context))),

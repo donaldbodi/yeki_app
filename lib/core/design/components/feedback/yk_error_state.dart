@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
 import '../actions/yk_button.dart';
+import '../containers/yk_dialog.dart';
 
 /// État d'erreur — CDC_DESIGN §5.3.6.
 ///
@@ -31,12 +32,14 @@ class YkErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      // Défile si la place manque (petit écran, paysage) au lieu de déborder.
+      child: SingleChildScrollView(
+        primary: false,
         padding: EdgeInsets.all(YkSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: YkColors.error),
+            YkHaloIcon(icon: icon, color: YkColors.error),
             SizedBox(height: YkSpacing.md),
             Text(
               message,

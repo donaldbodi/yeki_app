@@ -53,7 +53,7 @@ class YkIconButton extends StatelessWidget {
           foreground: accent,
         );
       case YkIconButtonVariant.outlined:
-        return (background: Colors.transparent, foreground: accent);
+        return (background: YkColors.surface(context).withValues(alpha: 0.7), foreground: accent);
       case YkIconButtonVariant.ghost:
         return (background: Colors.transparent, foreground: YkColors.textPrimary(context));
       case YkIconButtonVariant.glass:
@@ -78,7 +78,7 @@ class YkIconButton extends StatelessWidget {
     final isGlass = variant == YkIconButtonVariant.glass;
     final ShapeBorder shape = isCompactOutline
         ? RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(YkRadius.md),
+            borderRadius: BorderRadius.circular(YkRadius.sm),
             side: BorderSide(color: YkColors.border(context)),
           )
         : isGlass
@@ -93,8 +93,8 @@ class YkIconButton extends StatelessWidget {
 
     final visual = Center(
       child: SizedBox(
-        width: isCompactOutline ? 34 : _tapTarget,
-        height: isCompactOutline ? 34 : _tapTarget,
+        width: isCompactOutline ? 38 : _tapTarget,
+        height: isCompactOutline ? 38 : _tapTarget,
         child: isGlass
             ? ClipOval(
                 child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16), child: material),

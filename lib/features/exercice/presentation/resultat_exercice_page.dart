@@ -114,22 +114,13 @@ class _ResultatExercicePageState extends State<ResultatExercicePage> {
         builder: (ctx, _) {
           final tentatives = _controller.historiqueComplet;
           if (_controller.chargementHistorique) {
-            return Padding(
-              padding: EdgeInsets.all(YkSpacing.md),
-              child: YkSkeleton.list(itemCount: 3, itemHeight: 72),
-            );
+            return YkSkeleton.list(itemCount: 3, itemHeight: 72);
           }
           if (tentatives == null || tentatives.isEmpty) {
-            return const Padding(
-              padding: EdgeInsets.all(24),
-              child: YkEmptyState(title: 'Aucune tentative', message: 'Aucune tentative enregistrée.'),
-            );
+            return const YkEmptyState(title: 'Aucune tentative', message: 'Aucune tentative enregistrée.');
           }
-          return Padding(
-            padding: EdgeInsets.all(YkSpacing.md),
-            child: Column(
-              children: [for (final t in tentatives.reversed) TentativeCard(tentative: t)],
-            ),
+          return Column(
+            children: [for (final t in tentatives.reversed) TentativeCard(tentative: t)],
           );
         },
       ),

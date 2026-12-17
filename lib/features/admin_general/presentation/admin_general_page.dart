@@ -67,7 +67,10 @@ class _AdminGeneralPageState extends State<AdminGeneralPage> with SingleTickerPr
           backgroundColor: YkColors.background(context),
           body: Column(
             children: [
-              YkTabs(controller: _tabController, tabs: [for (final o in _onglets) YkTabItem(label: o)]),
+              Padding(
+                padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, YkSpacing.xs),
+                child: YkTabs(controller: _tabController, tabs: [for (final o in _onglets) YkTabItem(label: o)]),
+              ),
               Expanded(
                 child: TabBarView(
                   controller: _tabController,
@@ -84,10 +87,10 @@ class _AdminGeneralPageState extends State<AdminGeneralPage> with SingleTickerPr
             ],
           ),
           floatingActionButton: _tabController.index == 0
-              ? FloatingActionButton(
+              ? YkFab(
+                  icon: Icons.add_rounded,
+                  label: 'Parcours',
                   onPressed: () => showCreerParcoursSheet(context, _controller),
-                  backgroundColor: YkColors.accent(context),
-                  child: Icon(Icons.add, color: YkColors.onAccent(context)),
                 )
               : null,
         );

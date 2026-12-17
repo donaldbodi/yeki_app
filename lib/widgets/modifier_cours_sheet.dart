@@ -160,11 +160,7 @@ class _ModifierCoursSheetState extends State<ModifierCoursSheet> {
       accentColor: _couleurSelectionnee,
       child: Row(
         children: [
-          Container(
-            padding: EdgeInsets.all(YkSpacing.sm),
-            decoration: BoxDecoration(color: _couleurSelectionnee.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(YkRadius.md)),
-            child: Icon(icone, color: _couleurSelectionnee, size: 26),
-          ),
+          YkIconTile(icon: icone, color: _couleurSelectionnee),
           SizedBox(width: YkSpacing.sm),
           Expanded(
             child: Column(

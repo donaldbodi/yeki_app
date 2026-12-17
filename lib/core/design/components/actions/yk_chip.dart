@@ -45,17 +45,26 @@ class YkChip extends StatelessWidget {
     switch (variant) {
       case YkChipVariant.filter:
         return FilterChip(
-          label: Text(label, style: labelStyle),
+          label: Text(
+            label,
+            style: labelStyle.copyWith(
+              color: selected ? accent : YkColors.textPrimary(context),
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
           selected: selected,
           // Bug corrigé : plusieurs écrans passent `onPressed` à une puce
           // filtre (type de formation, mode, placement des cycles…) — ignoré
           // jusqu'ici, la puce restait désactivée et impossible à choisir.
           onSelected: onSelected ?? (onPressed == null ? null : (_) => onPressed!()),
-          avatar: avatar,
-          selectedColor: accent.withValues(alpha: 0.15),
+          // Le thème peint en blanc l'icône d'une puce choisie : illisible ici.
+          avatar: avatar == null ? null : IconTheme.merge(data: IconThemeData(color: accent), child: avatar!),
+          selectedColor: accent.withValues(alpha: 0.16),
           checkmarkColor: accent,
-          side: BorderSide(color: selected ? accent : YkColors.border(context)),
-          backgroundColor: YkColors.surfaceVariant(context),
+          // Avec une icône, la coche la recouvrirait d'un disque sombre.
+          showCheckmark: avatar == null,
+          side: BorderSide(color: selected ? accent.withValues(alpha: 0.55) : YkColors.border(context)),
+          backgroundColor: YkColors.surface(context).withValues(alpha: 0.75),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YkRadius.full)),
         );
       case YkChipVariant.input:
@@ -64,7 +73,7 @@ class YkChip extends StatelessWidget {
           onDeleted: onDeleted,
           avatar: avatar,
           side: BorderSide(color: YkColors.border(context)),
-          backgroundColor: YkColors.surfaceVariant(context),
+          backgroundColor: YkColors.surface(context).withValues(alpha: 0.75),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YkRadius.full)),
         );
       case YkChipVariant.assist:

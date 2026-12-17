@@ -171,11 +171,7 @@ class _SecondaireDashboardPageState extends State<SecondaireDashboardPage> with 
         children: [
           Row(
             children: [
-              Container(
-                padding: EdgeInsets.all(YkSpacing.xs),
-                decoration: BoxDecoration(color: couleur.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(YkRadius.md)),
-                child: Icon(iconePourNom(cours.iconName), color: couleur, size: 22),
-              ),
+              YkIconTile(icon: iconePourNom(cours.iconName), color: couleur),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(
@@ -190,19 +186,13 @@ class _SecondaireDashboardPageState extends State<SecondaireDashboardPage> with 
             ],
           ),
           SizedBox(height: YkSpacing.sm),
-          Row(
+          Wrap(
+            spacing: YkSpacing.md,
+            runSpacing: YkSpacing.xs,
             children: [
-              Icon(Icons.article_rounded, size: 12, color: YkColors.info),
-              SizedBox(width: 4),
-              Text('${cours.nbLecons} leçons', style: YkTypography.caption(context)),
-              SizedBox(width: YkSpacing.sm),
-              Icon(Icons.assignment_rounded, size: 12, color: YkColors.warning),
-              SizedBox(width: 4),
-              Text('${cours.nbDevoirs} devoirs', style: YkTypography.caption(context)),
-              SizedBox(width: YkSpacing.sm),
-              Icon(Icons.people_rounded, size: 12, color: YkColors.success),
-              SizedBox(width: 4),
-              Text('${cours.nbApprenants} apprenants', style: YkTypography.caption(context)),
+              YkMetric(icon: Icons.article_rounded, color: YkColors.info, label: '${cours.nbLecons} leçons'),
+              YkMetric(icon: Icons.assignment_rounded, color: YkColors.warning, label: '${cours.nbDevoirs} devoirs'),
+              YkMetric(icon: Icons.people_rounded, color: YkColors.success, label: '${cours.nbApprenants} apprenants'),
             ],
           ),
           if (cours.tauxCompletion > 0) ...[

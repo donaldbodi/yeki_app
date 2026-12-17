@@ -135,7 +135,7 @@ class _ProfilPageState extends State<ProfilPage> with SingleTickerProviderStateM
     final accent = YkColors.accent(context);
 
     return SliverAppBar(
-      expandedHeight: 240,
+      expandedHeight: 232,
       pinned: true,
       backgroundColor: accent,
       systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -147,21 +147,17 @@ class _ProfilPageState extends State<ProfilPage> with SingleTickerProviderStateM
           children: [
             Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [accent.withValues(alpha: 0.85), accent],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                gradient: YkGlass.plein(accent),
               ),
             ),
             SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 80),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    YkAvatar(imageUrl: avatarUrl, fallbackText: _initials.isEmpty ? '?' : _initials, size: YkAvatarSize.lg),
+                    YkAvatar(imageUrl: avatarUrl, fallbackText: _initials.isEmpty ? '?' : _initials, size: YkAvatarSize.xl, initialesFond: YkColors.textOnPrimary, initialesCouleur: YkColors.primary700),
                     SizedBox(height: YkSpacing.sm),
                     Text(_nomComplet, style: YkTypography.h2(context).copyWith(color: Colors.white)),
                     if ((_profil['email']?.toString() ?? '').isNotEmpty)

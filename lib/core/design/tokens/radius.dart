@@ -17,6 +17,9 @@ class YkRadius {
   /// Bottom sheet, modale.
   static const double xl = 24;
 
+  /// Popup, feuille modale.
+  static const double xxl = 28;
+
   /// Avatar, pilule.
   static const double full = 999;
 }

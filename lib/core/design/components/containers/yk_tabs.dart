@@ -1,6 +1,9 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
+import 'yk_glass_panel.dart';
 
 /// Un onglet, avec badge optionnel.
 class YkTabItem {
@@ -36,23 +39,67 @@ class YkTabs extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final couleur = activeColor ?? YkColors.accent(context);
+    return LayoutBuilder(
+      builder: (context, contraintes) {
+        final defilant = tabs.length > 4 || _tropLarge(context, contraintes.maxWidth);
+        return Container(
+          height: preferredSize.height,
+          alignment: Alignment.centerLeft,
+          child: YkGlassPanel(
+            radius: BorderRadius.circular(YkRadius.md),
+            ombre: YkElevation.e1,
+            child: _barre(context, couleur, defilant),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Vrai si les libellés ne tiennent pas côte à côte : la barre défile
+  /// alors au lieu de les couper (« Départements » sur un petit téléphone).
+  bool _tropLarge(BuildContext context, double largeur) {
+    final style = YkTypography.label(context);
+    final echelle = MediaQuery.textScalerOf(context);
+    var plusLarge = 0.0;
+    for (final tab in tabs) {
+      final texte = TextPainter(
+        text: TextSpan(text: tab.label, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: echelle,
+      )..layout();
+      final l = texte.width + ((tab.badge ?? 0) > 0 ? 30 : 0);
+      texte.dispose();
+      if (l > plusLarge) plusLarge = l;
+    }
+    return (plusLarge + 2 * YkSpacing.xs) * tabs.length + 8 > largeur;
+  }
+
+  Widget _barre(BuildContext context, Color couleur, bool defilant) {
     return Material(
-      color: YkColors.surface(context),
+      type: MaterialType.transparency,
       child: TabBar(
         controller: controller,
-        isScrollable: tabs.length > 4,
-        // Maquette « 09 · Détail cours » : simple soulignement net sous
-        // le LABEL (border-bottom 2.5px), pas l'indicateur Material 3
-        // par défaut (remplissage arrondi pleine cellule) — indicateur
-        // explicite pour un rendu identique.
-        indicator: UnderlineTabIndicator(borderSide: BorderSide(width: 2.5, color: couleur)),
-        indicatorSize: TabBarIndicatorSize.label,
+        isScrollable: defilant,
+        tabAlignment: defilant ? TabAlignment.start : TabAlignment.fill,
+        padding: const EdgeInsets.all(4),
+        labelPadding: EdgeInsets.symmetric(horizontal: defilant ? YkSpacing.sm : YkSpacing.xxs),
+        dividerColor: Colors.transparent,
+        splashBorderRadius: BorderRadius.circular(YkRadius.sm),
+        // Onglet actif : pastille teintée, bien plus visible qu'un trait.
+        indicator: BoxDecoration(
+          color: couleur.withValues(alpha: 0.13),
+          borderRadius: BorderRadius.circular(YkRadius.sm),
+          border: Border.all(color: couleur.withValues(alpha: 0.22)),
+        ),
+        indicatorSize: TabBarIndicatorSize.tab,
         labelColor: couleur,
         unselectedLabelColor: YkColors.textSecondary(context),
         labelStyle: YkTypography.label(context),
+        unselectedLabelStyle: YkTypography.label(context).copyWith(fontWeight: FontWeight.w600),
         tabs: [
           for (final tab in tabs)
             Tab(
+              height: 40,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -98,7 +145,17 @@ class YkPinnedHeader extends SliverPersistentHeaderDelegate {
   double get maxExtent => height;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => child;
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    // Au repos, rien ; dès que du contenu passe dessous, une vitre floutée.
+    final couvre = overlapsContent || shrinkOffset > 0;
+    return ClipRect(
+      child: BackdropFilter(
+        enabled: couvre,
+        filter: ImageFilter.blur(sigmaX: YkGlass.flou, sigmaY: YkGlass.flou),
+        child: ColoredBox(color: YkColors.surface(context).withValues(alpha: couvre ? 0.72 : 0), child: child),
+      ),
+    );
+  }
 
   @override
   bool shouldRebuild(covariant YkPinnedHeader oldDelegate) =>

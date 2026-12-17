@@ -23,6 +23,15 @@ class YkBadge extends StatelessWidget {
   final YkBadgeVariant variant;
   final Color? color;
 
+  /// Teinte assombrie (ou éclaircie en mode sombre) : l'orange et le bleu
+  /// clair étaient trop pâles pour un texte de 12 px.
+  static Color _texte(BuildContext context, Color fond) {
+    if (fond.computeLuminance() > 0.6) return fond;
+    return YkColors.isDark(context)
+        ? Color.lerp(fond, YkColors.textOnPrimary, 0.42)!
+        : Color.lerp(fond, YkColors.primary900, 0.28)!;
+  }
+
   @override
   Widget build(BuildContext context) {
     final bg = color ?? YkColors.error;
@@ -51,12 +60,16 @@ class YkBadge extends StatelessWidget {
         );
       case YkBadgeVariant.label:
         return Container(
-          padding: EdgeInsets.symmetric(horizontal: YkSpacing.sm, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
             color: bg.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(YkRadius.full),
+            border: Border.all(color: bg.withValues(alpha: 0.22)),
           ),
-          child: Text(label!, style: YkTypography.caption(context).copyWith(color: bg)),
+          child: Text(
+            label!,
+            style: YkTypography.caption(context).copyWith(color: _texte(context, bg), height: 1.2),
+          ),
         );
     }
   }

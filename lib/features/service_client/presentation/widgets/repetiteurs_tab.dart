@@ -380,81 +380,78 @@ class _FormulaireFicheState extends State<_FormulaireFiche> {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _state,
-      builder: (context, _) => Padding(
-        padding: EdgeInsets.all(YkSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!_estEdition) ...[
-              YkDropdown<int>(
-                label: 'Parcours',
-                isLoading: _state.chargementParcours,
-                value: _state.parcoursId,
-                items: [for (final p in _state.parcoursListe) YkDropdownItem(value: p.id, label: p.nom)],
-                onChanged: _state.choisirParcours,
-              ),
-              SizedBox(height: YkSpacing.sm),
-              YkDropdown<int>(
-                label: 'Département',
-                isLoading: _state.chargementDepartements,
-                value: _state.departementId,
-                items: [for (final d in _state.departementsListe) YkDropdownItem(value: d.id, label: d.nom)],
-                onChanged: _state.parcoursId == null ? (_) {} : _state.choisirDepartement,
-              ),
-              SizedBox(height: YkSpacing.sm),
-              YkDropdown<String>(
-                label: 'Niveau',
-                isLoading: _state.chargementNiveaux,
-                value: _state.niveau,
-                items: [for (final n in _state.niveauxListe) YkDropdownItem(value: n, label: n)],
-                onChanged: _state.departementId == null ? (_) {} : _state.choisirNiveau,
-              ),
-              SizedBox(height: YkSpacing.sm),
-              YkDropdown<int>(
-                label: 'Cours',
-                isLoading: _state.chargementCours,
-                value: _state.coursId,
-                items: [
-                  for (final c in _state.coursListe)
-                    YkDropdownItem(value: c.id, label: '${c.titre} (${c.matiere})'),
-                ],
-                onChanged: _state.departementId == null ? (_) {} : _state.choisirCours,
-              ),
-              SizedBox(height: YkSpacing.sm),
-            ],
-            YkTextField(controller: _villeCtrl, label: 'Ville', required: true),
-            SizedBox(height: YkSpacing.sm),
-            YkTextField(
-              controller: _telephoneCtrl,
-              label: 'Téléphone (contact WhatsApp)',
-              type: YkTextFieldType.number,
-              required: true,
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!_estEdition) ...[
+            YkDropdown<int>(
+              label: 'Parcours',
+              isLoading: _state.chargementParcours,
+              value: _state.parcoursId,
+              items: [for (final p in _state.parcoursListe) YkDropdownItem(value: p.id, label: p.nom)],
+              onChanged: _state.choisirParcours,
             ),
             SizedBox(height: YkSpacing.sm),
-            YkTextField(
-              controller: _tarifCtrl,
-              label: 'Tarif mensuel (FCFA, optionnel)',
-              type: YkTextFieldType.number,
+            YkDropdown<int>(
+              label: 'Département',
+              isLoading: _state.chargementDepartements,
+              value: _state.departementId,
+              items: [for (final d in _state.departementsListe) YkDropdownItem(value: d.id, label: d.nom)],
+              onChanged: _state.parcoursId == null ? (_) {} : _state.choisirDepartement,
             ),
-            if (_estEdition) ...[
-              SizedBox(height: YkSpacing.sm),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Disponible', style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context))),
-                  Switch(
-                    value: _state.disponible,
-                    onChanged: (v) => _state.setDisponible(v),
-                    activeColor: YkColors.accent(context),
-                  ),
-                ],
-              ),
-            ],
-            SizedBox(height: YkSpacing.lg),
-            YkButton(label: 'Enregistrer', isLoading: _state.enCours, onPressed: _state.enCours ? null : _valider),
+            SizedBox(height: YkSpacing.sm),
+            YkDropdown<String>(
+              label: 'Niveau',
+              isLoading: _state.chargementNiveaux,
+              value: _state.niveau,
+              items: [for (final n in _state.niveauxListe) YkDropdownItem(value: n, label: n)],
+              onChanged: _state.departementId == null ? (_) {} : _state.choisirNiveau,
+            ),
+            SizedBox(height: YkSpacing.sm),
+            YkDropdown<int>(
+              label: 'Cours',
+              isLoading: _state.chargementCours,
+              value: _state.coursId,
+              items: [
+                for (final c in _state.coursListe)
+                  YkDropdownItem(value: c.id, label: '${c.titre} (${c.matiere})'),
+              ],
+              onChanged: _state.departementId == null ? (_) {} : _state.choisirCours,
+            ),
+            SizedBox(height: YkSpacing.sm),
           ],
-        ),
+          YkTextField(controller: _villeCtrl, label: 'Ville', required: true),
+          SizedBox(height: YkSpacing.sm),
+          YkTextField(
+            controller: _telephoneCtrl,
+            label: 'Téléphone (contact WhatsApp)',
+            type: YkTextFieldType.number,
+            required: true,
+          ),
+          SizedBox(height: YkSpacing.sm),
+          YkTextField(
+            controller: _tarifCtrl,
+            label: 'Tarif mensuel (FCFA, optionnel)',
+            type: YkTextFieldType.number,
+          ),
+          if (_estEdition) ...[
+            SizedBox(height: YkSpacing.sm),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Disponible', style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context))),
+                Switch(
+                  value: _state.disponible,
+                  onChanged: (v) => _state.setDisponible(v),
+                  activeColor: YkColors.accent(context),
+                ),
+              ],
+            ),
+          ],
+          SizedBox(height: YkSpacing.lg),
+          YkButton(label: 'Enregistrer', isLoading: _state.enCours, onPressed: _state.enCours ? null : _valider),
+        ],
       ),
     );
   }

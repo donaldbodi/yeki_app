@@ -205,7 +205,7 @@ class _LeconsCoursPageState extends State<LeconsCoursPage> {
 
   Future<bool?> _confirmer(String titre, String message) => showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => YkAlertDialog(
       title: Text(titre),
       content: Text(message),
       actions: [
@@ -719,6 +719,11 @@ class _LeconsCoursPageState extends State<LeconsCoursPage> {
 
   Widget _buildModuleBlock(ModuleAvecLecons module) {
     final ouvert = module.id == _moduleOuvertId;
+    final badgeLecons = YkBadge(
+      variant: YkBadgeVariant.label,
+      label: '${module.lecons.length} leçon${module.lecons.length > 1 ? 's' : ''}',
+      color: widget.courseColor,
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: YkSpacing.md),
       child: YkCard(
@@ -763,12 +768,23 @@ class _LeconsCoursPageState extends State<LeconsCoursPage> {
                       ],
                     ),
                   ),
-                  YkBadge(
-                    variant: YkBadgeVariant.label,
-                    label: '${module.lecons.length} leçon${module.lecons.length > 1 ? 's' : ''}',
-                    color: widget.courseColor,
+                  if (!_canEdit) badgeLecons,
+                  AnimatedRotation(
+                    turns: ouvert ? 0.5 : 0,
+                    duration: YkMotion.normal,
+                    curve: YkMotion.brandCurve,
+                    child: Icon(Icons.keyboard_arrow_down_rounded, color: YkColors.textTertiary(context)),
                   ),
-                  if (_canEdit) ...[
+                ],
+              ),
+            ),
+            // Édition : sur sa propre ligne. À côté du titre, les trois
+            // boutons l'écrasaient sur téléphone (« Anal / yse »).
+            if (_canEdit)
+              Row(
+                children: [
+                  badgeLecons,
+                  const Spacer(),
                     YkIconButton(
                       icon: Icons.edit_outlined,
                       label: 'Modifier le module',
@@ -787,16 +803,8 @@ class _LeconsCoursPageState extends State<LeconsCoursPage> {
                       variant: YkIconButtonVariant.ghost,
                       onPressed: () => _supprimerModule(module.id),
                     ),
-                  ],
-                  AnimatedRotation(
-                    turns: ouvert ? 0.5 : 0,
-                    duration: YkMotion.normal,
-                    curve: YkMotion.brandCurve,
-                    child: Icon(Icons.keyboard_arrow_down_rounded, color: YkColors.textTertiary(context)),
-                  ),
                 ],
               ),
-            ),
             AnimatedSize(
               duration: YkMotion.normal,
               curve: YkMotion.brandCurve,

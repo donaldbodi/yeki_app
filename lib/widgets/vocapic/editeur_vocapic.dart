@@ -33,6 +33,7 @@ Future<void> ouvrirEditeurVocapic(
   final accent = YkColors.accent(context);
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     // Maintenir le micro ne doit pas faire glisser la feuille.

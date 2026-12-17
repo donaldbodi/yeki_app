@@ -114,6 +114,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
     }
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (_) => CreerCoursSheet(departementId: dept['id'] as int, departementNom: dept['nom'] as String? ?? '', onSuccess: _charger),
@@ -187,7 +188,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
                   groupValue: selection,
                   title: Text(d['titre'] ?? ''),
                   subtitle: Text('${d['matiere'] ?? ''} · ${d['niveau'] ?? ''}'),
-                  onChanged: (v) => setS(() => selection = v),
+                  onChanged: (v) => YkSheet.modifier(ctx, () => selection = v),
                 ),
           ],
         ),
@@ -294,7 +295,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
     return RefreshIndicator(
       onRefresh: _charger,
       child: ListView.separated(
-        padding: EdgeInsets.all(YkSpacing.md),
+        padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         itemCount: _departements.length,
         separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
         itemBuilder: (_, i) => _departementCard(context, _departements[i]),
@@ -317,11 +318,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
         children: [
           Row(
             children: [
-              Container(
-                padding: EdgeInsets.all(YkSpacing.xs),
-                decoration: BoxDecoration(color: couleur.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(YkRadius.md)),
-                child: Icon(_iconeTypeDept(typeDept), color: couleur, size: 22),
-              ),
+              YkIconTile(icon: _iconeTypeDept(typeDept), color: couleur),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(
@@ -404,7 +401,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
     return RefreshIndicator(
       onRefresh: _charger,
       child: ListView.separated(
-        padding: EdgeInsets.all(YkSpacing.md),
+        padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         itemCount: _enseignantsPrincipaux.length,
         separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
         itemBuilder: (_, i) => _enseignantCard(context, _enseignantsPrincipaux[i]),
@@ -428,6 +425,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
                 SizedBox(height: YkSpacing.xxs),
                 Wrap(
                   spacing: YkSpacing.xs,
+                  runSpacing: YkSpacing.xxs,
                   children: [
                     YkBadge(variant: YkBadgeVariant.label, label: '${ep['nb_cours'] ?? 0} cours', color: YkColors.accent(context)),
                     YkBadge(variant: YkBadgeVariant.label, label: '${ep['nb_apprenants'] ?? 0} apprenants', color: YkColors.accent(context)),
@@ -460,7 +458,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
     return RefreshIndicator(
       onRefresh: _charger,
       child: ListView.separated(
-        padding: EdgeInsets.all(YkSpacing.md),
+        padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         itemCount: _olympiades.length,
         separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
         itemBuilder: (_, i) => _olympiadeCard(context, _olympiades[i]),
@@ -499,11 +497,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
         children: [
           Row(
             children: [
-              Container(
-                padding: EdgeInsets.all(YkSpacing.xs),
-                decoration: BoxDecoration(color: YkColors.warning.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(YkRadius.md)),
-                child: Icon(Icons.military_tech_rounded, color: YkColors.warning, size: 20),
-              ),
+              YkIconTile(icon: Icons.military_tech_rounded, color: YkColors.warning),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(

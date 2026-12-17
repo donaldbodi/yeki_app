@@ -1,3 +1,6 @@
 Nouveautés de cette version :
-- Leçons : le PDF occupe toute la place disponible, les pages défilent à la suite.
-- Répétiteurs : la recherche affiche enfin les répétiteurs de votre cours. Filtrez par ville, avec ou sans accents, ou cherchez dans toutes les villes.
+- Nouveau rendu visuel : surfaces en verre, traits plus fins, alignements repris, dans les mêmes couleurs.
+- Espace enseignant : tableaux de bord, fiches et menus entièrement soignés.
+- Fenêtres et formulaires plus clairs : ils s'ajustent à leur contenu et restent visibles au-dessus du clavier.
+- Enseignants : les boutons « Ajouter la sélection », « Lier » et « Confirmer » s'activent enfin après votre choix.
+- Logo Yéki redessiné au propre dans son disque.

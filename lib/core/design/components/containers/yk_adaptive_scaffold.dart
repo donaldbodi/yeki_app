@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../../nav/yk_nav_destination.dart';
@@ -8,6 +6,7 @@ import '../feedback/yk_snack.dart';
 import '../media/yk_brand_logo.dart';
 import 'package:yeki/services/images_hors_ligne.dart';
 import 'yk_app_bar.dart';
+import 'yk_glass_panel.dart';
 
 /// Le composant pivot de toute la navigation — CDC_DESIGN §4.2.
 ///
@@ -147,10 +146,11 @@ class _YkAdaptiveScaffoldState extends State<YkAdaptiveScaffold> {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: ListView(
           shrinkWrap: true,
-          padding: EdgeInsets.all(YkSpacing.md),
+          padding: EdgeInsets.fromLTRB(YkSpacing.md, 0, YkSpacing.md, YkSpacing.md),
           children: [
             _UserHeader(
               userName: widget.userName,
@@ -210,7 +210,7 @@ class _YkAdaptiveScaffoldState extends State<YkAdaptiveScaffold> {
         extended: _railExpanded,
         minWidth: 72,
         minExtendedWidth: 240,
-        backgroundColor: YkColors.surface(context),
+        backgroundColor: YkColors.surface(context).withValues(alpha: 0.6),
         selectedIndex: selIdx >= 0 ? selIdx : 0,
         onDestinationSelected: (i) => _handleTap(flat[i], context),
         // Logo en tête du rail : le disque seul replié, avec le nom déployé.
@@ -266,7 +266,7 @@ class _YkAdaptiveScaffoldState extends State<YkAdaptiveScaffold> {
           SizedBox(
             width: 280,
             child: Container(
-              color: YkColors.surface(context),
+              color: YkColors.surface(context).withValues(alpha: 0.6),
               child: Column(
                 children: [
                   Padding(
@@ -338,32 +338,25 @@ class _YkBottomBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onMore;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64 + 2 * 12 + 12);
+  Size get preferredSize => const Size.fromHeight(68 + 2 * 12 + 12);
 
   @override
   Widget build(BuildContext context) {
-    // Barre flottante en pilule, effet de verre (maquette) — même recette
-    // de flou que `YkCard(variant: glass)` (sigma 16, surface à 60 %
-    // d'opacité, bordure à 30 %, ombre `e2`) : pas de nouvelle valeur
-    // inventée, réutilisation directe.
-    final radius = BorderRadius.circular(YkRadius.xl);
+    // Barre flottante en pilule, verre flouté.
     return SafeArea(
       top: false,
-      minimum: EdgeInsets.only(bottom: YkSpacing.xs),
+      minimum: EdgeInsets.only(bottom: YkSpacing.sm),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: YkSpacing.md),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: Container(
-              height: 64,
-              decoration: BoxDecoration(
-                color: YkColors.surface(context).withValues(alpha: 0.6),
-                borderRadius: radius,
-                border: Border.all(color: YkColors.surface(context).withValues(alpha: 0.3)),
-                boxShadow: YkElevation.e2,
-              ),
+        child: YkGlassPanel(
+          radius: BorderRadius.circular(YkRadius.xxl),
+          remplissage: YkGlass.barre(context),
+          ombre: YkElevation.e3,
+          flou: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: SizedBox(
+              height: 68,
               child: Row(
                 children: [
                   for (final d in destinations)
@@ -402,7 +395,11 @@ class _BottomBarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected ? YkColors.accent(context) : YkColors.textSecondary(context);
-    final icon = Icon(selected ? (destination.selectedIcon ?? destination.icon) : destination.icon, color: color, size: 22);
+    final icon = Icon(
+      selected ? (destination.selectedIcon ?? destination.icon) : destination.icon,
+      color: selected ? YkColors.onAccent(context) : color,
+      size: 22,
+    );
     final badged = (badge != null && badge! > 0) ? Badge(label: Text('$badge'), child: icon) : icon;
 
     // Bug corrigé (conforme à la maquette) : le fond coloré de l'onglet
@@ -420,18 +417,27 @@ class _BottomBarItem extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: YkMotion.fast,
-                padding: EdgeInsets.symmetric(horizontal: YkSpacing.sm, vertical: YkSpacing.xxs),
+                padding: EdgeInsets.symmetric(horizontal: YkSpacing.md, vertical: YkSpacing.xxs),
                 decoration: BoxDecoration(
-                  color: selected ? YkColors.accent(context).withValues(alpha: 0.12) : Colors.transparent,
+                  gradient: selected ? YkGlass.plein(YkColors.accent(context)) : null,
                   borderRadius: BorderRadius.circular(YkRadius.full),
+                  boxShadow: selected ? YkGlass.halo(YkColors.accent(context)) : null,
                 ),
                 child: badged,
               ),
               SizedBox(height: 2),
-              Text(
-                destination.label,
-                style: YkTypography.caption(context).copyWith(color: color),
-                overflow: TextOverflow.ellipsis,
+              // Un libellé long se réduit un peu plutôt que d'être coupé.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  destination.label,
+                  style: YkTypography.caption(context).copyWith(
+                    color: color,
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                ),
               ),
             ],
           ),
@@ -472,16 +478,21 @@ class _NavListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? YkColors.accent(context) : YkColors.textPrimary(context);
+    final color = selected ? YkColors.onAccent(context) : YkColors.textPrimary(context);
     return Semantics(
       button: true,
       selected: selected,
       label: destination.isWired ? destination.label : '${destination.label} — bientôt disponible',
-      child: Material(
-        color: selected ? YkColors.accent(context).withValues(alpha: 0.1) : Colors.transparent,
-        borderRadius: BorderRadius.circular(YkRadius.sm),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: selected ? YkGlass.plein(YkColors.accent(context)) : null,
+          borderRadius: BorderRadius.circular(YkRadius.md),
+          boxShadow: selected ? YkGlass.halo(YkColors.accent(context)) : null,
+        ),
+        child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(YkRadius.sm),
+          borderRadius: BorderRadius.circular(YkRadius.md),
           onTap: onTap,
           child: Opacity(
             opacity: destination.isWired ? 1 : 0.5,
@@ -494,7 +505,10 @@ class _NavListTile extends StatelessWidget {
                   Expanded(
                     child: Text(
                       destination.label,
-                      style: YkTypography.bodyMd(context).copyWith(color: color),
+                      style: YkTypography.bodyMd(context).copyWith(
+                        color: color,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -514,6 +528,7 @@ class _NavListTile extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

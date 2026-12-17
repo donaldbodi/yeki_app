@@ -225,9 +225,9 @@ class _HistoriquePageState extends State<HistoriquePage> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [YkColors.primary800, YkColors.primary700, YkColors.primary500],
+          colors: [YkColors.primary700, YkColors.primary700, YkColors.primary600],
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(YkRadius.xl)),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(YkRadius.xxl)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,12 +248,12 @@ class _HistoriquePageState extends State<HistoriquePage> {
           SizedBox(height: YkSpacing.sm),
           _chargementStats
               ? SizedBox(height: 28, child: Center(child: YkProgress(shape: YkProgressShape.circular, size: 18, color: YkColors.textOnPrimary)))
-              : Row(
+              : Wrap(
+                  spacing: YkSpacing.xs,
+                  runSpacing: YkSpacing.xs,
                   children: [
                     _statBadge(context, '${_stats['total'] ?? 0}', 'au total', Icons.timeline),
-                    SizedBox(width: YkSpacing.sm),
                     _statBadge(context, '${_stats['cette_semaine'] ?? 0}', 'cette semaine', Icons.date_range),
-                    SizedBox(width: YkSpacing.sm),
                     _statBadge(context, '${_stats['ce_mois'] ?? 0}', 'ce mois', Icons.calendar_month),
                   ],
                 ),
@@ -271,7 +271,7 @@ class _HistoriquePageState extends State<HistoriquePage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: YkColors.textOnPrimary, size: 12),
+            Icon(icon, color: YkColors.textOnPrimary, size: 14),
             SizedBox(width: YkSpacing.xxs),
             Text('$count $label', style: YkTypography.caption(context).copyWith(color: YkColors.textOnPrimary, fontWeight: FontWeight.w600)),
           ],
@@ -281,9 +281,8 @@ class _HistoriquePageState extends State<HistoriquePage> {
   }
 
   Widget _filtres(BuildContext context) {
-    return Container(
-      color: YkColors.surface(context),
-      padding: EdgeInsets.symmetric(horizontal: YkSpacing.sm, vertical: YkSpacing.sm),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.sm, YkSpacing.md, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -299,7 +298,7 @@ class _HistoriquePageState extends State<HistoriquePage> {
                 final count = categories[cat.key] as int?;
                 return YkChip(
                   label: count != null && count > 0 ? '${cat.label} ($count)' : cat.label,
-                  avatar: Icon(cat.icon, size: 14),
+                  avatar: Icon(cat.icon, size: 16),
                   variant: YkChipVariant.filter,
                   selected: _categorieSelectionnee == cat.key,
                   onPressed: () {
@@ -311,16 +310,15 @@ class _HistoriquePageState extends State<HistoriquePage> {
             ),
           ),
           SizedBox(height: YkSpacing.xs),
-          Row(
+          Wrap(
+            spacing: YkSpacing.xs,
+            runSpacing: YkSpacing.xxs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('Période :', style: YkTypography.bodySm(context).copyWith(color: YkColors.textPrimary(context))),
-              SizedBox(width: YkSpacing.xs),
               _periodeChip(context, 'Tout', ''),
-              SizedBox(width: YkSpacing.xxs),
               _periodeChip(context, '7 jours', 'semaine'),
-              SizedBox(width: YkSpacing.xxs),
               _periodeChip(context, 'Ce mois', 'mois'),
-              const Spacer(),
               if (!_loading)
                 Text('${_activites.length} résultat${_activites.length > 1 ? 's' : ''}', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
             ],
@@ -362,7 +360,7 @@ class _HistoriquePageState extends State<HistoriquePage> {
                 for (final entry in nonZero)
                   YkChip(
                     label: '${_categories.firstWhere((c) => c.key == entry.key, orElse: () => _categories.first).label} (${entry.value})',
-                    avatar: Icon(_categories.firstWhere((c) => c.key == entry.key, orElse: () => _categories.first).icon, size: 14),
+                    avatar: Icon(_categories.firstWhere((c) => c.key == entry.key, orElse: () => _categories.first).icon, size: 16),
                     onPressed: () {
                       setState(() => _categorieSelectionnee = entry.key);
                       _chargerActivites();

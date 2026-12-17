@@ -367,8 +367,8 @@ class UpdateService {
       barrierDismissible: !info.forceUpdate,
       builder: (ctx) => PopScope(
         canPop: !info.forceUpdate,
-        child: AlertDialog(
-          icon: Icon(Icons.system_update_rounded, color: YkColors.primary700, size: 32),
+        child: YkAlertDialog(
+          icon: YkHaloIcon(icon: Icons.system_update_rounded, color: YkColors.accent(ctx), size: 72),
           title: Text(info.forceUpdate ? 'Mise à jour obligatoire' : 'Nouvelle version disponible'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -399,7 +399,7 @@ class UpdateService {
               ),
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Plus tard')),
             ],
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Mettre à jour')),
+            YkButton(label: 'Mettre à jour', onPressed: () => Navigator.pop(ctx, true)),
           ],
         ),
       ),
@@ -415,7 +415,7 @@ class UpdateService {
       useRootNavigator: true,
       builder: (ctx) => PopScope(
         canPop: false,
-        child: AlertDialog(
+        child: YkAlertDialog(
           title: Text('Téléchargement de ${info.versionName}'),
           content: ValueListenableBuilder<double?>(
             valueListenable: progression,
@@ -423,7 +423,7 @@ class UpdateService {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                LinearProgressIndicator(value: valeur, minHeight: 6),
+                LinearProgressIndicator(value: valeur, minHeight: 8, borderRadius: BorderRadius.circular(YkRadius.full)),
                 SizedBox(height: YkSpacing.sm),
                 Text(
                   valeur == null ? 'Préparation…' : '${(valeur * 100).round()} %',

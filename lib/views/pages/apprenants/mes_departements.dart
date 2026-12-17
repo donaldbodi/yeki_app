@@ -157,25 +157,22 @@ class AccesDepartement {
     YkSheet.show<void>(
       context: context,
       title: "Demander l'accès",
-      bodyBuilder: (context) => Padding(
-        padding: EdgeInsets.all(YkSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Cette formation est à accès restreint. Expliquez brièvement votre demande.',
-              style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
-            ),
-            SizedBox(height: YkSpacing.md),
-            YkTextField(
-              controller: controleur,
-              type: YkTextFieldType.multiline,
-              maxLines: 4,
-              hint: 'Expliquez pourquoi vous souhaitez accéder à cette formation…',
-            ),
-          ],
-        ),
+      bodyBuilder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Cette formation est à accès restreint. Expliquez brièvement votre demande.',
+            style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
+          ),
+          SizedBox(height: YkSpacing.md),
+          YkTextField(
+            controller: controleur,
+            type: YkTextFieldType.multiline,
+            maxLines: 4,
+            hint: 'Expliquez pourquoi vous souhaitez accéder à cette formation…',
+          ),
+        ],
       ),
       actionsBuilder: (sheetContext) => [
         TextButton(onPressed: () => Navigator.of(sheetContext).pop(), child: const Text('Annuler')),

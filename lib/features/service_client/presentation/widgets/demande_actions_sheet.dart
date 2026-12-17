@@ -109,71 +109,68 @@ class _DemandeActionsBodyState extends State<_DemandeActionsBody> {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _state,
-      builder: (context, _) => Padding(
-        padding: EdgeInsets.all(YkSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            YkCard(
-              variant: YkCardVariant.filled,
-              child: Column(
-                children: [
-                  for (var i = 0; i < widget.details.length; i++) ...[
-                    if (i > 0) SizedBox(height: YkSpacing.xs),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          widget.details[i].key,
-                          style: YkTypography.label(context).copyWith(color: YkColors.textSecondary(context)),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          YkCard(
+            variant: YkCardVariant.filled,
+            child: Column(
+              children: [
+                for (var i = 0; i < widget.details.length; i++) ...[
+                  if (i > 0) SizedBox(height: YkSpacing.xs),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        widget.details[i].key,
+                        style: YkTypography.label(context).copyWith(color: YkColors.textSecondary(context)),
+                      ),
+                      Flexible(
+                        child: Text(
+                          widget.details[i].value,
+                          textAlign: TextAlign.end,
+                          style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context)),
                         ),
-                        Flexible(
-                          child: Text(
-                            widget.details[i].value,
-                            textAlign: TextAlign.end,
-                            style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ],
-              ),
+              ],
+            ),
+          ),
+          SizedBox(height: YkSpacing.md),
+          if (!_state.saisieMotif) ...[
+            YkButton(label: 'Valider', isLoading: _state.enCours, onPressed: _state.enCours ? null : _valider),
+            SizedBox(height: YkSpacing.sm),
+            YkButton(
+              label: 'Refuser',
+              variant: YkButtonVariant.destructive,
+              onPressed: _state.enCours ? null : () => _state.setSaisieMotif(true),
+            ),
+          ] else ...[
+            YkTextField(
+              controller: _motifCtrl,
+              label: 'Motif du refus',
+              required: true,
+              type: YkTextFieldType.multiline,
+              errorText: _state.erreurMotif,
             ),
             SizedBox(height: YkSpacing.md),
-            if (!_state.saisieMotif) ...[
-              YkButton(label: 'Valider', isLoading: _state.enCours, onPressed: _state.enCours ? null : _valider),
-              SizedBox(height: YkSpacing.sm),
-              YkButton(
-                label: 'Refuser',
-                variant: YkButtonVariant.destructive,
-                onPressed: _state.enCours ? null : () => _state.setSaisieMotif(true),
-              ),
-            ] else ...[
-              YkTextField(
-                controller: _motifCtrl,
-                label: 'Motif du refus',
-                required: true,
-                type: YkTextFieldType.multiline,
-                errorText: _state.erreurMotif,
-              ),
-              SizedBox(height: YkSpacing.md),
-              YkButton(
-                label: 'Confirmer le refus',
-                variant: YkButtonVariant.destructive,
-                isLoading: _state.enCours,
-                onPressed: _state.enCours ? null : _confirmerRefus,
-              ),
-              SizedBox(height: YkSpacing.sm),
-              YkButton(
-                label: 'Annuler',
-                variant: YkButtonVariant.ghost,
-                onPressed: _state.enCours ? null : () => _state.setSaisieMotif(false),
-              ),
-            ],
+            YkButton(
+              label: 'Confirmer le refus',
+              variant: YkButtonVariant.destructive,
+              isLoading: _state.enCours,
+              onPressed: _state.enCours ? null : _confirmerRefus,
+            ),
+            SizedBox(height: YkSpacing.sm),
+            YkButton(
+              label: 'Annuler',
+              variant: YkButtonVariant.ghost,
+              onPressed: _state.enCours ? null : () => _state.setSaisieMotif(false),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

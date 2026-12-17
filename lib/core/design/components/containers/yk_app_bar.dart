@@ -64,7 +64,7 @@ class YkAppBar extends StatefulWidget implements PreferredSizeWidget {
       leading: canPop
           ? Center(
               child: YkIconButton(
-                icon: Icons.arrow_back,
+                icon: Icons.arrow_back_rounded,
                 label: 'Retour',
                 onPressed: () => Navigator.maybePop(context),
               ),
@@ -100,13 +100,13 @@ class _YkAppBarState extends State<YkAppBar> {
     Widget? leading;
     if (_searching) {
       leading = YkIconButton(
-        icon: Icons.arrow_back,
+        icon: Icons.arrow_back_rounded,
         label: 'Fermer la recherche',
         onPressed: () => setState(() => _searching = false),
       );
     } else if (canPop) {
       leading = YkIconButton(
-        icon: Icons.arrow_back,
+        icon: Icons.arrow_back_rounded,
         label: 'Retour',
         onPressed: () => Navigator.maybePop(context),
       );
@@ -128,7 +128,8 @@ class _YkAppBarState extends State<YkAppBar> {
           );
 
     return Material(
-      color: YkColors.surface(context),
+      color: YkColors.surface(context).withValues(alpha: 0.72),
+      shape: Border(bottom: BorderSide(color: YkColors.border(context).withValues(alpha: 0.7))),
       child: SafeArea(
         bottom: false,
         child: SizedBox(
@@ -146,7 +147,7 @@ class _YkAppBarState extends State<YkAppBar> {
               ),
               if (hasSearch && !_searching)
                 YkIconButton(
-                  icon: Icons.search,
+                  icon: Icons.search_rounded,
                   label: 'Rechercher',
                   onPressed: () => setState(() => _searching = true),
                 ),

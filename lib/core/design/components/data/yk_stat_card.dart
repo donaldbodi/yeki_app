@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
 import '../containers/yk_card.dart';
+import 'yk_icon_tile.dart';
 
 /// Carte de statistique — CDC_DESIGN §5.3.4 : valeur, libellé,
 /// variation, icône, mini-graphique. Remplace les dizaines de cartes de
@@ -36,14 +37,7 @@ class YkStatCard extends StatelessWidget {
           Row(
             children: [
               if (icon != null)
-                Container(
-                  padding: EdgeInsets.all(YkSpacing.xs),
-                  decoration: BoxDecoration(
-                    color: YkColors.accent(context).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(YkRadius.sm),
-                  ),
-                  child: Icon(icon, color: YkColors.accent(context), size: 20),
-                ),
+                YkIconTile(icon: icon!, size: 38),
               const Spacer(),
               if (trendLabel != null)
                 Row(
@@ -66,10 +60,14 @@ class YkStatCard extends StatelessWidget {
           SizedBox(height: YkSpacing.sm),
           Text(
             value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: YkTypography.h2(context).copyWith(color: YkColors.textPrimary(context)),
           ),
           Text(
             label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
           ),
           if (sparkline != null) ...[SizedBox(height: YkSpacing.sm), sparkline!],

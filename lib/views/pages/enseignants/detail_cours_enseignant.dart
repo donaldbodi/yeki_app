@@ -78,11 +78,7 @@ class _DetailCoursEnseignantPageState extends State<DetailCoursEnseignantPage> w
             foregroundColor: Colors.white,
             flexibleSpace: FlexibleSpaceBar(
               background: YkGradientBackground(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [widget.courseColor, widget.courseColor.withValues(alpha: 0.7)],
-                ),
+                gradient: YkGlass.plein(widget.courseColor),
                 child: SafeArea(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(YkSpacing.lg, YkSpacing.xl, YkSpacing.lg, YkSpacing.sm),

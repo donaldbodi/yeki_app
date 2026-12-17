@@ -73,7 +73,19 @@ class YkBrandAppBar extends StatelessWidget implements PreferredSizeWidget {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      shape: dark ? Border(bottom: BorderSide(color: YkColors.border(context))) : null,
+      shape: dark ? Border(bottom: BorderSide(color: YkColors.border(context))) : const Border(),
+      flexibleSpace: dark
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [YkColors.primary800, YkColors.primary700, YkColors.primary600],
+                ),
+              ),
+              child: const SizedBox.expand(),
+            ),
       systemOverlayStyle: SystemUiOverlayStyle.light,
       centerTitle: false,
       titleSpacing: 14,
@@ -84,6 +96,13 @@ class YkBrandAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         for (final action in actions)
           IconButton(
+            style: IconButton.styleFrom(
+              backgroundColor: YkColors.textOnPrimary.withValues(alpha: dark ? 0.06 : 0.12),
+              side: BorderSide(color: YkColors.textOnPrimary.withValues(alpha: dark ? 0.08 : 0.16)),
+              fixedSize: const Size.square(40),
+              minimumSize: const Size.square(40),
+              padding: EdgeInsets.zero,
+            ),
             tooltip: action.tooltip,
             onPressed: action.onPressed,
             icon: Badge(
@@ -91,7 +110,7 @@ class YkBrandAppBar extends StatelessWidget implements PreferredSizeWidget {
               label: Text(action.badge > 99 ? '99+' : '${action.badge}'),
               backgroundColor: YkColors.error,
               textColor: YkColors.textOnPrimary,
-              child: Icon(action.icon, color: texte),
+              child: Icon(action.icon, color: texte, size: 21),
             ),
           ),
         Padding(

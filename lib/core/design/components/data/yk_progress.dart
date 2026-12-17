@@ -44,6 +44,7 @@ class YkProgress extends StatelessWidget {
             color: fg,
             backgroundColor: bg,
             minHeight: strokeWidth,
+            borderRadius: BorderRadius.circular(YkRadius.full),
           ),
         );
       case YkProgressShape.circular:

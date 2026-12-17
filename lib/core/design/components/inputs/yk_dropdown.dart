@@ -67,7 +67,21 @@ class YkDropdown<T> extends StatelessWidget {
 
     return DropdownMenu<T>(
       initialSelection: value,
-      label: Text(label),
+      label: Text(label, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
+      textStyle: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context)),
+      trailingIcon: const Icon(Icons.keyboard_arrow_down_rounded, size: 22),
+      selectedTrailingIcon: const Icon(Icons.keyboard_arrow_up_rounded, size: 22),
+      menuStyle: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(YkColors.surface(context)),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(10),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(YkRadius.lg),
+            side: BorderSide(color: YkColors.border(context)),
+          ),
+        ),
+      ),
       hintText: hint,
       enableFilter: items.length > 10,
       // « yaounde » doit trouver « Yaoundé ».
@@ -92,11 +106,21 @@ class YkDropdown<T> extends StatelessWidget {
           ),
       ],
       inputDecorationTheme: InputDecorationTheme(
+        contentPadding: EdgeInsets.only(left: YkSpacing.sm),
+        labelStyle: YkTypography.bodyMd(context).copyWith(color: YkColors.textSecondary(context)),
         filled: true,
-        fillColor: YkColors.surfaceVariant(context),
+        fillColor: YkColors.surface(context).withValues(alpha: 0.82),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YkRadius.sm),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: YkColors.border(context)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: YkColors.border(context)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: YkColors.accent(context), width: 1.6),
         ),
       ),
     );

@@ -226,11 +226,7 @@ class _SettingsPageState extends State<SettingsPage> {
       onTap: onTap,
       child: Row(
         children: [
-          Container(
-            padding: EdgeInsets.all(YkSpacing.xs),
-            decoration: BoxDecoration(color: YkColors.accent(context).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(YkRadius.sm)),
-            child: Icon(icon, color: YkColors.accent(context), size: 18),
-          ),
+          YkIconTile(icon: icon, color: YkColors.accent(context)),
           SizedBox(width: YkSpacing.sm),
           Expanded(child: Text(titre, style: YkTypography.bodyMd(context).copyWith(color: couleurTitre ?? YkColors.textPrimary(context), fontWeight: FontWeight.w600))),
           trailing ?? Icon(Icons.chevron_right_rounded, size: 18, color: YkColors.textTertiary(context)),
@@ -243,11 +239,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return YkCard(
       child: Row(
         children: [
-          Container(
-            padding: EdgeInsets.all(YkSpacing.xs),
-            decoration: BoxDecoration(color: YkColors.accent(context).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(YkRadius.sm)),
-            child: Icon(icon, color: YkColors.accent(context), size: 18),
-          ),
+          YkIconTile(icon: icon, color: YkColors.accent(context)),
           SizedBox(width: YkSpacing.sm),
           Expanded(
             child: Column(

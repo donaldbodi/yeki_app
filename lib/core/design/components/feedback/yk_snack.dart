@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
+import '../containers/yk_glass_panel.dart';
 
 /// Message bref (succès, erreur, information) — CDC_DESIGN §5.3.6.
 ///
@@ -167,32 +168,47 @@ class _MessageFlottantState extends State<_MessageFlottant> with SingleTickerPro
   }
 
   Widget _carte(BuildContext context) {
-    return Material(
-      color: widget.couleur,
-      elevation: 6,
-      borderRadius: BorderRadius.circular(YkRadius.md),
-      child: Padding(
-        padding: EdgeInsets.only(left: YkSpacing.md),
+    final texte = YkColors.textPrimary(context);
+    return YkGlassPanel(
+      radius: BorderRadius.circular(YkRadius.lg),
+      remplissage: YkGlass.popup(context),
+      contour: YkGlass.contour(context, accent: widget.couleur),
+      ombre: YkElevation.e4,
+      flou: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+        padding: EdgeInsets.only(left: YkSpacing.sm),
         child: Row(
           children: [
-            Icon(widget.icone, color: YkColors.textOnPrimary, size: 20),
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: YkGlass.plein(widget.couleur),
+                boxShadow: YkGlass.halo(widget.couleur),
+              ),
+              child: Icon(widget.icone, color: YkColors.textOnPrimary, size: 20),
+            ),
             SizedBox(width: YkSpacing.sm),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: YkSpacing.sm),
+                padding: EdgeInsets.symmetric(vertical: YkSpacing.md),
                 child: Text(
                   widget.message,
                   maxLines: 6,
                   overflow: TextOverflow.ellipsis,
                   style: YkTypography.bodySm(
                     context,
-                  ).copyWith(color: YkColors.textOnPrimary, fontWeight: FontWeight.w600),
+                  ).copyWith(color: texte, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
             if (widget.onUndo != null)
               TextButton(
-                style: TextButton.styleFrom(foregroundColor: YkColors.textOnPrimary),
+                style: TextButton.styleFrom(foregroundColor: YkColors.accent(context)),
                 onPressed: () {
                   widget.onUndo!();
                   widget.onFerme();
@@ -201,11 +217,12 @@ class _MessageFlottantState extends State<_MessageFlottant> with SingleTickerPro
               ),
             IconButton(
               icon: const Icon(Icons.close_rounded, size: 18, semanticLabel: 'Fermer le message'),
-              color: YkColors.textOnPrimary,
+              color: YkColors.textSecondary(context),
               onPressed: widget.onFerme,
             ),
           ],
         ),
+      ),
       ),
     );
   }

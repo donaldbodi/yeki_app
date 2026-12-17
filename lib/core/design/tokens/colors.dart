@@ -60,10 +60,10 @@ class YkColors {
   static const backgroundLight = neutral50;
   static const surfaceLight = neutral0;
   static const surfaceVariantLight = neutral100;
-  static const borderLight = neutral200;
+  static const borderLight = Color(0xFFDCE5EB);
   static const textPrimaryLight = neutral900;
   static const textSecondaryLight = neutral600;
-  static const textTertiaryLight = neutral400;
+  static const textTertiaryLight = neutral500;
   static const textOnPrimary = Color(0xFFFFFFFF);
 
   // Mode sombre (CDC §3.7) — primary EN SOMBRE = primary300, PAS primary700 :
@@ -85,8 +85,13 @@ class YkColors {
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
-  static Color background(BuildContext context) =>
-      isDark(context) ? backgroundDark : backgroundLight;
+  /// Transparent : le fond réel est [fondClair]/[fondSombre], peint une fois
+  /// par page avec ses halos (`YkAmbiance`), que les surfaces de verre
+  /// laissent transparaître.
+  static Color background(BuildContext context) => const Color(0x00000000);
+
+  static const fondClair = Color(0xFFEFF4F8);
+  static const fondSombre = Color(0xFF0A1218);
 
   static Color surface(BuildContext context) =>
       isDark(context) ? surfaceDark : surfaceLight;

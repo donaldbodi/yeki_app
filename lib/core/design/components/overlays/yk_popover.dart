@@ -38,7 +38,8 @@ class YkPopover {
                 decoration: BoxDecoration(
                   color: YkColors.surface(ctx),
                   borderRadius: BorderRadius.circular(YkRadius.md),
-                  boxShadow: YkElevation.e2,
+                  boxShadow: YkElevation.e3,
+                  border: Border.all(color: YkColors.border(ctx)),
                 ),
                 child: contentBuilder(ctx),
               ),

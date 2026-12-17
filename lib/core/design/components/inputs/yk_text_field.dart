@@ -165,7 +165,7 @@ class _YkTextFieldState extends State<YkTextField> {
     // barre de recherche toujours en `--surface`, rayon plein, `shadow-sm`)
     // — les autres types restent rectangulaires (`YkRadius.sm`, fond
     // `surfaceVariant`), c'est le standard pour un champ de formulaire.
-    final radius = BorderRadius.circular(_isSearch ? YkRadius.full : YkRadius.sm);
+    final radius = BorderRadius.circular(_isSearch ? YkRadius.full : 14);
     final border = OutlineInputBorder(
       borderRadius: radius,
       borderSide: BorderSide(color: YkColors.border(context)),
@@ -227,14 +227,23 @@ class _YkTextFieldState extends State<YkTextField> {
           prefixIcon: prefix,
           suffixIcon: suffix,
           filled: true,
-          fillColor: _isSearch ? YkColors.surface(context) : YkColors.surfaceVariant(context),
+          fillColor: YkColors.surface(context).withValues(alpha: widget.enabled ? 0.82 : 0.45),
+          hintStyle: YkTypography.bodyMd(context).copyWith(color: YkColors.textTertiary(context)),
+          labelStyle: YkTypography.bodyMd(context).copyWith(color: YkColors.textSecondary(context)),
+          floatingLabelStyle: YkTypography.label(context).copyWith(color: YkColors.accent(context)),
+          helperStyle: YkTypography.caption(
+            context,
+          ).copyWith(color: YkColors.textSecondary(context), fontWeight: FontWeight.w500),
+          errorStyle: YkTypography.caption(context).copyWith(color: YkColors.error),
+          errorMaxLines: 3,
+          contentPadding: EdgeInsets.symmetric(horizontal: YkSpacing.md, vertical: 15),
           border: border,
           enabledBorder: border,
           disabledBorder: border.copyWith(
             borderSide: BorderSide(color: YkColors.border(context).withValues(alpha: 0.5)),
           ),
           focusedBorder: border.copyWith(
-            borderSide: BorderSide(color: YkColors.accent(context), width: 2),
+            borderSide: BorderSide(color: YkColors.accent(context), width: 1.6),
           ),
           errorBorder: border.copyWith(
             borderSide: BorderSide(color: YkColors.error, width: 1.5),

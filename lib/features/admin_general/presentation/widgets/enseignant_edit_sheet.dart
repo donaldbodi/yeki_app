@@ -117,43 +117,40 @@ class _FormulaireEnseignantState extends State<_FormulaireEnseignant> {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _state,
-      builder: (context, _) => Padding(
-        padding: EdgeInsets.all(YkSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(widget.enseignant.email, style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context))),
-            SizedBox(height: YkSpacing.md),
-            YkDropdown<String>(
-              items: _typesEnseignant,
-              value: _state.type,
-              label: "Type d'enseignant",
-              onChanged: (v) => _state.setType(v ?? _state.type),
-            ),
-            SizedBox(height: YkSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Compte actif', style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
-                      Text(
-                        _state.actif ? "L'enseignant peut se connecter" : "L'enseignant ne peut pas se connecter",
-                        style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),
-                      ),
-                    ],
-                  ),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(widget.enseignant.email, style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context))),
+          SizedBox(height: YkSpacing.md),
+          YkDropdown<String>(
+            items: _typesEnseignant,
+            value: _state.type,
+            label: "Type d'enseignant",
+            onChanged: (v) => _state.setType(v ?? _state.type),
+          ),
+          SizedBox(height: YkSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Compte actif', style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
+                    Text(
+                      _state.actif ? "L'enseignant peut se connecter" : "L'enseignant ne peut pas se connecter",
+                      style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),
+                    ),
+                  ],
                 ),
-                Switch(value: _state.actif, onChanged: (v) => _state.setActif(v), activeColor: YkColors.accent(context)),
-              ],
-            ),
-            SizedBox(height: YkSpacing.lg),
-            YkButton(label: 'Enregistrer', isLoading: _state.enCours, onPressed: _state.enCours ? null : _valider),
-          ],
-        ),
+              ),
+              Switch(value: _state.actif, onChanged: (v) => _state.setActif(v), activeColor: YkColors.accent(context)),
+            ],
+          ),
+          SizedBox(height: YkSpacing.lg),
+          YkButton(label: 'Enregistrer', isLoading: _state.enCours, onPressed: _state.enCours ? null : _valider),
+        ],
       ),
     );
   }

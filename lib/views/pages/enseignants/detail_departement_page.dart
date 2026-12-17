@@ -71,6 +71,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
   void _creerCours() {
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (_) => CreerCoursSheet(
@@ -144,11 +145,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [accent, accent.withValues(alpha: 0.7)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            gradient: YkGlass.plein(accent),
           ),
           child: SafeArea(
             child: Padding(
@@ -184,26 +181,27 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
     return Container(
       padding: EdgeInsets.symmetric(horizontal: YkSpacing.sm, vertical: YkSpacing.xxs),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
+        color: Colors.white.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(YkRadius.full),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: 12),
+          Icon(icon, color: Colors.white, size: 14),
           SizedBox(width: YkSpacing.xxs),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 11)),
+          Text(label, style: YkTypography.caption(context).copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
         ],
       ),
     );
   }
 
   Widget _buildInfoBar(BuildContext context, DepartementCadreDetail dept, Color accent) {
-    return Container(
-      color: YkColors.surface(context),
-      padding: EdgeInsets.symmetric(vertical: YkSpacing.sm),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, YkSpacing.xs),
+      child: YkCard(
+        child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _infoBarItem(context, Icons.route_rounded, dept.parcours.isNotEmpty ? dept.parcours : 'Non défini', 'Parcours', accent),
           _infoBarItem(
@@ -215,18 +213,25 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
           ),
           if (dept.ville.isNotEmpty) _infoBarItem(context, Icons.location_on_rounded, dept.ville, 'Localisation', accent),
         ],
+        ),
       ),
     );
   }
 
   Widget _infoBarItem(BuildContext context, IconData icon, String value, String label, Color accent) {
-    return Column(
-      children: [
-        Icon(icon, size: 18, color: accent),
-        SizedBox(height: YkSpacing.xxs),
-        Text(value, style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
-        Text(label, style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
-      ],
+    return Expanded(
+      child: Column(
+        children: [
+          YkIconTile(icon: icon, color: accent, size: 36),
+          SizedBox(height: YkSpacing.xs),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context)),
+          ),
+          Text(label, style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
+        ],
+      ),
     );
   }
 
@@ -241,7 +246,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
       );
     }
     return ListView.separated(
-      padding: EdgeInsets.all(YkSpacing.md),
+      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
       itemCount: dept.cours.length,
       separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
       itemBuilder: (context, i) => _coursCard(context, dept.cours[i], accent),
@@ -272,11 +277,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
         children: [
           Row(
             children: [
-              Container(
-                padding: EdgeInsets.all(YkSpacing.xs),
-                decoration: BoxDecoration(color: couleur.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(YkRadius.md)),
-                child: Icon(Icons.book_rounded, color: couleur, size: 22),
-              ),
+              YkIconTile(icon: Icons.book_rounded, color: couleur),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(
@@ -297,13 +298,13 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
             ],
           ),
           SizedBox(height: YkSpacing.sm),
-          Row(
+          Wrap(
+            spacing: YkSpacing.md,
+            runSpacing: YkSpacing.xs,
             children: [
-              _miniStat(context, Icons.people_rounded, '${cours.nbApprenants}', 'apprenants'),
-              SizedBox(width: YkSpacing.md),
-              _miniStat(context, Icons.play_lesson_rounded, '${cours.nbLecons}', 'leçons'),
-              SizedBox(width: YkSpacing.md),
-              _miniStat(context, Icons.assignment_rounded, '${cours.nbDevoirs}', 'devoirs'),
+              YkMetric(icon: Icons.people_rounded, color: couleur, label: '${cours.nbApprenants} apprenants'),
+              YkMetric(icon: Icons.play_lesson_rounded, color: couleur, label: '${cours.nbLecons} leçons'),
+              YkMetric(icon: Icons.assignment_rounded, color: couleur, label: '${cours.nbDevoirs} devoirs'),
             ],
           ),
           SizedBox(height: YkSpacing.sm),
@@ -321,19 +322,6 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
           ),
         ],
       ),
-    );
-  }
-
-  Widget _miniStat(BuildContext context, IconData icon, String value, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 12, color: YkColors.textSecondary(context)),
-        SizedBox(width: YkSpacing.xxs),
-        Text(value, style: YkTypography.caption(context).copyWith(fontWeight: FontWeight.bold, color: YkColors.textPrimary(context))),
-        SizedBox(width: 2),
-        Text(label, style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
-      ],
     );
   }
 
@@ -393,8 +381,8 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
     return YkCard(
       child: Column(
         children: [
-          Icon(icon, size: 24, color: accent),
-          SizedBox(height: YkSpacing.xs),
+          YkIconTile(icon: icon, color: accent),
+          SizedBox(height: YkSpacing.sm),
           Text(value, style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context))),
           Text(label, style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
         ],

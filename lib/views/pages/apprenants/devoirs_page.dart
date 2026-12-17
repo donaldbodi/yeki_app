@@ -570,7 +570,12 @@ class _DevoirsPageState extends State<DevoirsPage> {
             SizedBox(height: YkSpacing.sm),
             Row(
               children: [
-                Expanded(child: _buildDelai(context, joursRestants, estExpire)),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _buildDelai(context, joursRestants, estExpire),
+                  ),
+                ),
                 SizedBox(width: YkSpacing.sm),
                 _buildBoutonAction(context, d, estExpire),
               ],

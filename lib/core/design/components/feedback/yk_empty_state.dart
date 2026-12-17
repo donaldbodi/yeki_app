@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
 import '../actions/yk_button.dart';
+import '../containers/yk_dialog.dart';
 
 /// État vide — CDC_DESIGN §5.3.6.
 ///
@@ -30,24 +31,28 @@ class YkEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      // Défile si la place manque (petit écran, paysage) au lieu de déborder.
+      child: SingleChildScrollView(
+        primary: false,
         padding: EdgeInsets.all(YkSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: YkColors.textTertiary(context)),
+            YkHaloIcon(icon: icon, color: YkColors.accent(context)),
             SizedBox(height: YkSpacing.md),
             Text(
               title,
               textAlign: TextAlign.center,
               style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context)),
             ),
-            SizedBox(height: YkSpacing.xs),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: YkTypography.bodyMd(context).copyWith(color: YkColors.textSecondary(context)),
-            ),
+            if (message.isNotEmpty) ...[
+              SizedBox(height: YkSpacing.xs),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: YkTypography.bodyMd(context).copyWith(color: YkColors.textSecondary(context)),
+              ),
+            ],
             if (actionLabel != null && onAction != null) ...[
               SizedBox(height: YkSpacing.lg),
               YkButton(label: actionLabel!, onPressed: onAction, variant: YkButtonVariant.secondary),

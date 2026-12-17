@@ -52,6 +52,9 @@ class YkGradientAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      shape: const Border(),
       foregroundColor: YkColors.textOnPrimary,
       // Le style du thème impose le texte sombre, illisible sur le dégradé.
       titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(color: YkColors.textOnPrimary),
@@ -65,6 +68,7 @@ class YkGradientAppBar extends StatelessWidget implements PreferredSizeWidget {
                 end: Alignment.bottomRight,
                 colors: [YkColors.primary800, YkColors.primary700, YkColors.primary500],
               ),
+          border: Border(bottom: BorderSide(color: YkColors.textOnPrimary.withValues(alpha: 0.12))),
         ),
       ),
       title: titleWidget ?? (title != null ? Text(title!) : null),

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/services/cache_manager.dart';
 
 class CachedPdfViewer extends StatefulWidget {
@@ -134,16 +135,15 @@ class _CachedPdfViewerState extends State<CachedPdfViewer> {
     
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      builder: (ctx) => YkAlertDialog(
         title: const Text('Supprimer le PDF'),
         content: const Text('Voulez-vous supprimer ce PDF du cache ?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+          YkButton(
+            label: 'Supprimer',
+            variant: YkButtonVariant.destructive,
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Supprimer'),
           ),
         ],
       ),

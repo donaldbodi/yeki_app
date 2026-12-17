@@ -168,13 +168,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Center(
-          child: CircleAvatar(
-            radius: 31,
-            backgroundColor: YkColors.primary700,
-            child: Image.asset('assets/images/yeki_logo_icon_transparent.png', width: 36),
-          ),
-        ),
+        const Center(child: YkBrandLogo(size: 76, showName: false)),
         SizedBox(height: YkSpacing.lg),
         Text(
           'Bon retour 👋',

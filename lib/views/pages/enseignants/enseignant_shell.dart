@@ -51,6 +51,7 @@ double _dynamicPadding(BuildContext context) {
 
 const _kShadowStrong = [
   BoxShadow(color: Color(0x1F000000), blurRadius: 30, offset: Offset(0, 12)),
+  BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2)),
 ];
 
 /// Reproduction fidèle de l'ancien `YekiAvatar` (CircleAvatar simple).
@@ -204,7 +205,7 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
           height: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: YkColors.surface(context),
+            color: YkColors.surface(context).withValues(alpha: 0.6),
             border: Border(
               right: BorderSide(color: YkColors.border(context), width: 1),
             ),
@@ -237,10 +238,11 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
 
               // ── Profil utilisateur ────────────────────────────────────
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: YkColors.background(context),
-                  borderRadius: BorderRadius.circular(YkRadius.md),
+                  gradient: YkGlass.carte(context),
+                  borderRadius: BorderRadius.circular(YkRadius.lg),
+                  boxShadow: YkElevation.e1,
                   border: Border.all(color: YkColors.border(context), width: 1),
                 ),
                 child: Row(
@@ -259,6 +261,8 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
                         children: [
                           Text(
                             _nomAffiche,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -307,9 +311,9 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
             children: [
               // ── Header ────────────────────────────────────────────────
               Container(
-                padding: const EdgeInsets.fromLTRB(32, 20, 32, 12),
+                padding: const EdgeInsets.fromLTRB(32, 14, 32, 14),
                 decoration: BoxDecoration(
-                  color: YkColors.surface(context),
+                  color: YkColors.surface(context).withValues(alpha: 0.6),
                   border: Border(
                     bottom: BorderSide(color: YkColors.border(context), width: 1),
                   ),
@@ -405,6 +409,7 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
   Widget _buildNavItem(BuildContext context, int index, IconData icon, String label) {
     final isSelected = widget.navigationShell.currentIndex == index;
     final accent = YkColors.accent(context);
+    final surAccent = YkColors.onAccent(context);
     final secondary = YkColors.textSecondary(context);
 
     return InkWell(
@@ -413,15 +418,15 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? accent.withValues(alpha: 0.1) : Colors.transparent,
+          gradient: isSelected ? YkGlass.plein(accent) : null,
           borderRadius: BorderRadius.circular(YkRadius.md),
-          border: isSelected ? Border.all(color: accent.withValues(alpha: 0.2), width: 1) : null,
+          boxShadow: isSelected ? YkGlass.halo(accent) : null,
         ),
         child: Row(
           children: [
             Icon(
               icon,
-              color: isSelected ? accent : secondary,
+              color: isSelected ? surAccent : secondary,
               size: 22,
             ),
             const SizedBox(width: 14),
@@ -430,7 +435,7 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? accent : secondary,
+                color: isSelected ? surAccent : secondary,
               ),
             ),
             if (isSelected) ...[
@@ -439,7 +444,7 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
                 width: 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: accent,
+                  color: surAccent,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -498,42 +503,29 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
   }
 
   // ─── LAYOUT MOBILE/TABLETTE ──────────────────────────────────────────────
+  // La salutation prolonge le bleu de l'en-tête et s'arrête en arrondi ; le
+  // contenu commence dessous, sur le fond ambiant.
   Widget _buildMobileLayout(BuildContext context) {
-    return Stack(
-      children: [
-        // ── Fond décoratif ──────────────────────────────────────────────
-        // Part du bleu de l'en-tête (`primary700`) pour le prolonger sans
-        // rupture de teinte.
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 240,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomRight,
-                colors: [YkColors.primary700, YkColors.primary600, YkColors.primary500],
+    return SafeArea(
+      top: false,
+      child: Column(
+        children: [
+          if (widget.navigationShell.currentIndex == 0)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                // Même dégradé que l'en-tête : les deux ne font qu'un.
+                gradient: YkColors.isDark(context)
+                    ? null
+                    : LinearGradient(colors: [YkColors.primary800, YkColors.primary700, YkColors.primary600]),
+                color: YkColors.isDark(context) ? YkColors.surface(context) : null,
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(YkRadius.xxl)),
+                boxShadow: YkElevation.e2,
               ),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(YkRadius.xl * 1.5),
-                bottomRight: Radius.circular(YkRadius.xl * 1.5),
-              ),
+              child: _buildSalutation(context),
             ),
-          ),
-        ),
-
-        // ── Contenu principal ──────────────────────────────────────────
-        SafeArea(
-          child: Column(
-            children: [
-              if (widget.navigationShell.currentIndex == 0) _buildSalutation(context),
-              Expanded(child: widget.navigationShell),
-            ],
-          ),
-        ),
-      ],
+          Expanded(child: widget.navigationShell),
+        ],
+      ),
     );
   }
 
@@ -541,7 +533,7 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
   Widget _buildSalutation(BuildContext context) {
     final role = _role;
     return Padding(
-      padding: EdgeInsets.fromLTRB(_dynamicPadding(context), 14, _dynamicPadding(context), 12),
+      padding: EdgeInsets.fromLTRB(_dynamicPadding(context), 12, _dynamicPadding(context), 18),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Column(
@@ -595,9 +587,9 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
       child: Container(
         height: isMobile ? 68 : 76,
         decoration: BoxDecoration(
-          color: fond,
-          borderRadius: BorderRadius.circular(32),
-          border: dark ? Border.all(color: YkColors.border(context)) : null,
+          gradient: YkGlass.plein(fond),
+          borderRadius: BorderRadius.circular(34),
+          border: Border.all(color: YkColors.textOnPrimary.withValues(alpha: 0.16)),
           boxShadow: _kShadowStrong,
         ),
         child: Row(

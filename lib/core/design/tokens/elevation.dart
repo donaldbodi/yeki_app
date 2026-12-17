@@ -16,6 +16,12 @@ class YkElevation {
   /// Carte au repos.
   static const List<BoxShadow> e1 = [
     BoxShadow(
+      color: Color(0x0D0B2C41), // primary900 @ 5%
+      offset: Offset(0, 8),
+      blurRadius: 24,
+      spreadRadius: -6,
+    ),
+    BoxShadow(
       color: Color(0x0F0B2C41), // primary900 @ 6%
       offset: Offset(0, 1),
       blurRadius: 3,
@@ -35,17 +41,17 @@ class YkElevation {
   static const List<BoxShadow> e3 = [
     BoxShadow(
       color: Color(0x1A0B2C41), // primary900 @ 10%
-      offset: Offset(0, 8),
-      blurRadius: 24,
+      offset: Offset(0, 14),
+      blurRadius: 36,
     ),
   ];
 
   /// Dialog modal, FAB étendu.
   static const List<BoxShadow> e4 = [
     BoxShadow(
-      color: Color(0x1F0B2C41), // primary900 @ 12%
-      offset: Offset(0, 16),
-      blurRadius: 40,
+      color: Color(0x380B2C41), // primary900 @ 22%
+      offset: Offset(0, 24),
+      blurRadius: 60,
     ),
   ];
 }

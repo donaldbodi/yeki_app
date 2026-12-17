@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../components/containers/yk_glass_panel.dart';
 import '../tokens/tokens.dart';
 
 /// Thème Material construit DEPUIS les tokens — CDC_DESIGN §2/§3.7.
@@ -36,7 +37,7 @@ class YekiTheme {
     );
     return _themeFrom(
       colorScheme: colorScheme,
-      background: YkColors.backgroundLight,
+      background: YkColors.fondClair,
       textPrimary: YkColors.textPrimaryLight,
       brightness: Brightness.light,
     );
@@ -61,7 +62,7 @@ class YekiTheme {
     );
     return _themeFrom(
       colorScheme: colorScheme,
-      background: YkColors.backgroundDark,
+      background: YkColors.fondSombre,
       textPrimary: YkColors.textPrimaryDark,
       brightness: Brightness.dark,
     );
@@ -74,15 +75,23 @@ class YekiTheme {
     required Brightness brightness,
   }) {
     final textSecondary = colorScheme.onSurfaceVariant;
-    final buttonRadius = BorderRadius.circular(YkRadius.sm);
-    const titleStyle = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
+    final buttonRadius = BorderRadius.circular(14);
+    const titleStyle = TextStyle(
+      fontFamily: 'Plus Jakarta Sans',
+      fontSize: 18,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -0.2,
+    );
+    // Voile bleu nuit derrière les popups, plus doux qu'un noir.
+    final voile = YkColors.primary900.withValues(alpha: brightness == Brightness.dark ? 0.66 : 0.42);
     const buttonTextStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0.3);
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: background,
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: background,
       fontFamily: 'Plus Jakarta Sans',
       dividerColor: colorScheme.outline,
       textTheme: ThemeData(brightness: brightness).textTheme.apply(
@@ -91,13 +100,83 @@ class YekiTheme {
         displayColor: textPrimary,
       ),
 
-      appBarTheme: AppBarTheme(
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: _PageSurAmbiance(ZoomPageTransitionsBuilder()),
+          TargetPlatform.iOS: _PageSurAmbiance(CupertinoPageTransitionsBuilder()),
+          TargetPlatform.macOS: _PageSurAmbiance(CupertinoPageTransitionsBuilder()),
+          TargetPlatform.windows: _PageSurAmbiance(ZoomPageTransitionsBuilder()),
+          TargetPlatform.linux: _PageSurAmbiance(ZoomPageTransitionsBuilder()),
+          TargetPlatform.fuchsia: _PageSurAmbiance(ZoomPageTransitionsBuilder()),
+        },
+      ),
+
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBarrierColor: voile,
+        dragHandleColor: textSecondary.withValues(alpha: 0.35),
+        dragHandleSize: const Size(40, 5),
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(YkRadius.xxl)),
+        ),
+      ),
+
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        elevation: 6,
+        highlightElevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        extendedTextStyle: buttonTextStyle.copyWith(fontFamily: 'Plus Jakarta Sans'),
+      ),
+
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(YkRadius.sm)),
+          ),
+          side: WidgetStatePropertyAll(BorderSide(color: colorScheme.outline)),
+          textStyle: const WidgetStatePropertyAll(buttonTextStyle),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (etats) => etats.contains(WidgetState.selected)
+                ? colorScheme.primary.withValues(alpha: 0.14)
+                : colorScheme.surface.withValues(alpha: 0.7),
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (etats) => etats.contains(WidgetState.selected) ? colorScheme.primary : textSecondary,
+          ),
+        ),
+      ),
+
+      navigationRailTheme: NavigationRailThemeData(
+        indicatorColor: colorScheme.primary.withValues(alpha: 0.14),
+        indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        selectedIconTheme: IconThemeData(color: colorScheme.primary),
+        unselectedIconTheme: IconThemeData(color: textSecondary),
+        selectedLabelTextStyle: buttonTextStyle.copyWith(color: colorScheme.primary),
+        unselectedLabelTextStyle: buttonTextStyle.copyWith(color: textSecondary),
+      ),
+
+      switchTheme: SwitchThemeData(
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (etats) => etats.contains(WidgetState.selected) ? Colors.transparent : colorScheme.outline,
+        ),
+      ),
+
+      checkboxTheme: CheckboxThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        side: BorderSide(color: textSecondary, width: 1.5),
+      ),
+
+      appBarTheme: AppBarTheme(
+        backgroundColor: colorScheme.surface.withValues(alpha: 0.72),
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        shape: Border(bottom: BorderSide(color: colorScheme.outline.withValues(alpha: 0.7))),
         foregroundColor: textPrimary,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: titleStyle.copyWith(color: textPrimary),
-        iconTheme: IconThemeData(color: textPrimary),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -132,21 +211,21 @@ class YekiTheme {
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colorScheme.surfaceContainerHighest,
+        fillColor: colorScheme.surface.withValues(alpha: 0.82),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YkRadius.sm),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colorScheme.outline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YkRadius.sm),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colorScheme.outline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YkRadius.sm),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YkRadius.sm),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colorScheme.error),
         ),
         contentPadding: EdgeInsets.all(YkSpacing.md),
@@ -164,7 +243,10 @@ class YekiTheme {
 
       dialogTheme: DialogThemeData(
         backgroundColor: colorScheme.surface,
-        titleTextStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary, height: 1.4),
+        surfaceTintColor: Colors.transparent,
+        barrierColor: voile,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YkRadius.xxl)),
+        titleTextStyle: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: textPrimary, height: 1.4),
         contentTextStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: textPrimary, height: 1.5),
       ),
 
@@ -189,12 +271,22 @@ class YekiTheme {
         linearTrackColor: colorScheme.outline,
       ),
 
-      listTileTheme: ListTileThemeData(contentPadding: EdgeInsets.all(YkSpacing.md), dense: true),
+      listTileTheme: ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: YkSpacing.md, vertical: YkSpacing.xxs),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YkRadius.md)),
+        dense: true,
+      ),
 
       popupMenuTheme: PopupMenuThemeData(
         color: colorScheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YkRadius.md)),
-        elevation: 4,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: YkColors.primary900.withValues(alpha: 0.35),
+        menuPadding: EdgeInsets.symmetric(vertical: YkSpacing.xs),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(YkRadius.lg),
+          side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.7)),
+        ),
+        elevation: 12,
       ),
     );
   }
@@ -215,4 +307,22 @@ class YekiTheme {
       child: child ?? const SizedBox.shrink(),
     );
   }
+}
+
+/// Pose le fond ambiant sous chaque page, dans sa propre transition : une
+/// page reste ainsi opaque pour celle qu'elle recouvre, alors que ses
+/// `Scaffold` sont transparents.
+class _PageSurAmbiance extends PageTransitionsBuilder {
+  const _PageSurAmbiance(this.transition);
+
+  final PageTransitionsBuilder transition;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => transition.buildTransitions(route, context, animation, secondaryAnimation, YkAmbiance(child: child));
 }

@@ -483,8 +483,7 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
   Future<void> _effacerConversation() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YkRadius.lg)),
+      builder: (ctx) => YkAlertDialog(
         title: const Text('Effacer la conversation'),
         content: const Text('Toute la conversation avec Yéki IA sera supprimée.'),
         actions: [

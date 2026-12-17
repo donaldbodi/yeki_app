@@ -139,16 +139,11 @@ class _CreerCoursSheetState extends State<CreerCoursSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(color: YkColors.surface(context), borderRadius: BorderRadius.vertical(top: Radius.circular(YkRadius.xl))),
-      padding: EdgeInsets.only(left: YkSpacing.lg, right: YkSpacing.lg, top: YkSpacing.md, bottom: MediaQuery.of(context).viewInsets.bottom + YkSpacing.lg),
-      child: SingleChildScrollView(
+    return YkCadreFeuille(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: YkColors.border(context), borderRadius: BorderRadius.circular(YkRadius.full)))),
-            SizedBox(height: YkSpacing.md),
             Text('Créer un cours', style: YkTypography.h3(context).copyWith(color: YkColors.textPrimary(context))),
             SizedBox(height: YkSpacing.xs),
             YkBadge(variant: YkBadgeVariant.label, label: 'Département : ${widget.departementNom}', color: YkColors.accent(context)),
@@ -183,7 +178,6 @@ class _CreerCoursSheetState extends State<CreerCoursSheet> {
             YkButton(label: 'Créer le cours', isLoading: _envoi, onPressed: _envoi ? null : _soumettre),
           ],
         ),
-      ),
     );
   }
 
@@ -196,7 +190,7 @@ class _CreerCoursSheetState extends State<CreerCoursSheet> {
         for (final item in coursIcons)
           YkChip(
             label: item.label,
-            avatar: Icon(item.icon, size: 16, color: _iconName == item.name ? Colors.white : couleur),
+            avatar: Icon(item.icon, size: 16, color: couleur),
             variant: YkChipVariant.filter,
             selected: _iconName == item.name,
             // Bug corrigé : `YkChip(variant: filter)` route vers un
