@@ -56,10 +56,13 @@ void main() {
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Poster la préoccupation'));
+    // Sans texte ni pièce jointe, le bouton d'envoi est grisé : le toucher
+    // ne fait rien et la feuille reste ouverte.
+    await tester.tap(find.byTooltip('Poster la préoccupation'), warnIfMissed: false);
     await tester.pump();
 
-    expect(find.textContaining('Écrivez votre question'), findsOneWidget);
+    expect(find.text('Poser une question'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

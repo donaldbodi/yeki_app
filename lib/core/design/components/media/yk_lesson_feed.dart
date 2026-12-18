@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -171,24 +170,18 @@ class _FeedAction extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Pastille en verre dépoli (P17.17) — n'accombre plus la
-              // vidéo derrière (icône nue + ombre portée auparavant),
-              // même recette blur que `YkIconButtonVariant.glass`.
-              ClipOval(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                  child: Container(
-                    width: _size,
-                    height: _size,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.28),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-                    ),
-                    child: Icon(icon, color: Colors.white, size: 22),
-                  ),
+              // Pastille sombre translucide (le flou a été retiré en v1.1.1 :
+              // trop coûteux par-dessus une vidéo qui change à chaque image).
+              Container(
+                width: _size,
+                height: _size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.40),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
                 ),
+                child: Icon(icon, color: Colors.white, size: 22),
               ),
               SizedBox(height: YkSpacing.xxs),
               Text(label, style: const TextStyle(color: Colors.white, fontSize: 11, shadows: [Shadow(blurRadius: 4, color: Colors.black54)])),

@@ -216,7 +216,7 @@ class _YkAdaptiveScaffoldState extends State<YkAdaptiveScaffold> {
         // Logo en tête du rail : le disque seul replié, avec le nom déployé.
         leading: Padding(
           padding: EdgeInsets.symmetric(vertical: YkSpacing.sm),
-          child: YkBrandLogo(size: 36, showName: _railExpanded),
+          child: YkBrandLogo(size: 36, showName: _railExpanded, showDisc: !_railExpanded),
         ),
         destinations: [
           for (final d in flat)
@@ -273,7 +273,7 @@ class _YkAdaptiveScaffoldState extends State<YkAdaptiveScaffold> {
                     padding: EdgeInsets.all(YkSpacing.md),
                     child: const Align(
                       alignment: Alignment.centerLeft,
-                      child: YkBrandLogo(size: 38),
+                      child: YkBrandLogo(size: 38, showDisc: false),
                     ),
                   ),
                   Expanded(

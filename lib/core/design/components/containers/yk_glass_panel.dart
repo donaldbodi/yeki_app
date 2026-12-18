@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
@@ -26,30 +24,27 @@ class YkGlassPanel extends StatelessWidget {
   final Gradient? contour;
   final List<BoxShadow> ombre;
 
-  /// Floute ce qui passe derrière. À réserver aux éléments uniques.
+  /// Conservé pour compatibilité. Le flou réel a été retiré (v1.1.1) : il
+  /// recalculait tout ce qui passe dessous à chaque image et ralentissait
+  /// l'app sur le web et les téléphones modestes. Un panneau « flottant »
+  /// reçoit à la place un remplissage presque opaque ([YkGlass.barre],
+  /// [YkGlass.popup]).
   final bool flou;
 
   @override
   Widget build(BuildContext context) {
-    Widget fond = CustomPaint(
-      foregroundPainter: YkContourPainter(
-        radius: radius,
-        degrade: contour ?? YkGlass.contour(context),
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(gradient: remplissage ?? YkGlass.carte(context)),
-        child: child,
-      ),
-    );
-    if (flou) {
-      fond = BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: YkGlass.flou, sigmaY: YkGlass.flou),
-        child: fond,
-      );
-    }
+    // Un seul décor, sans calque de peinture supplémentaire : remplissage,
+    // trait d'un pixel (teinte prise dans le dégradé de contour) et ombre.
+    final couleurs = (contour ?? YkGlass.contour(context)).colors;
+    final trait = Color.lerp(couleurs.first, couleurs.last, 0.4)!;
     return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: radius, boxShadow: ombre),
-      child: ClipRRect(borderRadius: radius, child: fond),
+      decoration: BoxDecoration(
+        gradient: remplissage ?? YkGlass.carte(context),
+        borderRadius: radius,
+        border: Border.all(color: trait),
+        boxShadow: ombre,
+      ),
+      child: ClipRRect(borderRadius: radius, child: child),
     );
   }
 }

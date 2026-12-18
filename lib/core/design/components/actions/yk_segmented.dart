@@ -28,11 +28,24 @@ class YkSegmented<T> extends StatelessWidget {
     return SegmentedButton<T>(
       segments: [
         for (final s in segments)
-          ButtonSegment<T>(value: s.value, label: Text(s.label), icon: s.icon != null ? Icon(s.icon) : null),
+          ButtonSegment<T>(
+            value: s.value,
+            // Jamais de mot coupé : le libellé reste sur une ligne et se réduit
+            // si la place manque (écrans étroits, 4-5 segments).
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(s.label, maxLines: 1, softWrap: false),
+            ),
+            icon: s.icon != null ? Icon(s.icon) : null,
+          ),
       ],
       selected: {selected},
       onSelectionChanged: (values) => onChanged(values.first),
       showSelectedIcon: false,
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
+      ),
     );
   }
 }

@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -203,12 +202,7 @@ class YkButton extends StatelessWidget {
       excludeSemantics: true,
       child: YkPress(
         actif: enabled,
-        child: variant == YkButtonVariant.glass
-          ? ClipRRect(
-              borderRadius: radius,
-              child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16), child: button),
-            )
-          : button,
+        child: button,
       ),
     );
   }

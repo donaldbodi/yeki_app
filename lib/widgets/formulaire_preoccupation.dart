@@ -223,63 +223,72 @@ class _FormulairePreoccupationState extends State<FormulairePreoccupation> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          YkTextField(
+          YkComposer(
             controller: _saisie.texte,
-            type: YkTextFieldType.multiline,
-            maxLines: 4,
+            hint: 'Votre question…',
             autofocus: widget.autofocus,
-            hint: 'Décrivez votre question ou difficulté...',
-          ),
-          SizedBox(height: YkSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: BoutonMedia(
-                  icone: Icons.image_outlined,
-                  label: 'Image',
-                  couleur: YkColors.info,
-                  onTap: occupe ? null : _choisirImage,
-                ),
+            sending: _envoi,
+            enabled: !_enregistrement,
+            hasAttachment: !_saisie.estVide,
+            sendLabel: 'Poster la préoccupation',
+            onSend: _envoyer,
+            tools: [
+              YkComposerTool(
+                icon: Icons.image_outlined,
+                label: 'Joindre une image',
+                onTap: occupe ? null : _choisirImage,
               ),
-              SizedBox(width: YkSpacing.xs),
-              Expanded(
-                child: BoutonMedia(
-                  icone: Icons.audiotrack_rounded,
-                  label: 'Audio',
-                  couleur: YkColors.success,
-                  onTap: occupe ? null : _choisirAudio,
-                ),
+              YkComposerTool(
+                icon: Icons.mic_none_rounded,
+                label: 'Joindre un audio',
+                onTap: occupe ? null : _choisirAudio,
               ),
-              SizedBox(width: YkSpacing.xs),
-              Expanded(
-                child: BoutonMedia(
-                  icone: Icons.record_voice_over_rounded,
-                  label: 'Vocapic',
-                  couleur: YkColors.accent(context),
-                  onTap: occupe ? null : () => ouvrirEditeurVocapic(context, _saisie.vocapic),
-                ),
+              YkComposerTool(
+                icon: Icons.record_voice_over_outlined,
+                label: 'Créer un Vocapic',
+                onTap: occupe ? null : () => ouvrirEditeurVocapic(context, _saisie.vocapic),
               ),
             ],
+            attachments: _pieces(context),
           ),
+          if (!_saisie.estVide)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: occupe ? null : _mettreEnAttente,
+                icon: _enregistrement
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.schedule_rounded, size: 16),
+                label: Text('Garder pour plus tard', style: YkTypography.caption(context)),
+                style: TextButton.styleFrom(
+                  foregroundColor: YkColors.textSecondary(context),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Pièces jointes au-dessus de la ligne de saisie, ou rien.
+  Widget? _pieces(BuildContext context) {
+    final aVocapic = _saisie.vocapic.value.isNotEmpty;
+    if (_saisie.image == null && _saisie.audio == null && !aVocapic) return null;
+    return Padding(
+      padding: EdgeInsets.only(bottom: YkSpacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
           if (_saisie.image != null)
             ApercuImage(octets: _saisie.image!, onRetirer: () => _saisie.image = null),
           if (_saisie.audio != null) _apercuAudio(context),
-          ApercuVocapic(sequences: _saisie.vocapic),
-          SizedBox(height: YkSpacing.md),
-          YkButton(
-            label: 'Poster la préoccupation',
-            icon: Icons.send_rounded,
-            isLoading: _envoi,
-            onPressed: occupe ? null : _envoyer,
-          ),
-          SizedBox(height: YkSpacing.xs),
-          YkButton(
-            label: 'Garder pour plus tard',
-            icon: Icons.schedule_send_rounded,
-            variant: YkButtonVariant.tertiary,
-            isLoading: _enregistrement,
-            onPressed: occupe ? null : _mettreEnAttente,
-          ),
+          if (aVocapic) ApercuVocapic(sequences: _saisie.vocapic),
         ],
       ),
     );
@@ -320,54 +329,7 @@ class _FormulairePreoccupationState extends State<FormulairePreoccupation> {
   }
 }
 
-/// Bouton « joindre » (image, audio, Vocapic) des formulaires du forum.
-class BoutonMedia extends StatelessWidget {
-  const BoutonMedia({
-    super.key,
-    required this.icone,
-    required this.label,
-    required this.couleur,
-    required this.onTap,
-  });
-
-  final IconData icone;
-  final String label;
-  final Color couleur;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: couleur.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(YkRadius.sm),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: YkSpacing.sm, horizontal: YkSpacing.xs),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icone, size: 16, color: couleur),
-              SizedBox(width: YkSpacing.xxs),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: YkTypography.bodySm(context).copyWith(color: couleur),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Image jointe, avant envoi.
+/// Image jointe, avant envoi : vignette carrée de 64 px.
 class ApercuImage extends StatelessWidget {
   const ApercuImage({super.key, required this.octets, required this.onRetirer});
 
@@ -381,12 +343,12 @@ class ApercuImage extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(YkRadius.sm),
         child: SizedBox(
-          height: 80,
-          width: double.infinity,
+          height: 64,
+          width: 64,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.memory(octets, fit: BoxFit.cover, gaplessPlayback: true),
+              Image.memory(octets, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: 192),
               Align(
                 alignment: Alignment.topRight,
                 child: BoutonRetirer(onTap: onRetirer),

@@ -168,8 +168,6 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Center(child: YkBrandLogo(size: 76, showName: false)),
-        SizedBox(height: YkSpacing.lg),
         Text(
           'Bon retour 👋',
           textAlign: TextAlign.center,

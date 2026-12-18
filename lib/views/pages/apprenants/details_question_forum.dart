@@ -601,66 +601,53 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
 
   Widget _buildReponseInput(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.sm, YkSpacing.md, YkSpacing.lg),
+      padding: EdgeInsets.fromLTRB(YkSpacing.sm, YkSpacing.xs, YkSpacing.sm, YkSpacing.sm),
       color: YkColors.surface(context),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: BoutonMedia(
-                  icone: Icons.image_outlined,
-                  label: 'Image',
-                  couleur: YkColors.info,
+      child: SafeArea(
+        top: false,
+        child: ValueListenableBuilder<List<SequenceVocapic>>(
+          valueListenable: _vocapic,
+          builder: (context, sequences, _) {
+            final aImage = _selectedImageBytes != null;
+            final aPiece = aImage || sequences.isNotEmpty;
+            return YkComposer(
+              controller: _reponseCtrl,
+              hint: 'Écrire une réponse…',
+              sending: _sending,
+              hasAttachment: aPiece,
+              onSend: _envoyerReponse,
+              tools: [
+                YkComposerTool(
+                  icon: Icons.image_outlined,
+                  label: 'Joindre une image',
                   onTap: _sending ? null : _pickerImage,
                 ),
-              ),
-              SizedBox(width: YkSpacing.xs),
-              Expanded(
-                child: BoutonMedia(
-                  icone: Icons.record_voice_over_rounded,
-                  label: 'Vocapic',
-                  couleur: YkColors.accent(context),
+                YkComposerTool(
+                  icon: Icons.record_voice_over_outlined,
+                  label: 'Créer un Vocapic',
                   onTap: _sending ? null : () => ouvrirEditeurVocapic(context, _vocapic),
                 ),
-              ),
-            ],
-          ),
-          if (_selectedImageBytes != null)
-            ApercuImage(
-              octets: _selectedImageBytes!,
-              onRetirer: () => setState(() => _selectedImageBytes = null),
-            ),
-          ApercuVocapic(sequences: _vocapic),
-          SizedBox(height: YkSpacing.xs),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: YkTextField(
-                  controller: _reponseCtrl,
-                  type: YkTextFieldType.multiline,
-                  maxLines: 2,
-                  hint: 'Écrire une réponse...',
-                ),
-              ),
-              SizedBox(width: YkSpacing.xs),
-              _sending
+              ],
+              attachments: aPiece
                   ? Padding(
-                      padding: EdgeInsets.all(YkSpacing.sm),
-                      child: YkProgress(shape: YkProgressShape.circular, size: 24),
+                      padding: EdgeInsets.only(bottom: YkSpacing.xs),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (aImage)
+                            ApercuImage(
+                              octets: _selectedImageBytes!,
+                              onRetirer: () => setState(() => _selectedImageBytes = null),
+                            ),
+                          if (sequences.isNotEmpty) ApercuVocapic(sequences: _vocapic),
+                        ],
+                      ),
                     )
-                  : YkIconButton(
-                      icon: Icons.send_rounded,
-                      label: 'Envoyer',
-                      variant: YkIconButtonVariant.filled,
-                      onPressed: _envoyerReponse,
-                    ),
-            ],
-          ),
-        ],
+                  : null,
+            );
+          },
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 Nouveautés de cette version :
-- Nouveau rendu visuel : surfaces en verre, traits plus fins, alignements repris, dans les mêmes couleurs.
-- Espace enseignant : tableaux de bord, fiches et menus entièrement soignés.
-- Fenêtres et formulaires plus clairs : ils s'ajustent à leur contenu et restent visibles au-dessus du clavier.
-- Enseignants : les boutons « Ajouter la sélection », « Lier » et « Confirmer » s'activent enfin après votre choix.
-- Logo Yéki redessiné au propre dans son disque.
+- Application nettement plus fluide : les effets de flou coûteux sont retirés, le rendu reste le même.
+- Barre d'en-tête épurée : seul le nom « Yéki » s'affiche.
+- Connexion, inscription et présentation allégées : sans logo.
+- Lecture des leçons sans filigrane.
+- Nouvelles barres de saisie sur une ligne pour poser une préoccupation, y répondre et écrire à Yéki IA : outils rangés à gauche, envoi à droite.
+- Olympiades : les filtres n'affichent plus de mots coupés.

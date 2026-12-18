@@ -24,7 +24,6 @@ import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
-import 'package:yeki/repositories/auth_repository.dart';
 import 'package:yeki/repositories/cours_repository.dart';
 import 'package:yeki/views/pages/apprenants/lecon_models.dart';
 import 'package:yeki/widgets/form_preoccupation_sheet.dart';
@@ -57,7 +56,6 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
   bool _loading = true;
   List<LeconItem> _lecons = [];
   int _index = 0;
-  String? _watermark;
 
   bool _pdfLoading = true;
   String? _pdfPath;
@@ -82,7 +80,6 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
   void initState() {
     super.initState();
     _charger();
-    _chargerWatermark();
   }
 
   @override
@@ -95,16 +92,6 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
       File(chemin).delete().catchError((_) => File(chemin));
     }
     super.dispose();
-  }
-
-  Future<void> _chargerWatermark() async {
-    try {
-      final profil = await AuthRepository().getCurrentUser();
-      final nom = '${profil.firstName} ${profil.lastName}'.trim();
-      if (mounted) setState(() => _watermark = '${nom.isEmpty ? profil.username : nom} • #${profil.id}');
-    } catch (_) {
-      if (mounted) setState(() => _watermark = 'Yéki');
-    }
   }
 
   Future<void> _charger() async {
@@ -349,7 +336,6 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
     return YkPdfViewer(
       filePath: _pdfPath,
       bytes: _pdfBytes,
-      watermarkText: _watermark ?? 'Yéki',
       onPageChanged: _onPdfPageChanged,
     );
   }

@@ -16,11 +16,16 @@ class YkBrandLogo extends StatelessWidget {
     this.showName = true,
     this.nameColor,
     this.nameSize,
+    this.showDisc = true,
   });
 
   /// Diamètre du disque.
   final double size;
   final bool showName;
+
+  /// `false` : le nom « Yéki » seul, sans le disque (en-têtes et barres
+  /// latérales depuis la v1.1.1).
+  final bool showDisc;
 
   /// Couleur du nom ; par défaut l'accent du thème.
   final Color? nameColor;
@@ -40,6 +45,16 @@ class YkBrandLogo extends StatelessWidget {
       semanticLabel: showName ? null : 'Yéki',
     );
     if (!showName) return disque;
+    if (!showDisc) {
+      return Semantics(
+        label: 'Yéki',
+        excludeSemantics: true,
+        child: Text(
+          'Yéki',
+          style: YkTypography.brand(size: nameSize ?? size * 0.84, color: nameColor ?? YkColors.accent(context)),
+        ),
+      );
+    }
     return Semantics(
       label: 'Yéki',
       excludeSemantics: true,

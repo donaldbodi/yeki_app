@@ -123,7 +123,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
       height: 48,
       child: Row(
         children: [
-          const YkBrandLogo(size: 34, nameColor: YkColors.primary700),
           const Spacer(),
           if (!dernier)
             TextButton(

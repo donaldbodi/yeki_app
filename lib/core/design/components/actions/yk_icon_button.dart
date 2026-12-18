@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -95,11 +94,7 @@ class YkIconButton extends StatelessWidget {
       child: SizedBox(
         width: isCompactOutline ? 38 : _tapTarget,
         height: isCompactOutline ? 38 : _tapTarget,
-        child: isGlass
-            ? ClipOval(
-                child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16), child: material),
-              )
-            : material,
+        child: material,
       ),
     );
 

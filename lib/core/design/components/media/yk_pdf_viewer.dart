@@ -25,7 +25,7 @@ class YkPdfViewer extends StatefulWidget {
     super.key,
     this.filePath,
     this.bytes,
-    required this.watermarkText,
+    this.watermarkText = '',
     this.initialPage = 0,
     this.bookmarkedPages = const {},
     this.onToggleBookmark,
@@ -40,8 +40,9 @@ class YkPdfViewer extends StatefulWidget {
   /// Contenu du PDF — web, où le lecteur natif n'existe pas.
   final Uint8List? bytes;
 
-  /// Construit par l'appelant (ex. `'${nom} • #${matricule}'`) — jamais
-  /// une valeur figée dans le composant.
+  /// Filigrane facultatif, construit par l'appelant. Vide (par défaut) :
+  /// aucun filigrane — retiré des leçons en v1.1.1 à la demande du
+  /// propriétaire.
   final String watermarkText;
   final int initialPage;
   final Set<int> bookmarkedPages;
@@ -98,6 +99,7 @@ class _YkPdfViewerState extends State<YkPdfViewer> {
               widget.onPageChanged?.call(page ?? 0, total ?? _pages);
             },
           ),
+        if (widget.watermarkText.isNotEmpty)
         Positioned.fill(
           child: IgnorePointer(
             child: CustomPaint(

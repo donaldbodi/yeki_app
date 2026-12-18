@@ -91,7 +91,7 @@ class YkBrandAppBar extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: 14,
       title: Semantics(
         header: true,
-        child: YkBrandLogo(size: 32, nameColor: marque, nameSize: 26),
+        child: YkBrandLogo(size: 32, nameColor: marque, nameSize: 28, showDisc: false),
       ),
       actions: [
         for (final action in actions)

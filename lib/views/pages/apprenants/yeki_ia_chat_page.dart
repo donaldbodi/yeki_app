@@ -540,25 +540,62 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
     );
   }
 
+  /// Enregistrement en cours : même ligne que la saisie. Corbeille à gauche,
+  /// durée au centre, bouton rond « envoyer » qui arrête et joint l'audio.
   Widget _buildRecordingBar(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(YkSpacing.md),
-      decoration: BoxDecoration(
-        color: YkColors.surface(context),
-        border: Border(top: BorderSide(color: YkColors.border(context))),
+      padding: EdgeInsets.only(
+        left: YkSpacing.sm,
+        right: YkSpacing.sm,
+        top: YkSpacing.xs,
+        bottom: MediaQuery.of(context).padding.bottom + YkSpacing.sm,
       ),
+      color: YkColors.surface(context),
       child: Row(
         children: [
-          Container(width: 12, height: 12, decoration: BoxDecoration(color: YkColors.error, shape: BoxShape.circle)),
-          SizedBox(width: YkSpacing.sm),
-          Text(
-            'Enregistrement • ${_formatDuration(_recordingDuration)}',
-            style: YkTypography.label(context).copyWith(color: YkColors.error),
+          IconButton(
+            onPressed: _cancelRecording,
+            tooltip: "Annuler l'enregistrement",
+            icon: Icon(Icons.delete_outline_rounded, color: YkColors.error),
           ),
-          const Spacer(),
-          YkButton(label: 'Arrêter', variant: YkButtonVariant.primary, onPressed: _stopRecording),
+          SizedBox(width: YkSpacing.xxs),
+          Expanded(
+            child: Material(
+              color: YkColors.surfaceVariant(context),
+              borderRadius: BorderRadius.circular(YkRadius.xl),
+              child: SizedBox(
+                height: 44,
+                child: Row(
+                  children: [
+                    SizedBox(width: YkSpacing.md),
+                    Icon(Icons.circle, size: 10, color: YkColors.error),
+                    SizedBox(width: YkSpacing.sm),
+                    Text(
+                      'Enregistrement • ${_formatDuration(_recordingDuration)}',
+                      style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           SizedBox(width: YkSpacing.xs),
-          YkButton(label: 'Annuler', variant: YkButtonVariant.tertiary, onPressed: _cancelRecording),
+          Tooltip(
+            message: "Arrêter et joindre l'audio",
+            child: Material(
+              color: YkColors.accent(context),
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _stopRecording,
+                child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(Icons.stop_rounded, color: YkColors.textOnPrimary, size: 22),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -887,88 +924,62 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
     );
   }
 
+  /// Barre de saisie sur une ligne : image à gauche, champ au centre, micro
+  /// tant que rien n'est saisi, puis bouton d'envoi.
   Widget _buildInputBar(BuildContext context) {
     final hasImage = _imageBytes != null;
     final hasAudio = _audioBytes != null;
-    final canSend = !_sending && (_msgCtrl.text.trim().isNotEmpty || hasImage || hasAudio);
 
     return Container(
       padding: EdgeInsets.only(
         left: YkSpacing.sm,
         right: YkSpacing.sm,
-        top: YkSpacing.sm,
+        top: YkSpacing.xs,
         bottom: MediaQuery.of(context).padding.bottom + YkSpacing.sm,
       ),
-      decoration: BoxDecoration(
-        color: YkColors.surface(context),
-        border: Border(top: BorderSide(color: YkColors.border(context))),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (hasImage || hasAudio)
-            Padding(
-              padding: EdgeInsets.only(bottom: YkSpacing.xs),
-              child: Row(
-                children: [
-                  if (hasImage)
-                    _buildFilePreview(
-                      context,
-                      onRemove: () => setState(() => _imageBytes = null),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(YkRadius.xs),
-                        child: Image.memory(_imageBytes!, height: 40, width: 40, fit: BoxFit.cover),
-                      ),
-                    ),
-                  if (hasAudio)
-                    _buildFilePreview(
-                      context,
-                      onRemove: () => setState(() => _audioBytes = null),
-                      child: Icon(Icons.audiotrack_rounded, color: YkColors.accent(context), size: 20),
-                    ),
-                ],
-              ),
-            ),
-          Row(
-            children: [
-              YkIconButton(
-                icon: Icons.image_outlined,
-                label: 'Ajouter une image',
-                variant: YkIconButtonVariant.tonal,
-                onPressed: _choisirImage,
-              ),
-              SizedBox(width: YkSpacing.xs),
-              YkIconButton(
-                icon: Icons.mic_rounded,
-                label: 'Enregistrer un message vocal',
-                variant: _isRecording ? YkIconButtonVariant.filled : YkIconButtonVariant.tonal,
-                onPressed: _startRecording,
-              ),
-              SizedBox(width: YkSpacing.xs),
-              Expanded(
-                child: YkTextField(
-                  controller: _msgCtrl,
-                  type: YkTextFieldType.multiline,
-                  maxLines: 4,
-                  hint: 'Posez votre question...',
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              SizedBox(width: YkSpacing.xs),
-              _sending
-                  ? Padding(
-                      padding: EdgeInsets.all(YkSpacing.sm),
-                      child: YkProgress(shape: YkProgressShape.circular, size: 24),
-                    )
-                  : YkIconButton(
-                      icon: Icons.send_rounded,
-                      label: 'Envoyer',
-                      variant: YkIconButtonVariant.filled,
-                      onPressed: canSend ? _envoyer : null,
-                    ),
-            ],
+      color: YkColors.surface(context),
+      child: YkComposer(
+        controller: _msgCtrl,
+        hint: 'Posez votre question…',
+        sending: _sending,
+        hasAttachment: hasImage || hasAudio,
+        onSend: _envoyer,
+        tools: [
+          YkComposerTool(
+            icon: Icons.image_outlined,
+            label: 'Ajouter une image',
+            onTap: _sending ? null : _choisirImage,
           ),
         ],
+        emptyAction: YkComposerTool(
+          icon: Icons.mic_rounded,
+          label: 'Enregistrer un message vocal',
+          onTap: _startRecording,
+        ),
+        attachments: hasImage || hasAudio
+            ? Padding(
+                padding: EdgeInsets.only(bottom: YkSpacing.xs),
+                child: Row(
+                  children: [
+                    if (hasImage)
+                      _buildFilePreview(
+                        context,
+                        onRemove: () => setState(() => _imageBytes = null),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(YkRadius.xs),
+                          child: Image.memory(_imageBytes!, height: 40, width: 40, fit: BoxFit.cover),
+                        ),
+                      ),
+                    if (hasAudio)
+                      _buildFilePreview(
+                        context,
+                        onRemove: () => setState(() => _audioBytes = null),
+                        child: Icon(Icons.audiotrack_rounded, color: YkColors.accent(context), size: 20),
+                      ),
+                  ],
+                ),
+              )
+            : null,
       ),
     );
   }

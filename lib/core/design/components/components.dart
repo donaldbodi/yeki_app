@@ -22,6 +22,7 @@ export 'actions/yk_segmented.dart';
 
 // ── Saisie ───────────────────────────────────────────────────────
 export 'inputs/yk_color_picker.dart';
+export 'inputs/yk_composer.dart';
 export 'inputs/yk_datetime_picker.dart';
 export 'inputs/yk_dropdown.dart';
 export 'inputs/yk_file_upload.dart';

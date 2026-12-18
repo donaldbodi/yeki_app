@@ -21,8 +21,6 @@
 // pourcentage complété, calculés depuis `CoursRepository.modules()`
 // (mêmes données que `lecons_cours.dart` affiche déjà par leçon).
 
-import 'dart:ui';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
@@ -208,9 +206,8 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: YkColors.background(context),
-      // Le corps défile SOUS l'en-tête (nécessaire pour que
-      // `BackdropFilter` flOute réellement le contenu qui passe dessous,
-      // comme la maquette) — chaque onglet compense avec un padding haut
+      // Le corps défile SOUS l'en-tête (fond presque opaque, sans flou
+      // depuis la v1.1.1) — chaque onglet compense avec un padding haut
       // égal à `_headerHeight` (voir plus bas).
       extendBodyBehindAppBar: true,
       appBar: PreferredSize(
@@ -223,11 +220,10 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
         // blur(20px) exact de la maquette), simplement appliquée à une
         // barre pleine largeur (pas de coins arrondis/bordure complète,
         // seul un liseré bas comme dans la maquette).
+        // Sans flou depuis la v1.1.1 (trop coûteux) : fond presque opaque.
         child: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              color: YkColors.surface(context).withValues(alpha: 0.75),
+          child: Container(
+              color: YkColors.surface(context).withValues(alpha: 0.96),
               child: SafeArea(
                 child: Column(
                   children: [
@@ -297,7 +293,6 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
                 ),
               ),
             ),
-          ),
         ),
       ),
       body: _abonneWeb == false

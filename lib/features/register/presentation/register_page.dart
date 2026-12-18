@@ -296,8 +296,6 @@ class _RegisterPageState extends State<RegisterPage> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const YkBrandLogo(size: 28),
-                            SizedBox(height: YkSpacing.lg),
                             Text(
                               'Étape ${index + 1} sur ${labels.length} · ${labels[index]}',
                               style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),

@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -146,15 +145,10 @@ class YkPinnedHeader extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    // Au repos, rien ; dès que du contenu passe dessous, une vitre floutée.
+    // Au repos, rien ; dès que du contenu passe dessous, un fond presque
+    // opaque (sans flou, trop coûteux à chaque image).
     final couvre = overlapsContent || shrinkOffset > 0;
-    return ClipRect(
-      child: BackdropFilter(
-        enabled: couvre,
-        filter: ImageFilter.blur(sigmaX: YkGlass.flou, sigmaY: YkGlass.flou),
-        child: ColoredBox(color: YkColors.surface(context).withValues(alpha: couvre ? 0.72 : 0), child: child),
-      ),
-    );
+    return ColoredBox(color: YkColors.surface(context).withValues(alpha: couvre ? 0.96 : 0), child: child);
   }
 
   @override

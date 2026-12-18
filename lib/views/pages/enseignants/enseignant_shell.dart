@@ -215,7 +215,7 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
             children: [
               // Logo : icône dans son disque et nom « Yéki » (même marque
               // que l'en-tête mobile).
-              const YkBrandLogo(size: 40),
+              const YkBrandLogo(size: 40, showDisc: false),
 
               const SizedBox(height: 40),
 

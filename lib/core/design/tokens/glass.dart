@@ -1,4 +1,3 @@
-import 'package:flutter/painting.dart';
 import 'package:flutter/widgets.dart';
 
 import 'colors.dart';
@@ -6,16 +5,13 @@ import 'colors.dart';
 /// Matière « verre » YÉKI : surfaces translucides posées sur le fond
 /// ambiant (`YkAmbiance`), bordées d'un trait lumineux d'un pixel.
 ///
-/// Le flou réel (`BackdropFilter`) est coûteux : il est réservé aux éléments
-/// uniques qui passent au-dessus d'un contenu (barre du bas, popups, en-têtes
-/// épinglés). Les cartes, nombreuses dans les listes, n'utilisent que la
-/// translucidité : même rendu sur un fond doux, sans ralentir les téléphones
-/// modestes.
+/// Aucun flou réel (`BackdropFilter`) : il recalcule tout ce qui passe
+/// dessous à chaque image et rendait l'app lente (retiré en v1.1.1). Le
+/// verre tient à la translucidité sur le fond doux, au trait d'un pixel et
+/// aux dégradés ; les éléments flottants (barre du bas, popups, en-têtes
+/// épinglés) sont presque opaques.
 class YkGlass {
   YkGlass._();
-
-  /// Intensité du flou des éléments flottants.
-  static const double flou = 22;
 
   /// Remplissage d'une carte.
   static Gradient carte(BuildContext context) => _blanc(context, clair: (0.94, 0.72), sombre: (0.085, 0.04));
@@ -26,14 +22,15 @@ class YkGlass {
       ? const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xF21A2932), Color(0xF2101A21)],
+          colors: [Color(0xFA1A2932), Color(0xFA101A21)],
         )
-      : _blanc(context, clair: (0.97, 0.90), sombre: (0, 0));
+      : _blanc(context, clair: (0.99, 0.96), sombre: (0, 0));
 
-  /// Remplissage d'une barre flottante, floutée.
+  /// Remplissage d'une barre flottante : presque opaque, puisqu'aucun flou
+  /// ne vient plus brouiller le contenu qui passe dessous.
   static Gradient barre(BuildContext context) => YkColors.isDark(context)
-      ? const LinearGradient(colors: [Color(0xCC16232B), Color(0xB3101A21)])
-      : _blanc(context, clair: (0.86, 0.70), sombre: (0, 0));
+      ? const LinearGradient(colors: [Color(0xF516232B), Color(0xF2101A21)])
+      : _blanc(context, clair: (0.97, 0.93), sombre: (0, 0));
 
   static Gradient _blanc(
     BuildContext context, {
