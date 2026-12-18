@@ -11,9 +11,9 @@ import 'package:flutter/material.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
-import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/models/vocapic_models.dart';
 import 'package:yeki/services/images_hors_ligne.dart';
+import 'package:yeki/services/media_perso_service.dart';
 
 /// Ouvre le lecteur, au-dessus de tout (formulaires compris).
 Future<void> lireVocapic(BuildContext context, List<SequenceVocapic> sequences) {
@@ -44,7 +44,7 @@ class CarteVocapic extends StatelessWidget {
     final accent = YkColors.accent(context);
     return Semantics(
       button: true,
-      label: 'Lire le Vocapic, ${resumeVocapic(sequences)}',
+      label: 'Lire le PicVoice, ${resumeVocapic(sequences)}',
       excludeSemantics: true,
       child: Material(
         color: accent.withValues(alpha: 0.10),
@@ -67,7 +67,7 @@ class CarteVocapic extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Vocapic',
+                        'PicVoice',
                         style: YkTypography.label(
                           context,
                         ).copyWith(color: YkColors.textPrimary(context)),
@@ -157,12 +157,8 @@ class _LecteurVocapicState extends State<_LecteurVocapic> with WidgetsBindingObs
       final sequence = widget.sequences[i];
       final local = sequence.audio;
       if (local != null) return local;
-      final reponse = await ApiClient().downloadStream(sequence.audioUrl!);
-      final octets = BytesBuilder(copy: false);
-      await for (final morceau in reponse.data!.stream) {
-        octets.add(morceau);
-      }
-      return octets.takeBytes();
+      // Gardé sur l'appareil : réécoute et lecture hors connexion.
+      return MediaPersoService.octets(sequence.audioUrl!);
     }();
   }
 
@@ -275,7 +271,7 @@ class _LecteurVocapicState extends State<_LecteurVocapic> with WidgetsBindingObs
                 children: [
                   Expanded(
                     child: Text(
-                      'Vocapic · ${_index + 1}/${widget.sequences.length}',
+                      'PicVoice · ${_index + 1}/${widget.sequences.length}',
                       style: YkTypography.label(context).copyWith(color: Colors.white),
                     ),
                   ),
@@ -302,7 +298,7 @@ class _LecteurVocapicState extends State<_LecteurVocapic> with WidgetsBindingObs
         _lire(_index);
       });
     }
-    if (_termine) return _message(context, 'Vocapic terminé', 'Revoir', () => _lire(0));
+    if (_termine) return _message(context, 'PicVoice terminé', 'Revoir', () => _lire(0));
     if (!_pret) {
       return const Center(
         child: YkProgress(shape: YkProgressShape.circular, color: Colors.white),

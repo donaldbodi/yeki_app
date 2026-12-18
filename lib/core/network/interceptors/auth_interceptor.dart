@@ -41,6 +41,12 @@ class AuthInterceptor extends Interceptor {
       handler.next(options);
       return;
     }
+    // Un jeton fourni explicitement (révocation après déconnexion) n'est
+    // jamais remplacé par celui de la session courante.
+    if (options.headers.containsKey('Authorization')) {
+      handler.next(options);
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(_tokenKey);
     if (token != null && token.isNotEmpty) {
@@ -54,7 +60,11 @@ class AuthInterceptor extends Interceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    if (err.response?.statusCode == 401) {
+    // Les requêtes de révocation lancées après une déconnexion portent ce
+    // marqueur : leur 401 ne doit pas refermer une session (peut-être
+    // déjà rouverte par un autre compte).
+    final revocation = err.requestOptions.extra['sans_deconnexion_auto'] == true;
+    if (err.response?.statusCode == 401 && !revocation) {
       // Point d'extension : le backend n'a aujourd'hui ni expiration de
       // token ni endpoint de rafraîchissement (TokenAuthentication DRF
       // statique) — cette méthode est un no-op assumé. Le jour où un

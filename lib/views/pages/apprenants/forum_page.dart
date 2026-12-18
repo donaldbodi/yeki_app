@@ -24,6 +24,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:yeki/services/images_hors_ligne.dart';
+import 'package:yeki/services/media_perso_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
@@ -76,6 +77,19 @@ class QForum {
   final String? imageUrl, audioUrl;
   final List<SequenceVocapic> vocapic;
   List<RepForum> reponses;
+
+  /// Photos et audios de la question et de ses réponses (Vocapic compris),
+  /// gardés sur l'appareil par `MediaPersoService`.
+  Iterable<String?> get medias => [
+    imageUrl,
+    audioUrl,
+    for (final s in vocapic) ...[s.imageUrl, s.audioUrl],
+    for (final r in reponses) ...[
+      r.imageUrl,
+      r.audioUrl,
+      for (final s in r.vocapic) ...[s.imageUrl, s.audioUrl],
+    ],
+  ];
 
   /// Texte à afficher — vide pour une question faite seulement de médias.
   String get texte => contenu == kMessageAvecMedia ? '' : contenu;
@@ -406,6 +420,7 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
         _erreurMessage = null;
         _loading = false;
       });
+      MediaPersoService.precharger(_questions.expand((q) => q.medias));
     } on ApiException catch (e) {
       if (!mounted) return;
       if (!silent) {
@@ -822,8 +837,8 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
               SizedBox(height: YkSpacing.xs),
               ClipRRect(
                 borderRadius: BorderRadius.circular(YkRadius.md),
-                child: Image.network(
-                  q.imageUrl!,
+                child: Image(
+                  image: imageReseau(q.imageUrl!),
                   height: 160,
                   width: double.infinity,
                   fit: BoxFit.cover,

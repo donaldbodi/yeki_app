@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/services/media_perso_service.dart';
 import 'package:yeki/utils/error_handler.dart';
 
 class ForumAudioPlayer extends StatefulWidget {
@@ -64,7 +65,14 @@ class _ForumAudioPlayerState extends State<ForumAudioPlayer> {
         if (_position == Duration.zero) {
           setState(() => _isLoading = true);
           try {
-            await _audioPlayer.setSourceUrl(widget.audioUrl);
+            // Copie gardée sur l'appareil (téléchargée au besoin) : lecture
+            // hors connexion, sans retélécharger.
+            if (MediaPersoService.disponible) {
+              final octets = await MediaPersoService.octets(widget.audioUrl);
+              await _audioPlayer.setSourceBytes(octets);
+            } else {
+              await _audioPlayer.setSourceUrl(widget.audioUrl);
+            }
           } catch (e) {
             debugPrint('Erreur setSourceUrl: $e');
             if (mounted) ErrorHandler.showError(context, 'Erreur de chargement audio');

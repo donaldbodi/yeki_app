@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart' show FormData, MultipartFile;
+import 'package:dio/dio.dart' show FormData, MultipartFile, Options;
 
 import 'package:yeki/core/design/components/inputs/yk_file_upload.dart' show YkPickedFile;
 import 'package:yeki/core/network/api_client.dart';
@@ -100,8 +100,10 @@ class AuthRepository {
     });
   }
 
-  Future<void> logout() async {
-    await _api.post(AccountsEndpoints.authLogout);
+  /// [options] : permet de révoquer un jeton précis après que la session
+  /// locale a déjà été effacée (voir `AuthStateNotifier.logout`).
+  Future<void> logout({Options? options}) async {
+    await _api.post(AccountsEndpoints.authLogout, options: options);
   }
 
   Future<UserProfile> getCurrentUser() async {

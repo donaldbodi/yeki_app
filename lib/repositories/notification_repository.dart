@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart' show Options;
+
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/network/api_endpoints.dart';
 import 'package:yeki/models/notification_models.dart';
@@ -41,7 +43,7 @@ class NotificationRepository {
 
   /// À appeler À LA DÉCONNEXION — obligatoire, sinon le prochain
   /// utilisateur de l'appareil reçoit les notifications du précédent.
-  Future<void> supprimerDeviceToken(String token) async {
-    await _api.delete(NotificationsEndpoints.notificationsDeviceTokenDetail(token));
+  Future<void> supprimerDeviceToken(String token, {Options? options}) async {
+    await _api.delete(NotificationsEndpoints.notificationsDeviceTokenDetail(token), options: options);
   }
 }

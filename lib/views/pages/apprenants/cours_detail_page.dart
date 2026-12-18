@@ -32,6 +32,7 @@ import 'package:yeki/features/devoirs_cours/presentation/devoirs_cours_page.dart
 import 'package:yeki/features/exercices_cours/presentation/exercices_cours_page.dart';
 import 'package:yeki/features/paiement/presentation/ouvrir_abonnement.dart';
 import 'package:yeki/repositories/cours_repository.dart';
+import 'package:yeki/services/protection_ecran.dart';
 import 'package:yeki/views/pages/apprenants/forum_page.dart';
 import 'package:yeki/views/pages/apprenants/lecon_models.dart';
 import 'package:yeki/views/pages/apprenants/lecons_cours.dart';
@@ -99,6 +100,8 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
   @override
   void initState() {
     super.initState();
+    // Contenu du cours : captures et enregistrements d'écran interdits.
+    ProtectionEcran.activer();
     _courseColor = Color(widget.coursColor);
     _exercicesModuleIdFiltre = widget.moduleId;
     _exercicesLeconIdFiltre = widget.leconId;
@@ -159,6 +162,7 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
 
   @override
   void dispose() {
+    ProtectionEcran.desactiver();
     _tabController.dispose();
     super.dispose();
   }

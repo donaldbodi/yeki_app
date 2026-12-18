@@ -31,6 +31,7 @@ import 'package:yeki/features/paiement/presentation/ouvrir_abonnement.dart';
 import 'package:yeki/repositories/cours_repository.dart';
 import 'package:yeki/services/ads_service.dart';
 import 'package:yeki/services/download_manager.dart';
+import 'package:yeki/services/protection_ecran.dart';
 import 'package:yeki/views/pages/apprenants/lecon_models.dart';
 import 'package:yeki/widgets/form_preoccupation_sheet.dart';
 
@@ -80,12 +81,15 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
   @override
   void initState() {
     super.initState();
+    // Contenu du cours : captures et enregistrements d'écran interdits.
+    ProtectionEcran.activer();
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
     _charger();
   }
 
   @override
   void dispose() {
+    ProtectionEcran.desactiver();
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,

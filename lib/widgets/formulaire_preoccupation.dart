@@ -1,12 +1,11 @@
 // lib/widgets/formulaire_preoccupation.dart
 //
-// Formulaire unique de préoccupation : texte, image, audio, Vocapic. Utilisé
+// Formulaire unique de préoccupation : texte, image, PicVoice. Utilisé
 // par l'onglet Forum d'un cours et par la feuille ouverte depuis une leçon,
 // un exercice ou un devoir.
 
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -163,24 +162,9 @@ class _FormulairePreoccupationState extends State<FormulairePreoccupation> {
     }
   }
 
-  Future<void> _choisirAudio() async {
-    try {
-      final choix = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['mp3', 'm4a', 'wav', 'aac'],
-        withData: true,
-      );
-      final fichier = choix?.files.firstOrNull;
-      if (fichier?.bytes == null || !mounted) return;
-      _saisie.definirAudio(fichier!.bytes, fichier.name);
-    } catch (_) {
-      if (mounted) YkSnack.error(context, "Impossible d'ouvrir ce fichier audio.");
-    }
-  }
-
   bool _valider() {
     if (!_saisie.estVide) return true;
-    YkSnack.error(context, 'Écrivez votre question, ou ajoutez une image, un audio ou un Vocapic.');
+    YkSnack.error(context, 'Écrivez votre question, ou ajoutez une image ou un PicVoice.');
     return false;
   }
 
@@ -239,13 +223,8 @@ class _FormulairePreoccupationState extends State<FormulairePreoccupation> {
                 onTap: occupe ? null : _choisirImage,
               ),
               YkComposerTool(
-                icon: Icons.mic_none_rounded,
-                label: 'Joindre un audio',
-                onTap: occupe ? null : _choisirAudio,
-              ),
-              YkComposerTool(
                 icon: Icons.record_voice_over_outlined,
-                label: 'Créer un Vocapic',
+                label: 'Créer un PicVoice',
                 onTap: occupe ? null : () => ouvrirEditeurVocapic(context, _saisie.vocapic),
               ),
             ],

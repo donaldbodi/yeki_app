@@ -1,4 +1,4 @@
-// Geste central du Vocapic : choisir une image, maintenir le micro, relâcher.
+// Geste central du PicVoice : choisir une image, maintenir le micro, relâcher.
 // Galerie, micro et dossier temporaire simulés par leurs canaux.
 import 'dart:convert';
 import 'dart:io';
@@ -37,6 +37,7 @@ void main() {
       return switch (appel.method) {
         'hasPermission' => true,
         'stop' => '${dossier.path}/voix.m4a',
+        'getAmplitude' => {'current': -20.0, 'max': -5.0},
         _ => null,
       };
     });
@@ -79,7 +80,7 @@ void main() {
   }
 
   Future<void> choisirImage(WidgetTester tester) async {
-    final consigne = find.text('Maintenez pour commenter cette image');
+    final consigne = find.text('Maintenez pour parler');
     await tester.tap(find.text('Galerie'));
     await attendre(tester, () => consigne.evaluate().isNotEmpty);
     expect(consigne, findsOneWidget);
@@ -91,7 +92,7 @@ void main() {
       await choisirImage(tester);
       final doigt = await tester.startGesture(tester.getCenter(find.byIcon(Icons.mic_rounded)));
       await laisserFaire(tester);
-      expect(find.textContaining('Relâchez pour arrêter'), findsOneWidget);
+      expect(find.textContaining('Relâchez pour ajouter'), findsOneWidget);
       // Le doigt glisse hors du bouton : l'enregistrement continue.
       await doigt.moveBy(const Offset(0, 120));
       await laisserFaire(tester, 700);
@@ -117,7 +118,7 @@ void main() {
     await laisserFaire(tester);
     expect(sequences.value, isEmpty);
     expect(find.textContaining('Maintenez le bouton pendant que vous parlez'), findsOneWidget);
-    expect(find.text('Maintenez pour commenter cette image'), findsOneWidget);
+    expect(find.text('Maintenez pour parler'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   });

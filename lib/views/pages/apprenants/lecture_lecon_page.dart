@@ -25,6 +25,7 @@ import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/cours_repository.dart';
+import 'package:yeki/services/protection_ecran.dart';
 import 'package:yeki/views/pages/apprenants/lecon_models.dart';
 import 'package:yeki/widgets/form_preoccupation_sheet.dart';
 
@@ -79,11 +80,14 @@ class _LectureLeconPageState extends State<LectureLeconPage> {
   @override
   void initState() {
     super.initState();
+    // Contenu du cours : captures et enregistrements d'écran interdits.
+    ProtectionEcran.activer();
     _charger();
   }
 
   @override
   void dispose() {
+    ProtectionEcran.desactiver();
     // Suppression au mieux (P12.3, dispose() est synchrone) — le PDF
     // temporaire de la leçon en cours à la fermeture de l'écran ne doit
     // pas persister en clair indéfiniment dans le dossier temporaire.

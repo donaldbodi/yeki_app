@@ -112,7 +112,7 @@ class _PreoccupationsEnAttenteState extends State<PreoccupationsEnAttente> {
   String _medias(BrouillonPreoccupation b) => [
     if (b.image != null) 'Image',
     if (b.audio != null) 'Audio',
-    if (b.vocapic.isNotEmpty) 'Vocapic (${resumeVocapic(b.vocapic)})',
+    if (b.vocapic.isNotEmpty) 'PicVoice (${resumeVocapic(b.vocapic)})',
   ].join(' · ');
 
   @override

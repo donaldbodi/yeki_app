@@ -1,6 +1,6 @@
 // lib/widgets/vocapic/editeur_vocapic.dart
 //
-// Enregistrement d'un Vocapic : choisir une image, maintenir le micro pour
+// Enregistrement d'un PicVoice : choisir une image, maintenir le micro pour
 // la commenter (relâcher arrête l'enregistrement), recommencer avec autant
 // d'images que voulu.
 
@@ -74,6 +74,10 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
   bool _occupe = false;
   bool _enregistre = false;
 
+  /// Niveau de la voix (0 à 1), du plus ancien au plus récent.
+  final List<double> _niveaux = [];
+  StreamSubscription<Amplitude>? _niveauAbo;
+
   @override
   void initState() {
     super.initState();
@@ -84,6 +88,7 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _horloge?.cancel();
+    _niveauAbo?.cancel();
     _micro.dispose();
     super.dispose();
   }
@@ -95,7 +100,7 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
 
   Future<void> _choisirImage(ImageSource source) async {
     if (widget.sequences.value.length >= kMaxSequencesVocapic) {
-      YkSnack.warning(context, '$kMaxSequencesVocapic images au maximum par Vocapic.');
+      YkSnack.warning(context, '$kMaxSequencesVocapic images au maximum par PicVoice.');
       return;
     }
     try {
@@ -153,6 +158,12 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
         ..reset()
         ..start();
       HapticFeedback.mediumImpact();
+      _niveaux.clear();
+      _niveauAbo = _micro.onAmplitudeChanged(const Duration(milliseconds: 90)).listen((a) {
+        // dBFS : environ -50 (silence) à 0 (voix forte).
+        _niveaux.add(((a.current + 50) / 50).clamp(0.04, 1.0));
+        if (_niveaux.length > 36) _niveaux.removeAt(0);
+      }, onError: (Object _) {});
       setState(() => _enregistre = true);
       _horloge = Timer.periodic(const Duration(milliseconds: 100), (_) {
         if (_chrono.elapsed >= _dureeMax) {
@@ -180,6 +191,8 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
     if (!_enregistre || _occupe) return;
     _occupe = true;
     _horloge?.cancel();
+    _niveauAbo?.cancel();
+    _niveauAbo = null;
     _chrono.stop();
     final duree = _chrono.elapsed;
     final image = _image;
@@ -219,20 +232,18 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.9,
+      height: MediaQuery.sizeOf(context).height * 0.92,
       child: SafeArea(
         top: false,
         child: ValueListenableBuilder<List<SequenceVocapic>>(
           valueListenable: widget.sequences,
           builder: (context, sequences, _) => Column(
             children: [
-              _entete(context),
+              _entete(context, sequences),
+              Expanded(child: _image == null ? _choix(context, sequences) : _scene(context, sequences)),
+              if (_image != null) _zoneMicro(context),
               if (sequences.isNotEmpty) _bande(context, sequences),
-              Expanded(child: _image == null ? _choix(context, sequences) : _apercuImage()),
-              if (_image != null)
-                _zoneMicro(context)
-              else if (sequences.isNotEmpty)
-                _fin(context, sequences),
+              if (_image == null && sequences.isNotEmpty) _fin(context, sequences),
             ],
           ),
         ),
@@ -240,9 +251,9 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
     );
   }
 
-  Widget _entete(BuildContext context) {
+  Widget _entete(BuildContext context, List<SequenceVocapic> sequences) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.sm, YkSpacing.sm, 0),
+      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.sm, YkSpacing.sm, YkSpacing.xs),
       child: Row(
         children: [
           Expanded(
@@ -250,11 +261,11 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Vocapic',
+                  'PicVoice',
                   style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context)),
                 ),
                 Text(
-                  'Vos images, commentées à la voix',
+                  'Vos images, expliquées de vive voix',
                   style: YkTypography.caption(
                     context,
                   ).copyWith(color: YkColors.textSecondary(context)),
@@ -262,6 +273,15 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
               ],
             ),
           ),
+          if (sequences.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(right: YkSpacing.xs),
+              child: YkBadge(
+                variant: YkBadgeVariant.label,
+                label: '${sequences.length}/$kMaxSequencesVocapic',
+                color: YkColors.accent(context),
+              ),
+            ),
           YkIconButton(
             icon: Icons.close_rounded,
             label: 'Fermer',
@@ -272,85 +292,112 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
     );
   }
 
-  Widget _bande(BuildContext context, List<SequenceVocapic> sequences) {
-    return SizedBox(
-      height: 92,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: YkSpacing.md, vertical: YkSpacing.xs),
-        itemCount: sequences.length,
-        separatorBuilder: (_, _) => SizedBox(width: YkSpacing.xs),
-        itemBuilder: (_, i) => VignetteVocapic(
-          sequence: sequences[i],
-          onTap: _enregistre ? null : () => lireVocapic(context, [sequences[i]]),
-          onSupprimer: _enregistre ? null : () => _supprimer(i),
-        ),
-      ),
-    );
-  }
-
+  /// Avant chaque image : deux grandes tuiles (galerie, appareil photo) et
+  /// le mode d'emploi en trois gestes.
   Widget _choix(BuildContext context, List<SequenceVocapic> sequences) {
     final premiere = sequences.isEmpty;
-    return Center(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(YkSpacing.lg),
-        child: Column(
-          children: [
-            Icon(Icons.add_photo_alternate_rounded, size: 56, color: YkColors.accent(context)),
-            SizedBox(height: YkSpacing.sm),
-            Text(
-              premiere ? 'Choisissez une première image' : 'Ajoutez une autre image, ou terminez',
-              textAlign: TextAlign.center,
-              style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context)),
-            ),
-            SizedBox(height: YkSpacing.xxs),
-            Text(
-              "Vous la commenterez ensuite au micro. À la lecture, chaque image ne s'affiche que pendant son commentaire.",
-              textAlign: TextAlign.center,
-              style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
-            ),
-            SizedBox(height: YkSpacing.md),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: YkSpacing.sm,
-              runSpacing: YkSpacing.sm,
-              children: [
-                YkButton(
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.sm, YkSpacing.md, YkSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            premiere ? 'Choisissez une première image' : 'Image suivante',
+            style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context)),
+          ),
+          SizedBox(height: YkSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: _TuileSource(
+                  icone: Icons.photo_library_outlined,
                   label: 'Galerie',
-                  icon: Icons.photo_library_rounded,
-                  onPressed: () => _choisirImage(ImageSource.gallery),
+                  onTap: () => _choisirImage(ImageSource.gallery),
                 ),
-                if (!kIsWeb)
-                  YkButton(
+              ),
+              if (!kIsWeb) ...[
+                SizedBox(width: YkSpacing.sm),
+                Expanded(
+                  child: _TuileSource(
+                    icone: Icons.photo_camera_outlined,
                     label: 'Appareil photo',
-                    icon: Icons.photo_camera_rounded,
-                    variant: YkButtonVariant.secondary,
-                    onPressed: () => _choisirImage(ImageSource.camera),
+                    onTap: () => _choisirImage(ImageSource.camera),
                   ),
+                ),
               ],
+            ],
+          ),
+          if (premiere) ...[
+            SizedBox(height: YkSpacing.lg),
+            const _Etape(numero: 1, texte: 'Choisissez une image : schéma, exercice, page de cahier…'),
+            const _Etape(numero: 2, texte: 'Maintenez le micro et expliquez ce qu’elle montre.'),
+            const _Etape(
+              numero: 3,
+              texte: 'Relâchez : l’image est ajoutée. Recommencez, jusqu’à 10 images.',
             ),
           ],
-        ),
+        ],
       ),
     );
   }
 
-  Widget _apercuImage() {
+  /// L'image à commenter, en grand. Pendant l'enregistrement : pastille
+  /// « REC » et niveau de la voix en direct.
+  Widget _scene(BuildContext context, List<SequenceVocapic> sequences) {
+    final blanc = YkColors.textOnPrimary;
     return Padding(
-      padding: EdgeInsets.all(YkSpacing.md),
+      padding: EdgeInsets.symmetric(horizontal: YkSpacing.md),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(YkRadius.md),
-        child: Image.memory(_image!, fit: BoxFit.contain, gaplessPlayback: true),
+        borderRadius: BorderRadius.circular(YkRadius.lg),
+        child: ColoredBox(
+          color: YkColors.fondSombre,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.memory(_image!, fit: BoxFit.contain, gaplessPlayback: true),
+              Positioned(
+                top: YkSpacing.sm,
+                left: YkSpacing.sm,
+                child: _Pastille(
+                  couleur: _enregistre ? YkColors.error : YkColors.fondSombre.withValues(alpha: 0.7),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_enregistre) ...[
+                        Icon(Icons.circle, size: 8, color: blanc),
+                        SizedBox(width: YkSpacing.xxs),
+                      ],
+                      Text(
+                        _enregistre
+                            ? '${formaterDureeVocapic(_chrono.elapsedMilliseconds)} / ${formaterDureeVocapic(_dureeMax.inMilliseconds)}'
+                            : 'Image ${sequences.length + 1}',
+                        style: YkTypography.caption(context).copyWith(color: blanc),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_enregistre)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: ColoredBox(
+                    color: YkColors.fondSombre.withValues(alpha: 0.55),
+                    child: SizedBox(height: 56, child: _Niveaux(niveaux: _niveaux, couleur: blanc)),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _zoneMicro(BuildContext context) {
-    final texte = _enregistre
-        ? 'Relâchez pour arrêter · ${formaterDureeVocapic(_chrono.elapsedMilliseconds)}'
-        : 'Maintenez pour commenter cette image';
+    final texte = _enregistre ? 'Relâchez pour ajouter l’image' : 'Maintenez pour parler';
     return Padding(
-      padding: EdgeInsets.fromLTRB(YkSpacing.md, 0, YkSpacing.md, YkSpacing.md),
+      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.sm, YkSpacing.md, YkSpacing.xs),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -360,13 +407,30 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
               context,
             ).copyWith(color: _enregistre ? YkColors.error : YkColors.textSecondary(context)),
           ),
-          SizedBox(height: YkSpacing.sm),
-          _boutonMicro(context),
           SizedBox(height: YkSpacing.xs),
-          YkButton(
-            label: "Changer d'image",
-            variant: YkButtonVariant.ghost,
-            onPressed: _enregistre ? null : () => setState(() => _image = null),
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: YkIconButton(
+                    icon: Icons.flip_camera_ios_outlined,
+                    label: "Changer d'image",
+                    onPressed: _enregistre ? null : () => setState(() => _image = null),
+                  ),
+                ),
+              ),
+              _boutonMicro(context),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '1 min max.',
+                    style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context)),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -396,30 +460,29 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
           },
           behavior: HitTestBehavior.opaque,
           child: SizedBox.square(
-            dimension: 96,
+            dimension: 92,
             child: Stack(
               alignment: Alignment.center,
               children: [
-                if (_enregistre)
-                  SizedBox.square(
-                    dimension: 94,
-                    child: CircularProgressIndicator(
-                      value: progression.clamp(0.0, 1.0),
-                      strokeWidth: 4,
-                      color: couleur,
-                      backgroundColor: couleur.withValues(alpha: 0.2),
-                    ),
+                SizedBox.square(
+                  dimension: 90,
+                  child: CircularProgressIndicator(
+                    value: _enregistre ? progression.clamp(0.0, 1.0) : 0,
+                    strokeWidth: 3,
+                    color: couleur,
+                    backgroundColor: couleur.withValues(alpha: 0.16),
                   ),
+                ),
                 AnimatedScale(
-                  scale: _enregistre ? 1.08 : 1,
-                  duration: const Duration(milliseconds: 150),
+                  scale: _enregistre ? 1.1 : 1,
+                  duration: const Duration(milliseconds: 120),
                   child: CircleAvatar(
-                    radius: 38,
+                    radius: 34,
                     backgroundColor: couleur,
                     child: Icon(
-                      Icons.mic_rounded,
-                      size: 36,
-                      color: _enregistre ? YkColors.textOnPrimary : YkColors.onAccent(context),
+                      _enregistre ? Icons.graphic_eq_rounded : Icons.mic_rounded,
+                      size: 32,
+                      color: YkColors.textOnPrimary,
                     ),
                   ),
                 ),
@@ -431,9 +494,40 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
     );
   }
 
+  /// Les images déjà commentées, dans l'ordre de lecture.
+  Widget _bande(BuildContext context, List<SequenceVocapic> sequences) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.xs, YkSpacing.md, 0),
+          child: Text(
+            'Votre PicVoice · ${resumeVocapic(sequences)}',
+            style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),
+          ),
+        ),
+        SizedBox(
+          height: 92,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: YkSpacing.md, vertical: YkSpacing.xs),
+            itemCount: sequences.length,
+            separatorBuilder: (_, _) => SizedBox(width: YkSpacing.xs),
+            itemBuilder: (_, i) => VignetteVocapic(
+              sequence: sequences[i],
+              onTap: _enregistre ? null : () => lireVocapic(context, [sequences[i]]),
+              onSupprimer: _enregistre ? null : () => _supprimer(i),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _fin(BuildContext context, List<SequenceVocapic> sequences) {
     return Padding(
-      padding: EdgeInsets.all(YkSpacing.md),
+      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.xs, YkSpacing.md, YkSpacing.md),
       child: Row(
         children: [
           Expanded(
@@ -452,6 +546,120 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
               onPressed: () => Navigator.of(context).pop(),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Grande tuile plate « Galerie » / « Appareil photo ».
+class _TuileSource extends StatelessWidget {
+  const _TuileSource({required this.icone, required this.label, required this.onTap});
+
+  final IconData icone;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: YkColors.surfaceVariant(context),
+      borderRadius: BorderRadius.circular(YkRadius.lg),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: YkSpacing.lg),
+          child: Column(
+            children: [
+              Icon(icone, size: 34, color: YkColors.accent(context)),
+              SizedBox(height: YkSpacing.xs),
+              Text(label, style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Une étape du mode d'emploi.
+class _Etape extends StatelessWidget {
+  const _Etape({required this.numero, required this.texte});
+
+  final int numero;
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = YkColors.accent(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: YkSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 12,
+            backgroundColor: accent.withValues(alpha: 0.14),
+            child: Text('$numero', style: YkTypography.caption(context).copyWith(color: accent)),
+          ),
+          SizedBox(width: YkSpacing.sm),
+          Expanded(
+            child: Text(
+              texte,
+              style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Petite étiquette arrondie posée sur l'image.
+class _Pastille extends StatelessWidget {
+  const _Pastille({required this.couleur, required this.child});
+
+  final Color couleur;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: couleur,
+      shape: const StadiumBorder(),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: YkSpacing.sm, vertical: YkSpacing.xxs),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Niveau de la voix en direct : barres verticales, les plus récentes à
+/// droite.
+class _Niveaux extends StatelessWidget {
+  const _Niveaux({required this.niveaux, required this.couleur});
+
+  final List<double> niveaux;
+  final Color couleur;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: YkSpacing.md, vertical: YkSpacing.xs),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          for (final n in niveaux)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1.5),
+              child: SizedBox(
+                width: 3,
+                height: 4 + n * 34,
+                child: ColoredBox(color: couleur),
+              ),
+            ),
         ],
       ),
     );

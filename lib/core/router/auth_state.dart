@@ -1,11 +1,14 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart' show Options;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/repositories/auth_repository.dart';
 import 'package:yeki/repositories/notification_repository.dart';
 import 'package:yeki/services/cache_api_service.dart';
+import 'package:yeki/services/media_perso_service.dart';
 
 /// Photographie de l'état d'authentification, lue synchroniquement par
 /// `guards.dart` à chaque navigation. `bootstrapped` distingue « pas
@@ -133,30 +136,67 @@ class AuthStateNotifier extends ValueNotifier<YekiAuthSnapshot> {
     );
   }
 
-  /// Déconnexion normale : appel best-effort à `/auth/logout/` (réutilise
-  /// `AuthRepository`, P3.2 — pas de nouvel appel HTTP réécrit ici) puis
-  /// nettoyage local. Les erreurs de l'appel API sont ignorées : la
-  /// session locale doit être effacée même si le serveur est injoignable.
+  /// Marqueur posé sur les requêtes de révocation : un 401 sur elles ne
+  /// doit PAS relancer [clearSession] (voir `AuthInterceptor.onError`).
+  static const String sansDeconnexionAuto = 'sans_deconnexion_auto';
+
+  /// Déconnexion demandée par l'utilisateur.
+  ///
+  /// Bug corrigé (redirection vers /login qui n'arrivait pas) : le jeton
+  /// était révoqué sur le serveur AVANT la désinscription du jeton push,
+  /// faite ensuite avec ce jeton déjà invalide. Le 401 obtenu relançait
+  /// [clearSession] via l'intercepteur, qui retentait la même requête…
+  /// sans jamais atteindre la mise à jour de [value] qui déclenche la
+  /// redirection. Désormais la session locale est effacée tout de suite
+  /// (redirection immédiate, même sans réseau), puis le serveur est
+  /// prévenu en arrière-plan avec l'ancien jeton passé explicitement.
   Future<void> logout() async {
-    try {
-      // Bug corrigé (« la déconnexion ne fonctionne pas correctement ») :
-      // sans limite, un serveur lent faisait attendre jusqu'à 40 s
-      // (délais réseau du client) avant toute déconnexion visible.
-      await AuthRepository().logout().timeout(const Duration(seconds: 4));
-    } on ApiException {
-      // Best-effort : on efface la session locale même en cas d'échec.
-    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    final jeton = prefs.getString(_kToken);
+    final jetonPush = prefs.getString(_kFcmToken);
     _deconnexionVolontaire = true;
     await clearSession();
+    if (jeton != null && jeton.isNotEmpty) {
+      unawaited(_revoquerAuServeur(jeton, jetonPush, fermerSession: true));
+    }
   }
 
   /// Passage sur un autre compte lié (même personne, autre niveau) : la
   /// session courante est fermée localement (cache, jeton push) puis celle
   /// du compte choisi est ouverte — le routeur renvoie vers l'accueil.
   Future<void> changerDeSession({required String token, required String role}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final ancien = prefs.getString(_kToken);
+    final jetonPush = prefs.getString(_kFcmToken);
     _deconnexionVolontaire = true;
     await clearSession();
+    if (ancien != null && ancien.isNotEmpty && jetonPush != null && jetonPush.isNotEmpty) {
+      unawaited(_revoquerAuServeur(ancien, jetonPush, fermerSession: false));
+    }
     await login(token: token, role: role);
+  }
+
+  /// Best-effort, jamais bloquant : désinscrit le jeton push (sinon le
+  /// prochain utilisateur de l'appareil recevrait les notifications du
+  /// précédent, P10.3/CDC §9.2) puis, si demandé, ferme la session serveur.
+  /// L'ordre compte : la désinscription a besoin d'un jeton encore valide.
+  Future<void> _revoquerAuServeur(String jeton, String? jetonPush, {required bool fermerSession}) async {
+    final options = Options(
+      headers: {'Authorization': 'Token $jeton'},
+      extra: {sansDeconnexionAuto: true},
+    );
+    if (jetonPush != null && jetonPush.isNotEmpty) {
+      try {
+        await NotificationRepository()
+            .supprimerDeviceToken(jetonPush, options: options)
+            .timeout(const Duration(seconds: 6));
+      } catch (_) {}
+    }
+    if (fermerSession) {
+      try {
+        await AuthRepository().logout(options: options).timeout(const Duration(seconds: 6));
+      } catch (_) {}
+    }
   }
 
   /// Vrai juste après une déconnexion demandée par l'utilisateur : la page
@@ -173,40 +213,29 @@ class AuthStateNotifier extends ValueNotifier<YekiAuthSnapshot> {
 
   /// Déconnexion locale uniquement (efface la session, jamais
   /// `onboarding_done`) — utilisée par [logout] ci-dessus ET par la
-  /// déconnexion forcée sur 401 (`AuthInterceptor.onSessionExpired`,
-  /// P3.2), qui ne doit PAS retenter un appel API déjà voué à échouer
-  /// (le serveur vient de dire que le token est invalide).
+  /// déconnexion forcée sur 401 (`AuthInterceptor.onSessionExpired`).
+  /// Aucun appel réseau ici : un appel authentifié pourrait lui-même
+  /// renvoyer 401 et relancer cette méthode en boucle.
   Future<void> clearSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    // Désactivation OBLIGATOIRE du jeton push côté backend (P10.3/CDC §9.2)
-    // — sinon le prochain utilisateur de cet appareil reçoit les
-    // notifications du précédent. Best-effort : ne doit jamais bloquer la
-    // déconnexion si le réseau est indisponible.
-    final fcmToken = prefs.getString(_kFcmToken);
-    if (fcmToken != null && fcmToken.isNotEmpty) {
-      try {
-        await NotificationRepository().supprimerDeviceToken(fcmToken);
-      } catch (_) {}
-    }
+    // Mise à jour de l'état EN PREMIER : le routeur redirige vers /login
+    // sans attendre le nettoyage du stockage.
+    //
+    // `copyWith` ne sait pas remettre un champ à null (`param ??
+    // this.field`) : construction directe, `onboardingDone` préservé
+    // (indicateur de l'appareil, pas de la session).
+    value = YekiAuthSnapshot(bootstrapped: true, onboardingDone: value.onboardingDone);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_kToken);
+      await prefs.remove(_kRole);
+      await prefs.remove(_kFcmToken);
+    } catch (_) {}
     await _deleteSecureToken();
     // Données hors ligne propres au compte : effacées à la déconnexion.
-    await CacheApiService.vider();
-    await prefs.remove(_kToken);
-    await prefs.remove(_kRole);
-    await prefs.remove(_kFcmToken);
-    // Bug corrigé (déconnexion ne redirigeait jamais vers /login) :
-    // `copyWith` utilise le motif `param ?? this.field`, qui ne peut pas
-    // distinguer « non fourni » de « remise à null volontaire » —
-    // `copyWith(token: null)` renvoyait donc l'ANCIEN token, jamais
-    // effacé de `authState.value` malgré le stockage bien vidé
-    // ci-dessus. `snapshot.isAuthenticated` restait `true` pour
-    // toujours, empêchant `guards.dart` de détecter la déconnexion.
-    // Construction directe plutôt que `copyWith` : `token`/`role`
-    // prennent leurs valeurs par défaut (`null`), `onboardingDone` est
-    // explicitement préservé (indicateur au niveau de l'appareil, pas
-    // de la session — la préférence `_kOnboarding` n'est pas supprimée
-    // ci-dessus non plus).
-    value = YekiAuthSnapshot(bootstrapped: true, onboardingDone: value.onboardingDone);
+    try {
+      await CacheApiService.vider();
+      await MediaPersoService.vider();
+    } catch (_) {}
   }
 
   /// Mémorise localement le jeton FCM déjà enregistré côté backend par

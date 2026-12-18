@@ -48,6 +48,8 @@ import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/cours_repository.dart';
 import 'package:yeki/repositories/ia_repository.dart';
 import 'package:yeki/repositories/wallet_repository.dart';
+import 'package:yeki/services/images_hors_ligne.dart';
+import 'package:yeki/services/media_perso_service.dart';
 import 'package:yeki/utils/color_utils.dart';
 import 'package:yeki/utils/error_handler.dart';
 
@@ -349,6 +351,8 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
         _messages.addAll(data.map((j) => _IAChatMessage.fromJson(j)));
         _loading = false;
       });
+      // Photos et audios de la conversation gardés sur l'appareil.
+      MediaPersoService.precharger(_messages.expand((m) => [m.imageUrl, m.audioUrl]));
       _scrollToBottom();
       if (widget.messageInitial != null && widget.messageInitial!.isNotEmpty && _messages.isEmpty) {
         _envoyer();
@@ -777,8 +781,8 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
               padding: EdgeInsets.only(bottom: YkSpacing.xxs),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(YkRadius.md),
-                child: Image.network(
-                  msg.imageUrl!,
+                child: Image(
+                  image: imageReseau(msg.imageUrl!),
                   height: 160,
                   width: 220,
                   fit: BoxFit.cover,

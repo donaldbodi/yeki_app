@@ -43,7 +43,7 @@ final List<YkNavGroup> apprenantNavGroups = [
         inCompactBar: true,
       ),
       YkNavDestination(
-        label: 'Prépa Concours',
+        label: 'Prépa',
         icon: Icons.emoji_events_outlined,
         selectedIcon: Icons.emoji_events,
         routeName: AppRoute.dashboardConcours,

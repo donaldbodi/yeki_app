@@ -17,6 +17,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:yeki/services/images_hors_ligne.dart';
+import 'package:yeki/services/media_perso_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:image_picker/image_picker.dart';
@@ -149,6 +150,7 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
         _question = QForum.fromJson(data);
         _loading = false;
       });
+      MediaPersoService.precharger(_question!.medias);
     } on ApiException catch (e) {
       if (!silent) {
         setState(() => _loading = false);
@@ -166,7 +168,7 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
   Future<void> _envoyerReponse() async {
     final texte = _reponseCtrl.text.trim();
     if (texte.isEmpty && _selectedImageBytes == null && _vocapic.value.isEmpty) {
-      ErrorHandler.showError(context, 'Écrivez une réponse, ou ajoutez une image ou un Vocapic.');
+      ErrorHandler.showError(context, 'Écrivez une réponse, ou ajoutez une image ou un PicVoice.');
       return;
     }
 
@@ -386,8 +388,8 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
                         SizedBox(height: YkSpacing.sm),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(YkRadius.md),
-                          child: Image.network(
-                            q.imageUrl!,
+                          child: Image(
+                            image: imageReseau(q.imageUrl!),
                             fit: BoxFit.cover,
                             width: double.infinity,
                             errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -541,8 +543,8 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
               SizedBox(height: YkSpacing.xs),
               ClipRRect(
                 borderRadius: BorderRadius.circular(YkRadius.sm),
-                child: Image.network(
-                  reponse.imageUrl!,
+                child: Image(
+                  image: imageReseau(reponse.imageUrl!),
                   height: 150,
                   width: double.infinity,
                   fit: BoxFit.cover,
@@ -624,7 +626,7 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
                 ),
                 YkComposerTool(
                   icon: Icons.record_voice_over_outlined,
-                  label: 'Créer un Vocapic',
+                  label: 'Créer un PicVoice',
                   onTap: _sending ? null : () => ouvrirEditeurVocapic(context, _vocapic),
                 ),
               ],
