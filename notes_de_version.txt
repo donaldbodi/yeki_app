@@ -1,0 +1,7 @@
+Nouveautés de cette version :
+- Application plus fluide : effets au toucher retirés (barre du bas, boutons, ombres), transitions entre pages allégées.
+- Votre progression est conservée : rouvrir une leçon terminée ne la remet plus à zéro.
+- PicVoice : la photo se prend désormais directement dans Yéki, sans retour au démarrage de l'application.
+- Yéki IA passe au dernier modèle Claude Haiku : réponses plus rapides et moins chères.
+- Nouveau : choix de la langue (français ou anglais) dans Paramètres.
+- Textes longs coupés proprement (…) au lieu d'être rapetissés.
