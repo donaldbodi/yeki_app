@@ -82,10 +82,12 @@ class YkImageHeroBanner extends StatelessWidget {
                   SizedBox(height: YkSpacing.xs),
                   Text(
                     title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: YkTypography.h3(context).copyWith(color: Colors.white, fontWeight: FontWeight.w800),
                   ),
                   SizedBox(height: YkSpacing.xxs),
-                  Text(subtitle, style: YkTypography.bodySm(context).copyWith(color: Colors.white70)),
+                  Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: YkTypography.bodySm(context).copyWith(color: Colors.white70)),
                 ],
               ),
             ),

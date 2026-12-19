@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 /// Un segment de [YkSegmented].
 class YkSegment<T> {
@@ -30,12 +31,9 @@ class YkSegmented<T> extends StatelessWidget {
         for (final s in segments)
           ButtonSegment<T>(
             value: s.value,
-            // Jamais de mot coupé : le libellé reste sur une ligne et se réduit
-            // si la place manque (écrans étroits, 4-5 segments).
-            label: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(s.label, maxLines: 1, softWrap: false),
-            ),
+            // Libellé sur une ligne, tronqué si la place manque (jamais
+            // réduit : la taille du texte reste constante).
+            label: Text(tr(context, s.label), maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis),
             icon: s.icon != null ? Icon(s.icon) : null,
           ),
       ],

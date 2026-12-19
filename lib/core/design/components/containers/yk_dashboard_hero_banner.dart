@@ -97,14 +97,12 @@ class YkDashboardHeroBanner extends StatelessWidget {
               style: YkTypography.h2(context).copyWith(color: YkColors.textOnPrimary),
             ),
             SizedBox(height: 2),
-            // « Départements » tient toujours sur une ligne.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                label,
-                style: YkTypography.caption(context).copyWith(color: YkColors.textOnPrimary.withValues(alpha: 0.88)),
-              ),
+            // Une ligne, tronquée si besoin (jamais réduite).
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: YkTypography.caption(context).copyWith(color: YkColors.textOnPrimary.withValues(alpha: 0.88)),
             ),
           ],
         ),

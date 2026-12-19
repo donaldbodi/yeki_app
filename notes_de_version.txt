@@ -1,7 +1,7 @@
 Nouveautés de cette version :
-- Déconnexion corrigée : retour immédiat à la page de connexion, même sans réseau.
-- Photos de profil, photos et audios du forum, PicVoice et échanges avec Yéki IA gardés sur le téléphone : moins de données consommées, et toujours visibles hors connexion.
-- Contenu des cours protégé : captures et enregistrements d'écran bloqués dans le détail d'un cours et la lecture des leçons.
-- Vocapic devient PicVoice, avec un enregistrement repensé : grandes tuiles pour choisir l'image, niveau de la voix en direct, compteur de temps.
-- Formulaire de préoccupation simplifié : texte, image et PicVoice.
-- Barre du bas : « Prépa Concours » devient « Prépa ».
+- Application plus fluide : effets au toucher retirés (barre du bas, boutons, ombres), transitions entre pages allégées.
+- Votre progression est conservée : rouvrir une leçon terminée ne la remet plus à zéro.
+- PicVoice : la photo se prend désormais directement dans Yéki, sans retour au démarrage de l'application.
+- Yéki IA passe au dernier modèle Claude Haiku : réponses plus rapides et moins chères.
+- Nouveau : choix de la langue (français ou anglais) dans Paramètres.
+- Textes longs coupés proprement (…) au lieu d'être rapetissés.

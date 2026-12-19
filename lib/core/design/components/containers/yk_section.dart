@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 import '../../tokens/tokens.dart';
 import '../actions/yk_link.dart';
@@ -37,12 +38,16 @@ class YkSection extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    title,
+                    tr(context, title),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: YkTypography.h3(context).copyWith(color: YkColors.textPrimary(context)),
                   ),
                   if (subtitle != null)
                     Text(
-                      subtitle!,
+                      tr(context, subtitle!),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
                     ),
                 ],

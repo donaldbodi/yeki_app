@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 import '../../tokens/tokens.dart';
 import 'yk_press.dart';
@@ -136,7 +137,7 @@ class YkButton extends StatelessWidget {
               ],
               Flexible(
                 child: Text(
-                  label,
+                  tr(context, label),
                   style: YkTypography.label(context).copyWith(color: foreground),
                   overflow: TextOverflow.ellipsis,
                 ),

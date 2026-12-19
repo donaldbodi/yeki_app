@@ -258,7 +258,7 @@ class _RepetiteursPageState extends State<RepetiteursPage> {
       : YkEmptyState(
           icon: Icons.person_search_rounded,
           title: 'Aucun répétiteur à $_ville',
-          message: 'Cherchez dans toutes les villes du Cameroun.',
+          message: 'Cherchez dans toutes les villes.',
           actionLabel: 'Toutes les villes',
           onAction: () {
             setState(() => _ville = '');

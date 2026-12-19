@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 import '../../nav/yk_nav_destination.dart';
 import '../../tokens/tokens.dart';
@@ -409,35 +410,33 @@ class _BottomBarItem extends StatelessWidget {
       button: true,
       selected: selected,
       label: destination.label,
-      child: InkWell(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedContainer(
-                duration: YkMotion.fast,
+              Container(
                 padding: EdgeInsets.symmetric(horizontal: YkSpacing.md, vertical: YkSpacing.xxs),
                 decoration: BoxDecoration(
                   gradient: selected ? YkGlass.plein(YkColors.accent(context)) : null,
                   borderRadius: BorderRadius.circular(YkRadius.full),
-                  boxShadow: selected ? YkGlass.halo(YkColors.accent(context)) : null,
                 ),
                 child: badged,
               ),
               SizedBox(height: 2),
-              // Un libellé long se réduit un peu plutôt que d'être coupé.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  destination.label,
-                  style: YkTypography.caption(context).copyWith(
-                    color: color,
-                    fontSize: 11,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                  maxLines: 1,
+              // Un libellé trop long est tronqué (jamais réduit).
+              Text(
+                tr(context, destination.label),
+                style: YkTypography.caption(context).copyWith(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -487,7 +486,6 @@ class _NavListTile extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: selected ? YkGlass.plein(YkColors.accent(context)) : null,
           borderRadius: BorderRadius.circular(YkRadius.md),
-          boxShadow: selected ? YkGlass.halo(YkColors.accent(context)) : null,
         ),
         child: Material(
         type: MaterialType.transparency,
@@ -504,7 +502,7 @@ class _NavListTile extends StatelessWidget {
                   SizedBox(width: YkSpacing.sm),
                   Expanded(
                     child: Text(
-                      destination.label,
+                      tr(context, destination.label),
                       style: YkTypography.bodyMd(context).copyWith(
                         color: color,
                         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

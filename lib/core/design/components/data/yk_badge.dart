@@ -68,6 +68,8 @@ class YkBadge extends StatelessWidget {
           ),
           child: Text(
             label!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: YkTypography.caption(context).copyWith(color: _texte(context, bg), height: 1.2),
           ),
         );

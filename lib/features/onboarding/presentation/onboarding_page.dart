@@ -13,6 +13,7 @@
 // par un `ValueNotifier<int>`.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -33,7 +34,7 @@ const List<_Ecran> _kEcrans = [
     image: 'assets/images/onboard1.png',
     titre: 'Bienvenue sur Yéki',
     texte:
-        "La plateforme d'apprentissage pensée pour les élèves camerounais : tous vos cours au même endroit, à votre rythme.",
+        "Le réseau social éducatif : tous vos cours au même endroit, à votre rythme, où que vous soyez.",
   ),
   _Ecran(
     image: 'assets/images/onboard2.png',
@@ -128,7 +129,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             TextButton(
               onPressed: () => _terminer(AppRoute.login),
               style: TextButton.styleFrom(foregroundColor: YkColors.neutral600),
-              child: const Text('Passer'),
+              child: Text(tr(context, 'Passer')),
             ),
         ],
       ),
@@ -168,13 +169,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
             SizedBox(height: YkSpacing.md),
             Text(
-              ecran.titre,
+              tr(context, ecran.titre),
               textAlign: TextAlign.center,
               style: YkTypography.h1(context).copyWith(color: YkColors.neutral900),
             ),
             SizedBox(height: YkSpacing.sm),
             Text(
-              ecran.texte,
+              tr(context, ecran.texte),
               textAlign: TextAlign.center,
               style: YkTypography.bodyLg(context).copyWith(color: YkColors.neutral600),
             ),

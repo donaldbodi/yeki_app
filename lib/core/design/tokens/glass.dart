@@ -77,13 +77,7 @@ class YkGlass {
     stops: const [0, 0.55, 1],
   );
 
-  /// Halo coloré sous un élément d'action.
-  static List<BoxShadow> halo(Color couleur) => [
-    BoxShadow(
-      color: couleur.withValues(alpha: 0.30),
-      blurRadius: 18,
-      spreadRadius: -4,
-      offset: const Offset(0, 8),
-    ),
-  ];
+  /// Ancien halo coloré sous un élément d'action : retiré (ombres floues
+  /// coûteuses, demande explicite de fluidité « sans effet »).
+  static List<BoxShadow> halo(Color couleur) => const [];
 }

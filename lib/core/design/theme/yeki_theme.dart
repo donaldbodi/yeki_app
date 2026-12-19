@@ -94,6 +94,11 @@ class YekiTheme {
       canvasColor: background,
       fontFamily: 'Plus Jakarta Sans',
       dividerColor: colorScheme.outline,
+      // Aucun effet au toucher (ondulation, surbrillance) : demande
+      // explicite de fluidité.
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
       textTheme: ThemeData(brightness: brightness).textTheme.apply(
         fontFamily: 'Plus Jakarta Sans',
         bodyColor: textPrimary,
@@ -102,12 +107,12 @@ class YekiTheme {
 
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: _PageSurAmbiance(ZoomPageTransitionsBuilder()),
+          TargetPlatform.android: _PageSurAmbiance(FadeUpwardsPageTransitionsBuilder()),
           TargetPlatform.iOS: _PageSurAmbiance(CupertinoPageTransitionsBuilder()),
           TargetPlatform.macOS: _PageSurAmbiance(CupertinoPageTransitionsBuilder()),
-          TargetPlatform.windows: _PageSurAmbiance(ZoomPageTransitionsBuilder()),
-          TargetPlatform.linux: _PageSurAmbiance(ZoomPageTransitionsBuilder()),
-          TargetPlatform.fuchsia: _PageSurAmbiance(ZoomPageTransitionsBuilder()),
+          TargetPlatform.windows: _PageSurAmbiance(FadeUpwardsPageTransitionsBuilder()),
+          TargetPlatform.linux: _PageSurAmbiance(FadeUpwardsPageTransitionsBuilder()),
+          TargetPlatform.fuchsia: _PageSurAmbiance(FadeUpwardsPageTransitionsBuilder()),
         },
       ),
 

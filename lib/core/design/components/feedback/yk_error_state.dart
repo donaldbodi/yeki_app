@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 import '../../tokens/tokens.dart';
 import '../actions/yk_button.dart';
@@ -42,7 +43,7 @@ class YkErrorState extends StatelessWidget {
             YkHaloIcon(icon: icon, color: YkColors.error),
             SizedBox(height: YkSpacing.md),
             Text(
-              message,
+              tr(context, message),
               textAlign: TextAlign.center,
               style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context)),
             ),

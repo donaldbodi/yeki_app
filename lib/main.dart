@@ -14,6 +14,7 @@ import 'package:yeki/core/network/interceptors/auth_interceptor.dart';
 import 'package:yeki/core/providers/auth_provider.dart';
 import 'package:yeki/core/providers/router_provider.dart';
 import 'package:yeki/core/providers/theme_provider.dart';
+import 'package:yeki/core/i18n/langue.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/design/theme/yeki_theme.dart';
 import 'package:yeki/firebase_options.dart';
@@ -54,6 +55,8 @@ void _bootstrap() async {
   // Aucune init de locale n'existait auparavant (dates formatées en
   // anglais par défaut) — requis par YkDateTimePicker, voir P4.7.
   await initializeDateFormatting('fr_FR');
+  // Langue de l'application (Paramètres), par défaut celle du téléphone.
+  await LangueApp.init();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark));
   await SystemChrome.setPreferredOrientations(
@@ -114,15 +117,21 @@ class YekiApp extends ConsumerWidget {
     // (pas `ref.watch`, pour ne pas reconstruire toute l'app à chaque
     // connexion/déconnexion) le maintient vivant dès le démarrage.
     ref.listen(authProvider, (_, _) {});
-    return MaterialApp.router(
+    final modeTheme = ref.watch(themeProvider).valueOrNull ?? ThemeMode.system;
+    final routeur = ref.watch(routerProvider);
+    // Changer de langue (Paramètres) reconstruit l'application.
+    return ValueListenableBuilder<String>(
+      valueListenable: LangueApp.courante,
+      builder: (context, langue, _) => MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'Yéki',
       // Bornage textScaler ×0,85–×1,60 (CDC_DESIGN §3.4) — voir P4.1.
       builder: YekiTheme.clampedBuilder,
       theme: YekiTheme.light(),
       darkTheme: YekiTheme.dark(),
-      themeMode: ref.watch(themeProvider).valueOrNull ?? ThemeMode.system,
-      locale: const Locale('fr', 'CM'),
+      themeMode: modeTheme,
+      locale: Locale(langue),
+      supportedLocales: const [Locale('fr'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -130,7 +139,8 @@ class YekiApp extends ConsumerWidget {
         // Requis par YkRichEditor (flutter_quill) — voir P4.5.
         FlutterQuillLocalizations.delegate,
       ],
-      routerConfig: ref.watch(routerProvider),
+      routerConfig: routeur,
+      ),
     );
   }
 }

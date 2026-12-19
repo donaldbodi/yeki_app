@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 import '../../tokens/tokens.dart';
 import '../containers/yk_glass_panel.dart';
@@ -197,7 +198,7 @@ class _MessageFlottantState extends State<_MessageFlottant> with SingleTickerPro
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: YkSpacing.md),
                 child: Text(
-                  widget.message,
+                  tr(context, widget.message),
                   maxLines: 6,
                   overflow: TextOverflow.ellipsis,
                   style: YkTypography.bodySm(

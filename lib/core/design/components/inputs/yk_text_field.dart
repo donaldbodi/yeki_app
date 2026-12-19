@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 import 'package:flutter/services.dart';
 
 import '../../tokens/tokens.dart';
@@ -154,11 +155,6 @@ class _YkTextFieldState extends State<YkTextField> {
     return widget.validator?.call(value);
   }
 
-  String? get _effectiveLabel {
-    if (widget.label == null) return null;
-    return widget.required ? '${widget.label} *' : widget.label;
-  }
-
   @override
   Widget build(BuildContext context) {
     // Pilule + fond blanc + ombre douce pour le type `search` (maquette :
@@ -220,8 +216,8 @@ class _YkTextFieldState extends State<YkTextField> {
         validator: _validate,
         style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context)),
         decoration: InputDecoration(
-          labelText: _effectiveLabel,
-          hintText: widget.hint,
+          labelText: widget.label == null ? null : (widget.required ? '${tr(context, widget.label!)} *' : tr(context, widget.label!)),
+          hintText: widget.hint == null ? null : tr(context, widget.hint!),
           helperText: widget.helper,
           errorText: widget.errorText,
           prefixIcon: prefix,

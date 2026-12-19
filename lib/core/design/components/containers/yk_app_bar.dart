@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 import '../../tokens/tokens.dart';
 import '../actions/yk_icon_button.dart';
@@ -73,7 +74,7 @@ class YkAppBar extends StatefulWidget implements PreferredSizeWidget {
       actions: actions,
       flexibleSpace: FlexibleSpaceBar(
         title: Text(
-          title,
+          tr(context, title),
           style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context)),
         ),
         background: background,
@@ -122,7 +123,7 @@ class _YkAppBarState extends State<YkAppBar> {
             onSubmitted: widget.onSearchSubmitted,
           )
         : Text(
-            widget.title,
+            tr(context, widget.title),
             style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context)),
             overflow: TextOverflow.ellipsis,
           );

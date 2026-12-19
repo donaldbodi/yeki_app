@@ -17,6 +17,7 @@ import 'package:record/record.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/models/vocapic_models.dart';
+import 'package:yeki/widgets/vocapic/capture_photo.dart';
 import 'package:yeki/widgets/vocapic/lecteur_vocapic.dart';
 
 /// Même limite que le serveur (`apps/forum/vocapic.py`).
@@ -104,10 +105,16 @@ class _EditeurVocapicState extends State<_EditeurVocapic> with WidgetsBindingObs
       return;
     }
     try {
-      final choix = await ImagePicker().pickImage(source: source, imageQuality: 70, maxWidth: 1600);
-      if (choix == null) return;
-      final octets = await choix.readAsBytes();
-      if (!mounted) return;
+      final Uint8List? octets;
+      if (source == ImageSource.camera && !kIsWeb) {
+        // Capture DANS Yéki : l'appareil photo externe faisait fermer
+        // l'application par Android (retour au démarrage, PicVoice perdu).
+        octets = await prendrePhotoDansYeki(context);
+      } else {
+        final choix = await ImagePicker().pickImage(source: source, imageQuality: 70, maxWidth: 1600);
+        octets = await choix?.readAsBytes();
+      }
+      if (octets == null || !mounted) return;
       setState(() => _image = octets);
       // Autorisation demandée avant d'appuyer : la fenêtre du système
       // interromprait un appui maintenu.

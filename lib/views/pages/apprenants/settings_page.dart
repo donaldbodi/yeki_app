@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/i18n/langue.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
@@ -28,7 +29,6 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _notifEnabled = true;
   bool _biometry = false;
   String _version = '';
-  static const _lang = 'Français';
 
   @override
   void initState() {
@@ -52,6 +52,47 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('notifications_enabled', _notifEnabled);
     await prefs.setBool('biometry_enabled', _biometry);
+  }
+
+  Future<void> _choisirLangue() async {
+    final choix = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: YkColors.surface(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(YkRadius.xl))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(YkSpacing.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(tr(ctx, 'Choisir la langue'), style: YkTypography.h4(ctx).copyWith(color: YkColors.textPrimary(ctx))),
+              SizedBox(height: YkSpacing.sm),
+              for (final code in LangueApp.codes)
+                Padding(
+                  padding: EdgeInsets.only(bottom: YkSpacing.xs),
+                  child: YkCard(
+                    onTap: () => Navigator.of(ctx).pop(code),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            LangueApp.nom(code),
+                            style: YkTypography.bodyMd(ctx).copyWith(color: YkColors.textPrimary(ctx), fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        if (code == LangueApp.courante.value) Icon(Icons.check_rounded, color: YkColors.accent(ctx)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (choix != null) await LangueApp.choisir(choix);
   }
 
   Future<void> _confirmerDeconnexion() async {
@@ -185,7 +226,7 @@ class _SettingsPageState extends State<SettingsPage> {
             title: 'Préférences',
             child: Column(
               children: [
-                _tuile(context, icon: Icons.language_rounded, titre: 'Langue', trailing: Text(_lang, style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context))), onTap: () {}),
+                _tuile(context, icon: Icons.language_rounded, titre: 'Langue', trailing: Text(LangueApp.nom(LangueApp.courante.value), style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context))), onTap: _choisirLangue),
                 SizedBox(height: YkSpacing.xs),
                 _tuileInterrupteur(
                   context,
@@ -228,7 +269,7 @@ class _SettingsPageState extends State<SettingsPage> {
         children: [
           YkIconTile(icon: icon, color: YkColors.accent(context)),
           SizedBox(width: YkSpacing.sm),
-          Expanded(child: Text(titre, style: YkTypography.bodyMd(context).copyWith(color: couleurTitre ?? YkColors.textPrimary(context), fontWeight: FontWeight.w600))),
+          Expanded(child: Text(tr(context, titre), maxLines: 2, overflow: TextOverflow.ellipsis, style: YkTypography.bodyMd(context).copyWith(color: couleurTitre ?? YkColors.textPrimary(context), fontWeight: FontWeight.w600))),
           trailing ?? Icon(Icons.chevron_right_rounded, size: 18, color: YkColors.textTertiary(context)),
         ],
       ),
@@ -245,8 +286,8 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titre, style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context), fontWeight: FontWeight.w600)),
-                Text(sousTitre, style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
+                Text(tr(context, titre), style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context), fontWeight: FontWeight.w600)),
+                Text(tr(context, sousTitre), style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
               ],
             ),
           ),

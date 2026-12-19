@@ -47,6 +47,8 @@ class YkChip extends StatelessWidget {
         return FilterChip(
           label: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: labelStyle.copyWith(
               color: selected ? accent : YkColors.textPrimary(context),
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
@@ -69,7 +71,7 @@ class YkChip extends StatelessWidget {
         );
       case YkChipVariant.input:
         return InputChip(
-          label: Text(label, style: labelStyle),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle),
           onDeleted: onDeleted,
           avatar: avatar,
           side: BorderSide(color: YkColors.border(context)),
@@ -78,7 +80,7 @@ class YkChip extends StatelessWidget {
         );
       case YkChipVariant.assist:
         return ActionChip(
-          label: Text(label, style: labelStyle.copyWith(color: accent)),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle.copyWith(color: accent)),
           onPressed: onPressed,
           avatar: avatar,
           side: BorderSide(color: accent.withValues(alpha: 0.4)),
@@ -87,7 +89,7 @@ class YkChip extends StatelessWidget {
         );
       case YkChipVariant.suggestion:
         return ActionChip(
-          label: Text(label, style: labelStyle),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle),
           onPressed: onPressed,
           avatar: avatar,
           side: BorderSide(color: YkColors.border(context)),

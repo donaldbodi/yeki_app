@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 import '../../tokens/tokens.dart';
 import 'yk_glass_panel.dart';
@@ -62,7 +63,7 @@ class YkTabs extends StatelessWidget implements PreferredSizeWidget {
     var plusLarge = 0.0;
     for (final tab in tabs) {
       final texte = TextPainter(
-        text: TextSpan(text: tab.label, style: style),
+        text: TextSpan(text: tr(context, tab.label), style: style),
         textDirection: TextDirection.ltr,
         textScaler: echelle,
       )..layout();
@@ -102,7 +103,7 @@ class YkTabs extends StatelessWidget implements PreferredSizeWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(tab.label),
+                  Text(tr(context, tab.label)),
                   if (tab.badge != null && tab.badge! > 0) ...[
                     SizedBox(width: YkSpacing.xxs),
                     Container(

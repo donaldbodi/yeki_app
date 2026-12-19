@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 import '../../tokens/tokens.dart';
 import '../actions/yk_button.dart';
@@ -41,14 +42,14 @@ class YkEmptyState extends StatelessWidget {
             YkHaloIcon(icon: icon, color: YkColors.accent(context)),
             SizedBox(height: YkSpacing.md),
             Text(
-              title,
+              tr(context, title),
               textAlign: TextAlign.center,
               style: YkTypography.h4(context).copyWith(color: YkColors.textPrimary(context)),
             ),
             if (message.isNotEmpty) ...[
               SizedBox(height: YkSpacing.xs),
               Text(
-                message,
+                tr(context, message),
                 textAlign: TextAlign.center,
                 style: YkTypography.bodyMd(context).copyWith(color: YkColors.textSecondary(context)),
               ),

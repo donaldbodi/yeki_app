@@ -25,16 +25,22 @@ class YkKeyValue extends StatelessWidget {
           Expanded(
             child: Text(
               label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: YkTypography.bodyMd(context).copyWith(color: YkColors.textSecondary(context)),
             ),
           ),
           SizedBox(width: YkSpacing.sm),
-          Text(
-            value,
-            textAlign: TextAlign.right,
-            style: YkTypography.bodyMd(
-              context,
-            ).copyWith(color: YkColors.textPrimary(context), fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: YkTypography.bodyMd(
+                context,
+              ).copyWith(color: YkColors.textPrimary(context), fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),

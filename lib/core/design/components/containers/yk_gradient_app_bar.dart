@@ -17,6 +17,7 @@
 // appelants (paramètre non fourni = comportement inchangé).
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/i18n/langue.dart';
 
 import '../../tokens/tokens.dart';
 
@@ -71,7 +72,7 @@ class YkGradientAppBar extends StatelessWidget implements PreferredSizeWidget {
           border: Border(bottom: BorderSide(color: YkColors.textOnPrimary.withValues(alpha: 0.12))),
         ),
       ),
-      title: titleWidget ?? (title != null ? Text(title!) : null),
+      title: titleWidget ?? (title != null ? Text(tr(context, title!)) : null),
       actions: actions,
       bottom: bottom,
     );
