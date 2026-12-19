@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/network/api_endpoints.dart';
+import 'package:yeki/services/cache_api_service.dart';
 
 /// Garde défensive partagée par `secondaire()`/`principal()`/`cadre()`/
 /// `admin()` — même motif déjà appliqué aux méthodes qui renvoient une
@@ -26,23 +27,41 @@ Map<String, dynamic> _asMap(dynamic data, String origine) {
 /// ticket (squelette + `YkStatCard`, pas une refonte de la couche
 /// données) — cohérent avec l'usage déjà fait de ces mêmes champs bruts
 /// dans les écrans avant migration.
+/// Aucune réponse gardée pour cet écran : il faut attendre le réseau.
+class PasEnCache implements Exception {
+  const PasEnCache();
+}
+
 class DashboardRepository {
   final ApiClient _api;
+  final bool _depuisCache;
 
-  DashboardRepository({ApiClient? apiClient}) : _api = apiClient ?? ApiClient();
+  DashboardRepository({ApiClient? apiClient}) : _api = apiClient ?? ApiClient(), _depuisCache = false;
+
+  /// Lit la dernière réponse gardée sur l'appareil, sans réseau : l'écran
+  /// s'affiche aussitôt, puis se met à jour avec la réponse fraîche. Lève
+  /// [PasEnCache] si rien n'est gardé (premier affichage, version web).
+  DashboardRepository.depuisCache() : _api = ApiClient(), _depuisCache = true;
+
+  Future<dynamic> _get(String chemin, {Map<String, dynamic>? query}) async {
+    if (!_depuisCache) return _api.get(chemin, query: query);
+    final donnees = CacheApiService.lire(CacheApiService.cle(chemin.startsWith('/') ? chemin : '/$chemin', query ?? const {}));
+    if (donnees == null) throw const PasEnCache();
+    return donnees;
+  }
 
   Future<Map<String, dynamic>> secondaire() async {
-    final data = await _api.get(AccountsEndpoints.enseignantDashboard);
+    final data = await _get(AccountsEndpoints.enseignantDashboard);
     return _asMap(data, 'secondaire');
   }
 
   Future<Map<String, dynamic>> principal() async {
-    final data = await _api.get(FormationEndpoints.principalDashboardStats);
+    final data = await _get(FormationEndpoints.principalDashboardStats);
     return _asMap(data, 'principal');
   }
 
   Future<List<Map<String, dynamic>>> principalCours() async {
-    final data = await _api.get(FormationEndpoints.enseignantPrincipalCours);
+    final data = await _get(FormationEndpoints.enseignantPrincipalCours);
     final list = data is List ? data : (data['results'] as List? ?? []);
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -55,18 +74,18 @@ class DashboardRepository {
 
   /// [role] : `'enseignant'`/`'principal'`/`'cadre'` — filtre backend.
   Future<List<Map<String, dynamic>>> enseignantsListe(String role) async {
-    final data = await _api.get(AccountsEndpoints.enseignantsListe, query: {'role': role});
+    final data = await _get(AccountsEndpoints.enseignantsListe, query: {'role': role});
     final list = data is List ? data : (data['results'] as List? ?? []);
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   Future<Map<String, dynamic>> cadre() async {
-    final data = await _api.get(FormationEndpoints.enseignantCadreDashboard);
+    final data = await _get(FormationEndpoints.enseignantCadreDashboard);
     return _asMap(data, 'cadre');
   }
 
   Future<List<Map<String, dynamic>>> mesOlympiadesCadre() async {
-    final data = await _api.get(EvaluationEndpoints.olympiadesCadreMesOlympiades);
+    final data = await _get(EvaluationEndpoints.olympiadesCadreMesOlympiades);
     final list = data is List ? data : (data['results'] as List? ?? []);
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -77,7 +96,7 @@ class DashboardRepository {
   );
 
   Future<List<Map<String, dynamic>>> cadreDevoirs() async {
-    final data = await _api.get(EvaluationEndpoints.devoirsCadreMesDevoirs);
+    final data = await _get(EvaluationEndpoints.devoirsCadreMesDevoirs);
     final list = data is List ? data : (data['results'] as List? ?? []);
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -86,12 +105,12 @@ class DashboardRepository {
       _api.post(EvaluationEndpoints.olympiadesLierDevoir(olympiadeId), data: {'devoir_id': devoirId});
 
   Future<Map<String, dynamic>> admin() async {
-    final data = await _api.get(AccountsEndpoints.enseignantAdminDashboard);
+    final data = await _get(AccountsEndpoints.enseignantAdminDashboard);
     return _asMap(data, 'admin');
   }
 
   Future<List<Map<String, dynamic>>> tousLesCours() async {
-    final data = await _api.get(FormationEndpoints.cours);
+    final data = await _get(FormationEndpoints.cours);
     final list = data is List ? data : (data['results'] as List? ?? []);
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -109,7 +128,7 @@ class DashboardRepository {
   /// par cours) — schéma distinct de `CoursRepository.listForDepartement`
   /// (vue catalogue apprenant, `CoursItem`, sans ces champs de suivi).
   Future<List<Map<String, dynamic>>> departementCours(int departementId) async {
-    final data = await _api.get(FormationEndpoints.departementsCours(departementId));
+    final data = await _get(FormationEndpoints.departementsCours(departementId));
     final list = data is List ? data : (data['results'] as List? ?? []);
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }

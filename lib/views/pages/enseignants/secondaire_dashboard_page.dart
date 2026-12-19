@@ -90,21 +90,31 @@ class _SecondaireDashboardPageState extends State<SecondaireDashboardPage> with 
   }
 
   Future<void> _charger() async {
-    setState(() { _loading = true; _error = null; });
+    // Dernières données connues affichées aussitôt, puis rafraîchies.
+    var dejaAffiche = false;
     try {
-      final data = await _repo.secondaire();
-      final coursData = data['cours'] as List? ?? [];
-      if (mounted) {
-        setState(() {
-          _stats = Map<String, dynamic>.from(data['stats'] as Map? ?? {});
-          _cours = coursData.map((c) => SecondaireCours.fromJson(Map<String, dynamic>.from(c as Map))).toList();
-        });
-      }
+      await _remplir(DashboardRepository.depuisCache());
+      dejaAffiche = true;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() { _loading = !dejaAffiche; _error = null; });
+    try {
+      await _remplir(_repo);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Impossible de charger votre tableau de bord.');
+      if (mounted && !dejaAffiche) setState(() => _error = 'Impossible de charger votre tableau de bord.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _remplir(DashboardRepository repo) async {
+    final data = await repo.secondaire();
+    final coursData = data['cours'] as List? ?? [];
+    if (!mounted) return;
+    setState(() {
+      _stats = Map<String, dynamic>.from(data['stats'] as Map? ?? {});
+      _cours = coursData.map((c) => SecondaireCours.fromJson(Map<String, dynamic>.from(c as Map))).toList();
+    });
   }
 
   void _ouvrirDetailCours(SecondaireCours cours) {

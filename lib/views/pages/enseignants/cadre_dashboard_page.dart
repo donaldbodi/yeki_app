@@ -57,26 +57,38 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
   }
 
   Future<void> _charger() async {
-    setState(() { _loading = true; _error = null; });
+    // Dernières données connues affichées aussitôt, puis rafraîchies.
+    var dejaAffiche = false;
     try {
-      final data = await _repo.cadre();
-      final olympiades = await _repo.mesOlympiadesCadre();
-      if (mounted) {
-        setState(() {
-          _stats = Map<String, dynamic>.from(data['stats'] as Map? ?? {});
-          _departements = (data['departements'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-          _enseignantsPrincipaux = (data['enseignants_principaux'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-          _olympiades = olympiades;
-          if (_departements.isNotEmpty && !_departements.any((d) => d['id'] == _selectedDeptId)) {
-            _selectedDeptId = _departements.first['id'] as int?;
-          }
-        });
-      }
+      await _remplir(DashboardRepository.depuisCache());
+      dejaAffiche = true;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() { _loading = !dejaAffiche; _error = null; });
+    try {
+      await _remplir(_repo);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Impossible de charger votre tableau de bord.');
+      if (mounted && !dejaAffiche) setState(() => _error = 'Impossible de charger votre tableau de bord.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Les deux appels partent en même temps (et non l'un après l'autre).
+  Future<void> _remplir(DashboardRepository repo) async {
+    final reponses = await Future.wait([repo.cadre(), repo.mesOlympiadesCadre()]);
+    final data = reponses[0] as Map<String, dynamic>;
+    final olympiades = reponses[1] as List<Map<String, dynamic>>;
+    if (!mounted) return;
+    setState(() {
+      _stats = Map<String, dynamic>.from(data['stats'] as Map? ?? {});
+      _departements = (data['departements'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      _enseignantsPrincipaux = (data['enseignants_principaux'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      _olympiades = olympiades;
+      if (_departements.isNotEmpty && !_departements.any((d) => d['id'] == _selectedDeptId)) {
+        _selectedDeptId = _departements.first['id'] as int?;
+      }
+    });
   }
 
   Map<String, dynamic>? get _departementCourant {

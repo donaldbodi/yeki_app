@@ -155,38 +155,43 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
   }
 
   Future<void> _charger() async {
-    setState(() { _loading = true; _error = null; });
+    // Dernières données connues affichées aussitôt, puis rafraîchies.
+    var dejaAffiche = false;
     try {
-      final data = await _repo.principal();
-      final cours = await _repo.principalCours();
-      if (mounted) {
-        setState(() {
-          _stats = DashboardStats.fromJson(data);
-          _devoirsParCours = (data['devoirs_par_cours'] as List? ?? [])
-              .whereType<Map>()
-              .map((d) => DevoirParCours.fromJson(Map<String, dynamic>.from(d)))
-              .toList();
-          _apprenantsRisque = (data['apprenants_risque'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-          _tendanceRendus = (data['tendance_rendus'] as List? ?? []).whereType<Map>().map((t) => TendanceRendu.fromJson(Map<String, dynamic>.from(t))).toList();
-          _cours = cours;
-        });
-      }
+      await _remplir(DashboardRepository.depuisCache());
+      dejaAffiche = true;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() { _loading = !dejaAffiche; _error = null; });
+    try {
+      await _remplir(_repo);
     } on ApiException catch (e) {
-      // Le vrai motif backend (403/401/validation…) est désormais affiché
-      // À L'ÉCRAN, pas seulement journalisé (inaccessible sans outil de
-      // dev en production) — 2 explorations exhaustives (celle-ci et un
-      // ticket antérieur) n'ont trouvé aucune régression de code : sans
-      // preuve réelle, je ne devine pas de correctif supplémentaire
-      // (règle 7) ; ce message visible permettra enfin un diagnostic
-      // sûr si le bug persiste.
       debugPrint('PrincipalDashboardPage._charger() — ApiException : ${e.message}');
-      if (mounted) setState(() => _error = e.message);
+      if (mounted && !dejaAffiche) setState(() => _error = e.message);
     } catch (e) {
       debugPrint('PrincipalDashboardPage._charger() — ${e.runtimeType} : $e');
-      if (mounted) setState(() => _error = 'Impossible de charger votre tableau de bord.');
+      if (mounted && !dejaAffiche) setState(() => _error = 'Impossible de charger votre tableau de bord.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Les deux appels partent en même temps (et non l'un après l'autre).
+  Future<void> _remplir(DashboardRepository repo) async {
+    final reponses = await Future.wait([repo.principal(), repo.principalCours()]);
+    final data = reponses[0] as Map<String, dynamic>;
+    final cours = reponses[1] as List<Map<String, dynamic>>;
+    if (!mounted) return;
+    setState(() {
+      _stats = DashboardStats.fromJson(data);
+      _devoirsParCours = (data['devoirs_par_cours'] as List? ?? [])
+          .whereType<Map>()
+          .map((d) => DevoirParCours.fromJson(Map<String, dynamic>.from(d)))
+          .toList();
+      _apprenantsRisque = (data['apprenants_risque'] as List? ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      _tendanceRendus = (data['tendance_rendus'] as List? ?? []).whereType<Map>().map((t) => TendanceRendu.fromJson(Map<String, dynamic>.from(t))).toList();
+      _cours = cours;
+    });
   }
 
   Future<void> _retirerEnseignant(int coursId, int enseignantId, String nom) async {

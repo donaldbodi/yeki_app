@@ -83,24 +83,34 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
   }
 
   Future<void> _charger() async {
-    setState(() { _loading = true; _error = null; });
+    // Dernières données connues affichées aussitôt, puis rafraîchies.
+    var dejaAffiche = false;
     try {
-      final data = await _repo.admin();
-      if (mounted) {
-        setState(() {
-          _stats = Map<String, dynamic>.from(data['stats'] as Map? ?? {});
-          _departements = (data['departements'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-          _cadres = (data['cadres'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-          _idParcours = data['id_parcours'] as int? ?? 0;
-          _nomParcours = data['nom_parcours'] as String? ?? '';
-          _typeParcours = data['type_parcours'] as String? ?? 'cursus';
-        });
-      }
+      await _remplir(DashboardRepository.depuisCache());
+      dejaAffiche = true;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() { _loading = !dejaAffiche; _error = null; });
+    try {
+      await _remplir(_repo);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Impossible de charger votre tableau de bord.');
+      if (mounted && !dejaAffiche) setState(() => _error = 'Impossible de charger votre tableau de bord.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _remplir(DashboardRepository repo) async {
+    final data = await repo.admin();
+    if (!mounted) return;
+    setState(() {
+      _stats = Map<String, dynamic>.from(data['stats'] as Map? ?? {});
+      _departements = (data['departements'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      _cadres = (data['cadres'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      _idParcours = data['id_parcours'] as int? ?? 0;
+      _nomParcours = data['nom_parcours'] as String? ?? '';
+      _typeParcours = data['type_parcours'] as String? ?? 'cursus';
+    });
   }
 
   Future<List<Map<String, dynamic>>> _chargerTousLesCours() async {
