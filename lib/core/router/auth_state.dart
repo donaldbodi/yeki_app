@@ -106,10 +106,16 @@ class AuthStateNotifier extends ValueNotifier<YekiAuthSnapshot> {
   Future<void> bootstrap() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final secureToken = await _readSecureToken();
+      // Lenteur Android : le Keystore (`flutter_secure_storage`) met
+      // souvent plusieurs centaines de millisecondes à répondre au premier
+      // accès, pendant que l'écran de démarrage attend. Le même jeton est
+      // écrit dans les deux stockages (double écriture, voir ci-dessus) : on
+      // prend celui des préférences s'il existe, sinon le Keystore.
+      final tokenPrefs = prefs.getString(_kToken);
+      final token = (tokenPrefs != null && tokenPrefs.isNotEmpty) ? tokenPrefs : await _readSecureToken();
       value = YekiAuthSnapshot(
         bootstrapped: true,
-        token: secureToken ?? prefs.getString(_kToken),
+        token: token,
         role: prefs.getString(_kRole),
         onboardingDone: prefs.getBool(_kOnboarding) ?? false,
       );

@@ -56,7 +56,7 @@ class HorsLigneInterceptor extends Interceptor {
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
+  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     if (kIsWeb || !_estCoupureReseau(err)) {
       if (err.response != null && !kIsWeb && !OfflineService.isOnline) OfflineService.setOnline(true);
       return handler.next(err);
@@ -67,7 +67,7 @@ class HorsLigneInterceptor extends Interceptor {
     final chemin = _chemin(o);
 
     if (o.method == 'GET') {
-      final enCache = CacheApiService.lire(CacheApiService.cle(chemin, o.queryParameters));
+      final enCache = await CacheApiService.lire(CacheApiService.cle(chemin, o.queryParameters));
       if (enCache != null) {
         return handler.resolve(
           Response(requestOptions: o, data: enCache, statusCode: 200, extra: {'hors_ligne': true}),

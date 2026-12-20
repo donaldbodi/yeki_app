@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, debugPrint;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -25,6 +26,7 @@ import 'package:yeki/services/cache_manager.dart';
 import 'package:yeki/services/images_hors_ligne.dart';
 import 'package:yeki/services/reseau_service.dart';
 import 'package:yeki/services/notification_service.dart';
+import 'package:yeki/services/offline_encryption_service.dart';
 import 'package:yeki/services/offline_service.dart';
 import 'package:yeki/services/push_notification_service.dart';
 import 'package:yeki/services/sync_service.dart';
@@ -59,6 +61,10 @@ void _bootstrap() async {
   //
   // Aucune init de locale n'existait auparavant (dates formatées en
   // anglais par défaut) — requis par YkDateTimePicker, voir P4.7.
+  // Mobile : la clé du contenu hors ligne vient du Keystore Android, lent au
+  // premier accès. Sa lecture démarre tout de suite, en parallèle des
+  // étapes suivantes (gardée en mémoire ensuite, voir OfflineEncryptionService).
+  if (!kIsWeb) unawaited(OfflineEncryptionService.getOrCreateKey().then((_) {}, onError: (_) {}));
   await _sansBloquer('dates', () => initializeDateFormatting('fr_FR'));
   // Langue de l'application (Paramètres), par défaut celle du téléphone.
   await _sansBloquer('langue', LangueApp.init);
@@ -90,6 +96,10 @@ void _bootstrap() async {
   // /login, sans BuildContext — guards.dart.
   AuthInterceptor.onSessionExpired = authState.clearSession;
   if (!kIsWeb) {
+    // Connexion au serveur ouverte pendant que l'app démarre, puis rouverte
+    // à chaque retour dans l'app (voir ApiClient.prechauffer).
+    ApiClient().prechauffer();
+    _ecouteurCycleDeVie = AppLifecycleListener(onResume: ApiClient().prechauffer);
     await OfflineService.init();
     await CacheManager().init();
     // Hors ligne « comme WhatsApp » : réponses du serveur et photos gardées
@@ -114,6 +124,10 @@ void _bootstrap() async {
   }
   runApp(const ProviderScope(child: YekiApp()));
 }
+
+// Gardé en vie pendant toute l'exécution de l'app (mobile).
+// ignore: unused_element
+AppLifecycleListener? _ecouteurCycleDeVie;
 
 /// Exécute une étape du démarrage sans jamais bloquer le premier écran :
 /// `false` si elle a échoué ou dépassé [delai].

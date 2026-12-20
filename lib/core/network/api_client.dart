@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 
 import '../constants/api_constants.dart';
 import 'api_exception.dart';
+import 'connexions_http.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/error_interceptor.dart';
 import 'interceptors/hors_ligne_interceptor.dart';
@@ -43,6 +44,7 @@ class ApiClient {
         headers: const {'Accept': 'application/json'},
       ),
     );
+    configurerConnexions(_dio);
 
     // Ordre important : Dio exécute les intercepteurs dans l'ordre de la
     // liste. Auth doit injecter l'en-tête avant l'envoi (tôt) ; Retry doit
@@ -60,6 +62,18 @@ class ApiClient {
   }
 
   String _normalize(String path) => path.startsWith('/') ? path : '/$path';
+
+  DateTime _dernierPrechauffage = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Ouvre la connexion au serveur d'avance (démarrage, retour dans l'app)
+  /// pour que la première action de l'utilisateur ne paie pas l'ouverture
+  /// d'une connexion chiffrée. Petite requête publique, résultat ignoré.
+  void prechauffer() {
+    final maintenant = DateTime.now();
+    if (maintenant.difference(_dernierPrechauffage) < const Duration(seconds: 60)) return;
+    _dernierPrechauffage = maintenant;
+    _dio.head<void>(_normalize('/latest-version/')).then((_) {}, onError: (_) {});
+  }
 
   Future<dynamic> _send(Future<Response> Function() call) async {
     try {

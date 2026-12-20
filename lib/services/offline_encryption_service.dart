@@ -34,7 +34,21 @@ class OfflineEncryptionService {
   /// chaque appel, le contenu déjà chiffré deviendrait illisible. Se
   /// propage donc telle quelle (appelants déjà dans des blocs try/catch
   /// qui traitent un échec de déchiffrement comme "à retélécharger").
-  static Future<encrypt.Key> getOrCreateKey() async {
+  ///
+  /// La clé est gardée en mémoire après la première lecture : le magasin
+  /// sécurisé d'Android (Keystore) est lent, et il était interrogé à chaque
+  /// ouverture de base, chaque fichier et chaque photo.
+  static Future<encrypt.Key> getOrCreateKey() {
+    final enCours = _cleEnMemoire ??= _lireOuCreerCle();
+    return enCours.catchError((Object e) {
+      _cleEnMemoire = null; // échec non mémorisé : nouvel essai au prochain appel
+      throw e;
+    });
+  }
+
+  static Future<encrypt.Key>? _cleEnMemoire;
+
+  static Future<encrypt.Key> _lireOuCreerCle() async {
     final existing = await _secureStorage.read(key: _keyStorageKey);
     if (existing != null) {
       return encrypt.Key.fromBase64(existing);

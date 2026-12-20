@@ -6,37 +6,37 @@
 // leçons, profil, tableaux de bord…) restent donc consultables hors ligne
 // avec les dernières données reçues, sans code spécifique par écran.
 //
-// Box Hive chiffrée (même clé que les autres données hors ligne, P12.3),
-// vidée à la déconnexion (données propres au compte connecté), et limitée
-// en taille (les plus anciennes entrées partent d'abord).
+// Chiffré (même clé que les autres données hors ligne, P12.3), vidé à la
+// déconnexion, limité en nombre d'entrées (les plus anciennes partent
+// d'abord). Un fichier par réponse, encodage et chiffrement hors du fil
+// d'affichage (`StockageChiffre`) : avant, une base Hive chiffrée était
+// entièrement déchiffrée au démarrage et chaque réponse était chiffrée
+// pendant que l'écran se dessinait — principale cause de lenteur sur Android.
 
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:hive/hive.dart';
 
-import 'package:yeki/services/offline_encryption_service.dart';
+import 'package:yeki/services/stockage_chiffre.dart';
 
 class CacheApiService {
   CacheApiService._();
 
-  static const _nomBox = 'yeki_cache_api';
-  static const _maxEntrees = 800;
-  static Box<String>? _box;
+  static final _stockage = StockageChiffre('yeki_cache_api', entreesMax: 800);
 
-  /// À appeler au démarrage, après `OfflineService.init()` (qui initialise Hive).
+  /// Ancienne base Hive (supprimée au premier lancement de cette version).
+  static const _ancienneBox = 'yeki_cache_api';
+
+  /// À appeler au démarrage (immédiat : rien n'est lu).
   static Future<void> init() async {
-    if (kIsWeb || _box != null) return;
+    if (kIsWeb || _stockage.pret) return;
     try {
-      final cipher = await OfflineEncryptionService.hiveCipher();
-      _box = await Hive.openBox<String>(_nomBox, encryptionCipher: cipher);
+      await _stockage.init();
     } catch (e) {
-      // Box illisible (clé changée, fichier abîmé) : on repart d'un cache vide.
       debugPrint('CacheApiService.init : $e');
-      await Hive.deleteBoxFromDisk(_nomBox);
-      final cipher = await OfflineEncryptionService.hiveCipher();
-      _box = await Hive.openBox<String>(_nomBox, encryptionCipher: cipher);
     }
+    unawaited(Hive.deleteBoxFromDisk(_ancienneBox).then((_) {}, onError: (_) {}));
   }
 
   static String cle(String chemin, Map<String, dynamic> query) {
@@ -46,43 +46,12 @@ class CacheApiService {
   }
 
   static Future<void> enregistrer(String cle, dynamic donnees) async {
-    final box = _box;
-    if (box == null || !(donnees is Map || donnees is List)) return;
-    try {
-      await box.put(cle, jsonEncode({'t': DateTime.now().toIso8601String(), 'd': donnees}));
-      if (box.length > _maxEntrees) await _elaguer(box);
-    } catch (e) {
-      debugPrint('CacheApiService.enregistrer : $e');
-    }
+    if (!(donnees is Map || donnees is List)) return;
+    await _stockage.ecrireJson(cle, donnees);
   }
 
   /// Dernière réponse connue pour [cle], ou `null`.
-  static dynamic lire(String cle) {
-    final brut = _box?.get(cle);
-    if (brut == null) return null;
-    try {
-      return (jsonDecode(brut) as Map)['d'];
-    } catch (_) {
-      return null;
-    }
-  }
+  static Future<dynamic> lire(String cle) => _stockage.lireJson(cle);
 
-  static Future<void> vider() async {
-    await _box?.clear();
-  }
-
-  static Future<void> _elaguer(Box<String> box) async {
-    final dates = <String, String>{};
-    for (final k in box.keys) {
-      final brut = box.get(k);
-      if (brut == null) continue;
-      try {
-        dates[k.toString()] = (jsonDecode(brut) as Map)['t'] as String? ?? '';
-      } catch (_) {
-        dates[k.toString()] = '';
-      }
-    }
-    final triees = dates.keys.toList()..sort((a, b) => dates[a]!.compareTo(dates[b]!));
-    await box.deleteAll(triees.take(box.length - _maxEntrees + 100));
-  }
+  static Future<void> vider() => _stockage.vider();
 }

@@ -1,3 +1,5 @@
 Nouveautés de cette version :
-- Version web : le premier chargement ne reste plus bloqué sur le logo. Il est plus rapide (l'application n'est plus téléchargée deux fois) et, sur une connexion lente, un message l'indique et propose « Réessayer » en cas d'échec.
-- Démarrage plus sûr : un service indisponible au lancement n'empêche plus l'application de s'ouvrir.
+- Application Android beaucoup plus fluide : les données gardées sur le téléphone (réponses du serveur, photos, audios) sont désormais chiffrées et lues sans bloquer l'écran, et rien de lourd n'est plus chargé au démarrage.
+- Réponses plus rapides : la connexion au serveur reste ouverte entre deux actions (elle était refermée au bout de 3 secondes) et se rouvre dès le retour dans l'application.
+- Démarrage plus rapide : la session est retrouvée sans attendre le coffre-fort du téléphone.
+- Yéki IA : explications par Claude Sonnet 5.5.

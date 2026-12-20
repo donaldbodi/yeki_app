@@ -45,7 +45,7 @@ class DashboardRepository {
 
   Future<dynamic> _get(String chemin, {Map<String, dynamic>? query}) async {
     if (!_depuisCache) return _api.get(chemin, query: query);
-    final donnees = CacheApiService.lire(CacheApiService.cle(chemin.startsWith('/') ? chemin : '/$chemin', query ?? const {}));
+    final donnees = await CacheApiService.lire(CacheApiService.cle(chemin.startsWith('/') ? chemin : '/$chemin', query ?? const {}));
     if (donnees == null) throw const PasEnCache();
     return donnees;
   }
