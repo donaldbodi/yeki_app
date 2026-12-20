@@ -52,18 +52,27 @@ void _bootstrap() async {
     FlutterError.presentError(details);
     debugPrint('main() — FlutterError.onError : ${details.exceptionAsString()}\n${details.stack}');
   };
+  // Aucune étape ci-dessous ne doit empêcher le premier écran : chacune a un
+  // délai maximal et son échec est seulement journalisé. Avant, une erreur
+  // (Firebase injoignable sur une connexion lente, par exemple) arrêtait
+  // `_bootstrap` avant `runApp` : le logo tournait indéfiniment.
+  //
   // Aucune init de locale n'existait auparavant (dates formatées en
   // anglais par défaut) — requis par YkDateTimePicker, voir P4.7.
-  await initializeDateFormatting('fr_FR');
+  await _sansBloquer('dates', () => initializeDateFormatting('fr_FR'));
   // Langue de l'application (Paramètres), par défaut celle du téléphone.
-  await LangueApp.init();
+  await _sansBloquer('langue', LangueApp.init);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark));
-  await SystemChrome.setPreferredOrientations(
-      [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await _sansBloquer('orientation', () => SystemChrome.setPreferredOrientations(
+      [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]));
+  final firebasePret = await _sansBloquer(
+    'firebase',
+    () => Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
+    delai: const Duration(seconds: 15),
+  );
   // Doit être enregistré tôt, une seule fois — SDK firebase_messaging.
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  if (firebasePret) FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   // Bug corrigé (chargement trop long) : ces initialisations étaient
   // attendues AVANT le premier écran — jusqu'à 5 s pour UpdateService
   // (interrogation de Firebase Storage avec délai de 5 s) à chaque
@@ -101,9 +110,22 @@ void _bootstrap() async {
         authState.value = authState.value.copyWith(bootstrapped: true);
       }
     }
-    if (authState.value.isAuthenticated) unawaited(PushNotificationService().initialiser());
+    if (firebasePret && authState.value.isAuthenticated) unawaited(PushNotificationService().initialiser());
   }
   runApp(const ProviderScope(child: YekiApp()));
+}
+
+/// Exécute une étape du démarrage sans jamais bloquer le premier écran :
+/// `false` si elle a échoué ou dépassé [delai].
+Future<bool> _sansBloquer(String nom, Future<void> Function() etape,
+    {Duration delai = const Duration(seconds: 5)}) async {
+  try {
+    await etape().timeout(delai);
+    return true;
+  } catch (e) {
+    debugPrint('main() — étape « $nom » ignorée : $e');
+    return false;
+  }
 }
 class YekiApp extends ConsumerWidget {
   const YekiApp({super.key});

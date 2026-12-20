@@ -45,6 +45,16 @@
       border: 2.5px solid rgba(255, 255, 255, .25); border-top-color: #fff;
       animation: yeki-tourne .9s linear infinite;
     }
+    #yeki-message {
+      max-width: 300px; min-height: 2.6em; margin: 0; padding: 0 16px;
+      font: 500 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: rgba(255, 255, 255, .78); text-align: center;
+    }
+    #yeki-reessayer {
+      font: 600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #0E2233; background: #fff; border: 0; border-radius: 999px;
+      padding: 12px 22px; min-height: 44px; cursor: pointer;
+    }
     #yeki-ouverture.fini { opacity: 0; pointer-events: none; }
     @keyframes yeki-tourne { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { #yeki-ouverture .roue { animation-duration: 3s; } }
@@ -55,6 +65,7 @@
     <img src="icons/Icon-192.png" alt="">
     <span class="nom">Yéki</span>
     <span class="roue"></span>
+    <p id="yeki-message" aria-live="polite"></p>
   </div>
   <script>
     window.addEventListener('flutter-first-frame', function () {
@@ -64,11 +75,29 @@
       setTimeout(function () { el.remove(); }, 400);
     });
   </script>
-  <!-- P3.6 : enregistrement du service worker de messagerie en arrière-plan
-       (obligatoire pour le push web via Firebase Cloud Messaging). -->
+  <!-- Nettoyage des anciens service workers. Celui de Flutter et celui de
+       Firebase Messaging se disputaient la racine du site : chaque premier
+       chargement attendait 4 s puis retéléchargeait toute l'application.
+       Yéki Web n'en enregistre plus (voir flutter_bootstrap.js). Celui que
+       Firebase crée lui-même pour les notifications (portée
+       firebase-cloud-messaging-push-scope) est conservé. -->
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('firebase-messaging-sw.js');
+      navigator.serviceWorker.getRegistrations().then(function (liste) {
+        liste.forEach(function (r) {
+          var sw = r.active || r.waiting || r.installing;
+          var url = sw ? sw.scriptURL : '';
+          if (/flutter_service_worker\.js|firebase-messaging-sw\.js/.test(url) &&
+              r.scope.indexOf('firebase-cloud-messaging-push-scope') === -1) {
+            r.unregister();
+          }
+        });
+      }).catch(function () {});
+    }
+    if (window.caches) {
+      caches.keys().then(function (cles) {
+        cles.forEach(function (c) { if (c.indexOf('flutter-') === 0) caches.delete(c); });
+      }).catch(function () {});
     }
   </script>
   <script src="flutter_bootstrap.js" async></script>

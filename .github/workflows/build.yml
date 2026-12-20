@@ -35,6 +35,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build web --release
+      # Service worker de Flutter remplacé par une version qui se désinstalle
+      # (voir tool/sw_nettoyage.js et web/flutter_bootstrap.js).
+      - run: cp tool/sw_nettoyage.js build/web/flutter_service_worker.js
       - uses: actions/upload-artifact@v4
         with:
           name: yeki-web
