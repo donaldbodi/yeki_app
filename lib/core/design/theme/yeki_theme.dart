@@ -21,7 +21,15 @@ import '../tokens/tokens.dart';
 class YekiTheme {
   YekiTheme._();
 
-  static ThemeData light() {
+  // Construits une seule fois : un `ThemeData` coûte plusieurs millisecondes.
+  static final ThemeData _clair = _construireClair();
+  static final ThemeData _sombre = _construireSombre();
+
+  static ThemeData light() => _clair;
+
+  static ThemeData dark() => _sombre;
+
+  static ThemeData _construireClair() {
     final colorScheme = ColorScheme.light(
       primary: YkColors.primary700,
       onPrimary: YkColors.textOnPrimary,
@@ -43,7 +51,7 @@ class YekiTheme {
     );
   }
 
-  static ThemeData dark() {
+  static ThemeData _construireSombre() {
     final colorScheme = ColorScheme.dark(
       // CDC §3.7 : en sombre, la primaire est primary300, PAS primary700
       // (1,6:1 de contraste sur le fond sombre contre 8,84:1 pour
@@ -107,12 +115,12 @@ class YekiTheme {
 
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: _PageSurAmbiance(FadeUpwardsPageTransitionsBuilder()),
+          TargetPlatform.android: _PageSurAmbiance(_GlissementLateral()),
           TargetPlatform.iOS: _PageSurAmbiance(CupertinoPageTransitionsBuilder()),
           TargetPlatform.macOS: _PageSurAmbiance(CupertinoPageTransitionsBuilder()),
-          TargetPlatform.windows: _PageSurAmbiance(FadeUpwardsPageTransitionsBuilder()),
-          TargetPlatform.linux: _PageSurAmbiance(FadeUpwardsPageTransitionsBuilder()),
-          TargetPlatform.fuchsia: _PageSurAmbiance(FadeUpwardsPageTransitionsBuilder()),
+          TargetPlatform.windows: _PageSurAmbiance(_GlissementLateral()),
+          TargetPlatform.linux: _PageSurAmbiance(_GlissementLateral()),
+          TargetPlatform.fuchsia: _PageSurAmbiance(_GlissementLateral()),
         },
       ),
 
@@ -330,4 +338,25 @@ class _PageSurAmbiance extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) => transition.buildTransitions(route, context, animation, secondaryAnimation, YkAmbiance(child: child));
+}
+
+/// La page glisse depuis la droite, sans fondu. Un fondu plein écran oblige à
+/// peindre toute la page à part puis à la recomposer à chaque image de la
+/// transition ; un déplacement ne coûte presque rien.
+class _GlissementLateral extends PageTransitionsBuilder {
+  const _GlissementLateral();
+
+  static final Animatable<Offset> _trajet = Tween<Offset>(
+    begin: const Offset(1, 0),
+    end: Offset.zero,
+  ).chain(CurveTween(curve: Curves.easeOutCubic));
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => SlideTransition(position: animation.drive(_trajet), child: child);
 }

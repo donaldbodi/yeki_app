@@ -923,7 +923,7 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
         CircleAvatar(
           radius: radius,
           backgroundColor: estEnseignant ? accent.withValues(alpha: 0.12) : color.withValues(alpha: 0.08),
-          backgroundImage: hasPhoto ? imageReseau(avatarUrl) : null,
+          backgroundImage: hasPhoto ? avatarReseau(avatarUrl) : null,
           onBackgroundImageError: hasPhoto ? (_, _) {} : null,
           child: hasPhoto
               ? null

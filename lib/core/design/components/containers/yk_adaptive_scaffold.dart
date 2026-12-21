@@ -619,7 +619,7 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final initial = userName.isNotEmpty ? userName[0].toUpperCase() : '?';
     if (avatarUrl != null && avatarUrl!.isNotEmpty) {
-      return CircleAvatar(radius: 18, backgroundImage: imageReseau(avatarUrl!));
+      return CircleAvatar(radius: 18, backgroundImage: avatarReseau(avatarUrl!));
     }
     return CircleAvatar(
       radius: 18,

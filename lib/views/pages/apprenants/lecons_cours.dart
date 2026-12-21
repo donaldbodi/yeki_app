@@ -607,6 +607,7 @@ class _LeconsCoursPageState extends State<LeconsCoursPage> {
               child: (widget.enseignantAvatarUrl?.isNotEmpty ?? false)
                   ? Image.network(
                       widget.enseignantAvatarUrl!,
+                      cacheWidth: 192,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) => _initialesEnseignant(context, initiales),
                     )

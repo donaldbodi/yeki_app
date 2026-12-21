@@ -13,18 +13,15 @@ class YkElevation {
   /// À plat (fond) — aucune ombre.
   static const List<BoxShadow> e0 = [];
 
-  /// Carte au repos.
+  /// Carte au repos : une seule ombre courte. Le trait d'un pixel dessine
+  /// déjà le bord ; deux ombres floues par carte ralentissaient le
+  /// défilement (v1.1.7).
   static const List<BoxShadow> e1 = [
     BoxShadow(
-      color: Color(0x0D0B2C41), // primary900 @ 5%
-      offset: Offset(0, 8),
-      blurRadius: 24,
-      spreadRadius: -6,
-    ),
-    BoxShadow(
-      color: Color(0x0F0B2C41), // primary900 @ 6%
-      offset: Offset(0, 1),
-      blurRadius: 3,
+      color: Color(0x140B2C41), // primary900 @ 8%
+      offset: Offset(0, 3),
+      blurRadius: 10,
+      spreadRadius: -2,
     ),
   ];
 
@@ -41,8 +38,8 @@ class YkElevation {
   static const List<BoxShadow> e3 = [
     BoxShadow(
       color: Color(0x1A0B2C41), // primary900 @ 10%
-      offset: Offset(0, 14),
-      blurRadius: 36,
+      offset: Offset(0, 8),
+      blurRadius: 18,
     ),
   ];
 
@@ -50,8 +47,8 @@ class YkElevation {
   static const List<BoxShadow> e4 = [
     BoxShadow(
       color: Color(0x380B2C41), // primary900 @ 22%
-      offset: Offset(0, 24),
-      blurRadius: 60,
+      offset: Offset(0, 12),
+      blurRadius: 28,
     ),
   ];
 }

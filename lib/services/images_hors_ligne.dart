@@ -17,6 +17,11 @@ import 'package:yeki/services/media_perso_service.dart';
 
 ImageProvider imageReseau(String url) => kIsWeb ? NetworkImage(url) : ImageHorsLigne(url);
 
+/// Photo de profil : décodée en petit. Un cliché de téléphone fait 4000 px de
+/// large ; le garder entier pour une vignette occupait des dizaines de Mo.
+ImageProvider avatarReseau(String url) =>
+    ResizeImage(imageReseau(url), width: 320, height: 320, policy: ResizeImagePolicy.fit);
+
 class ImagesHorsLigne {
   ImagesHorsLigne._();
 

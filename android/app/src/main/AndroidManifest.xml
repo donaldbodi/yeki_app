@@ -34,6 +34,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Moteur de rendu : Skia, le même que la version web. Impeller, actif
+             par défaut sur Android, ne garde aucun rendu en cache : tout
+             l'écran est recalculé à chaque image (voir v1.1.7). -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
         <!-- AdMob (CDC_BACKEND §8.3, publicité mode gratuit). ID DE TEST
              OFFICIEL Google (jamais suspendu, sûr à committer) — À
              REMPLACER par le vrai App ID avant publication, voir

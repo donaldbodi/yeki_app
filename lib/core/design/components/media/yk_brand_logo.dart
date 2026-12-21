@@ -41,6 +41,8 @@ class YkBrandLogo extends StatelessWidget {
       asset,
       width: size,
       height: size,
+      // Le fichier fait 1024 px : décodé à la taille affichée.
+      cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
       filterQuality: FilterQuality.medium,
       semanticLabel: showName ? null : 'Yéki',
     );

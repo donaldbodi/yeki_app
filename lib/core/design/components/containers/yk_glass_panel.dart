@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../../tokens/tokens.dart';
@@ -12,6 +15,7 @@ class YkGlassPanel extends StatelessWidget {
     this.contour,
     this.ombre = YkElevation.e1,
     this.flou = false,
+    this.decoupe = true,
   });
 
   final Widget child;
@@ -31,6 +35,11 @@ class YkGlassPanel extends StatelessWidget {
   /// [YkGlass.popup]).
   final bool flou;
 
+  /// Découpe le contenu à l'arrondi. À couper (`false`) quand la marge
+  /// intérieure tient déjà le contenu loin des coins : une découpe arrondie
+  /// par carte se paie à chaque image du défilement.
+  final bool decoupe;
+
   @override
   Widget build(BuildContext context) {
     // Un seul décor, sans calque de peinture supplémentaire : remplissage,
@@ -42,9 +51,11 @@ class YkGlassPanel extends StatelessWidget {
         gradient: remplissage ?? YkGlass.carte(context),
         borderRadius: radius,
         border: Border.all(color: trait),
-        boxShadow: ombre,
+        // En sombre, une ombre bleu nuit sur fond bleu nuit ne se voit pas :
+        // inutile de la calculer.
+        boxShadow: YkColors.isDark(context) ? null : ombre,
       ),
-      child: ClipRRect(borderRadius: radius, child: child),
+      child: decoupe ? ClipRRect(borderRadius: radius, child: child) : child,
     );
   }
 }
@@ -72,7 +83,7 @@ class YkContourPainter extends CustomPainter {
   bool shouldRepaint(YkContourPainter ancien) => ancien.radius != radius || ancien.degrade != degrade;
 }
 
-/// Fond ambiant de toutes les pages : deux halos bleus très doux, sans
+/// Fond ambiant de toutes les pages : des halos bleus très doux, sans
 /// lesquels le verre n'aurait rien à laisser transparaître. Posé une seule
 /// fois, par `YekiTheme` (transition de page).
 class YkAmbiance extends StatelessWidget {
@@ -94,36 +105,88 @@ class YkAmbiance extends StatelessWidget {
   }
 }
 
+/// Peint le fond et ses halos en UNE passe.
+///
+/// Jusqu'à la v1.1.6, le fond était un aplat plus deux ou trois dégradés
+/// radiaux, chacun sur tout l'écran. Sur Android, Flutter (Impeller) ne garde
+/// aucun rendu en cache : ces trois ou quatre plein écran étaient recalculés à
+/// chaque image, sur toutes les pages. Les mêmes couleurs sont désormais
+/// calculées une fois, aux nœuds d'une grille, et la carte graphique n'a plus
+/// qu'à les interpoler.
 class _AmbiancePainter extends CustomPainter {
   const _AmbiancePainter(this.sombre);
 
   final bool sombre;
 
+  static const int _colonnes = 16;
+  static const int _lignes = 28;
+
+  /// Grilles déjà calculées (une par taille d'écran et par thème).
+  static final Map<(Size, bool), ui.Vertices> _grilles = {};
+
+  static ui.Vertices _grille(Size size, bool sombre) {
+    final cle = (size, sombre);
+    final connue = _grilles[cle];
+    if (connue != null) return connue;
+    // Fenêtre redimensionnée en continu (web) : on ne garde que les dernières.
+    if (_grilles.length >= 8) _grilles.clear();
+    return _grilles[cle] = _calculer(size, sombre);
+  }
+
+  static ui.Vertices _calculer(Size size, bool sombre) {
+    final zone = Offset.zero & size;
+    final fond = sombre ? YkColors.fondSombre : YkColors.fondClair;
+    final halos = sombre
+        ? [
+            (const Alignment(-1, -0.9), 0.55, YkColors.primary600, 0.34),
+            (const Alignment(1.2, 0.35), 0.50, YkColors.primary700, 0.38),
+          ]
+        : [
+            (const Alignment(-1.1, -0.9), 0.55, YkColors.primary300, 0.34),
+            (const Alignment(1.2, 0.2), 0.50, YkColors.primary200, 0.55),
+            (const Alignment(-0.8, 1.2), 0.45, YkColors.primary100, 0.75),
+          ];
+
+    Color couleurEn(Offset p) {
+      var couleur = fond;
+      for (final (centre, rayon, teinte, alpha) in halos) {
+        final distance = (p - centre.withinRect(zone)).distance / (size.longestSide * rayon);
+        if (distance < 1) {
+          couleur = Color.alphaBlend(teinte.withValues(alpha: alpha * (1 - distance)), couleur);
+        }
+      }
+      return couleur;
+    }
+
+    const parLigne = _colonnes + 1;
+    final positions = Float32List(parLigne * (_lignes + 1) * 2);
+    final couleurs = Int32List(parLigne * (_lignes + 1));
+    for (var l = 0; l <= _lignes; l++) {
+      for (var c = 0; c <= _colonnes; c++) {
+        final i = l * parLigne + c;
+        final p = Offset(size.width * c / _colonnes, size.height * l / _lignes);
+        positions[2 * i] = p.dx;
+        positions[2 * i + 1] = p.dy;
+        couleurs[i] = couleurEn(p).toARGB32();
+      }
+    }
+    final indices = Uint16List(_colonnes * _lignes * 6);
+    var k = 0;
+    for (var l = 0; l < _lignes; l++) {
+      for (var c = 0; c < _colonnes; c++) {
+        final a = l * parLigne + c;
+        for (final i in [a, a + 1, a + parLigne, a + 1, a + parLigne + 1, a + parLigne]) {
+          indices[k++] = i;
+        }
+      }
+    }
+    return ui.Vertices.raw(ui.VertexMode.triangles, positions, colors: couleurs, indices: indices);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
-    final zone = Offset.zero & size;
-    canvas.drawRect(zone, Paint()..color = sombre ? YkColors.fondSombre : YkColors.fondClair);
-
-    void halo(Alignment centre, double rayon, Color couleur) {
-      final c = centre.withinRect(zone);
-      final r = size.longestSide * rayon;
-      canvas.drawRect(
-        zone,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [couleur, couleur.withValues(alpha: 0)],
-          ).createShader(Rect.fromCircle(center: c, radius: r)),
-      );
-    }
-
-    if (sombre) {
-      halo(const Alignment(-1, -0.9), 0.55, YkColors.primary600.withValues(alpha: 0.34));
-      halo(const Alignment(1.2, 0.35), 0.50, YkColors.primary700.withValues(alpha: 0.38));
-    } else {
-      halo(const Alignment(-1.1, -0.9), 0.55, YkColors.primary300.withValues(alpha: 0.34));
-      halo(const Alignment(1.2, 0.2), 0.50, YkColors.primary200.withValues(alpha: 0.55));
-      halo(const Alignment(-0.8, 1.2), 0.45, YkColors.primary100.withValues(alpha: 0.75));
-    }
+    if (size.isEmpty) return;
+    canvas.drawVertices(_grille(size, sombre), BlendMode.dst, Paint());
   }
 
   @override

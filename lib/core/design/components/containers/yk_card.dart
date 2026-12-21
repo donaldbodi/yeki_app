@@ -57,6 +57,13 @@ class YkCard extends StatelessWidget {
     final radius = BorderRadius.circular(YkRadius.lg);
     final content = Padding(padding: padding ?? EdgeInsets.all(YkSpacing.md), child: child);
 
+    // Découpe arrondie seulement si le contenu peut toucher un coin (marge
+    // nulle ou presque, héro à halos) : inutile, donc coûteuse, ailleurs.
+    final marges = padding?.resolve(Directionality.of(context));
+    final decoupe =
+        gradient != null ||
+        (marges != null && [marges.left, marges.top, marges.right, marges.bottom].any((m) => m < YkSpacing.xs));
+
     // L'encre du toucher est DANS la carte : posée derrière, elle restait
     // invisible sous un fond opaque.
     final interieur = onTap == null
@@ -80,11 +87,13 @@ class YkCard extends StatelessWidget {
             ? YkGlass.contour(context, accent: accent)
             : null,
         ombre: gradient == null ? YkElevation.e1 : YkElevation.e3,
+        decoupe: decoupe,
         child: interieur,
       ),
       YkCardVariant.filled => YkGlassPanel(
         radius: radius,
         ombre: YkElevation.e0,
+        decoupe: decoupe,
         remplissage: accent == null
             ? LinearGradient(colors: [YkColors.surfaceVariant(context), YkColors.surfaceVariant(context)])
             : LinearGradient(
@@ -98,6 +107,7 @@ class YkCard extends StatelessWidget {
       YkCardVariant.outlined => YkGlassPanel(
         radius: radius,
         ombre: YkElevation.e0,
+        decoupe: decoupe,
         contour: accent != null
             ? YkGlass.contour(context, accent: accent)
             : LinearGradient(colors: [YkColors.border(context), YkColors.border(context)]),
@@ -109,6 +119,7 @@ class YkCard extends StatelessWidget {
         remplissage: YkGlass.barre(context),
         contour: accent == null ? null : YkGlass.contour(context, accent: accent),
         ombre: YkElevation.e2,
+        decoupe: decoupe,
         child: interieur,
       ),
     };

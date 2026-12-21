@@ -1,5 +1,4 @@
 Nouveautés de cette version :
-- Application Android beaucoup plus fluide : les données gardées sur le téléphone (réponses du serveur, photos, audios) sont désormais chiffrées et lues sans bloquer l'écran, et rien de lourd n'est plus chargé au démarrage.
-- Réponses plus rapides : la connexion au serveur reste ouverte entre deux actions (elle était refermée au bout de 3 secondes) et se rouvre dès le retour dans l'application.
-- Démarrage plus rapide : la session est retrouvée sans attendre le coffre-fort du téléphone.
-- Yéki IA : explications par Claude Sonnet 5.5.
+- Application Android plus fluide : le nouveau design faisait recalculer tout l'écran à chaque image (fond, ombres, changement de page). Il est conservé, mais dessiné de façon beaucoup plus légère sur toutes les pages.
+- Changement de page plus rapide, par simple glissement.
+- Yéki IA : la conversation ne se redessine plus en continu quand rien ne se passe.

@@ -52,7 +52,7 @@ class YkAvatar extends StatelessWidget {
       child: hasImage
           ? Image(
               // Gardée sur le téléphone : la photo reste visible hors ligne.
-              image: imageReseau(imageUrl!),
+              image: avatarReseau(imageUrl!),
               width: diameter,
               height: diameter,
               fit: BoxFit.cover,

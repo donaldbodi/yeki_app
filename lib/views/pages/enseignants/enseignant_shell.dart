@@ -50,8 +50,7 @@ double _dynamicPadding(BuildContext context) {
 }
 
 const _kShadowStrong = [
-  BoxShadow(color: Color(0x1F000000), blurRadius: 30, offset: Offset(0, 12)),
-  BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2)),
+  BoxShadow(color: Color(0x1F000000), blurRadius: 16, offset: Offset(0, 6)),
 ];
 
 /// Reproduction fidèle de l'ancien `YekiAvatar` (CircleAvatar simple).
@@ -69,7 +68,7 @@ class _Avatar extends StatelessWidget {
     final avatar = CircleAvatar(
       radius: radius,
       backgroundColor: backgroundColor ?? YkColors.accent(context).withValues(alpha: 0.1),
-      backgroundImage: imageUrl != null && imageUrl!.isNotEmpty ? imageReseau(imageUrl!) : null,
+      backgroundImage: imageUrl != null && imageUrl!.isNotEmpty ? avatarReseau(imageUrl!) : null,
       child: imageUrl == null || imageUrl!.isEmpty
           ? Text(
               initials ?? '?',

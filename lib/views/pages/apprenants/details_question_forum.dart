@@ -670,7 +670,7 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
         CircleAvatar(
           radius: radius,
           backgroundColor: estEnseignant ? accent.withValues(alpha: 0.15) : color.withValues(alpha: 0.1),
-          backgroundImage: hasPhoto ? imageReseau(avatarUrl) : null,
+          backgroundImage: hasPhoto ? avatarReseau(avatarUrl) : null,
           onBackgroundImageError: hasPhoto ? (_, _) {} : null,
           child: hasPhoto
               ? null

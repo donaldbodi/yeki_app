@@ -163,7 +163,7 @@ class YekiIAChatPage extends StatefulWidget {
   State<YekiIAChatPage> createState() => _YekiIAChatPageState();
 }
 
-class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStateMixin {
+class _YekiIAChatPageState extends State<YekiIAChatPage> {
   final _iaRepo = IaRepository();
   final _walletRepo = WalletRepository();
   late Color? _couleurCours = widget.coursColor != null ? Color(widget.coursColor!) : null;
@@ -184,12 +184,9 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
   Duration _recordingDuration = Duration.zero;
   Timer? _recordingTimer;
 
-  late AnimationController _typingCtrl;
-
   @override
   void initState() {
     super.initState();
-    _typingCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat();
     _chargerHistorique();
     if (_couleurCours == null) _chargerCouleurCours();
     _chargerSolde();
@@ -230,7 +227,6 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
 
   @override
   void dispose() {
-    _typingCtrl.dispose();
     _msgCtrl.dispose();
     _scrollCtrl.dispose();
     _recordingTimer?.cancel();
@@ -873,7 +869,7 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
                 YkCard(
                   variant: YkCardVariant.outlined,
                   child: msg.isStreaming
-                      ? _buildDots(context)
+                      ? const _PointsAttente()
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -904,29 +900,6 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
     label: 'en train de rédiger…',
     color: YkColors.accent(context),
   );
-
-  Widget _buildDots(BuildContext context) {
-    final accent = YkColors.accent(context);
-    return AnimatedBuilder(
-      animation: _typingCtrl,
-      builder: (_, _) {
-        final v = _typingCtrl.value;
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: List.generate(3, (i) {
-            final opacity = ((v * 3 - i).clamp(0.0, 1.0) * (1 - (v * 3 - i - 1).clamp(0.0, 1.0))).clamp(0.3, 1.0);
-            return Padding(
-              padding: EdgeInsets.only(right: YkSpacing.xxs),
-              child: Opacity(
-                opacity: opacity,
-                child: Container(width: 7, height: 7, decoration: BoxDecoration(color: accent, shape: BoxShape.circle)),
-              ),
-            );
-          }),
-        );
-      },
-    );
-  }
 
   /// Barre de saisie sur une ligne : image à gauche, champ au centre, micro
   /// tant que rien n'est saisi, puis bouton d'envoi.
@@ -1023,5 +996,52 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> with TickerProviderStat
       return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
     }
     return '${dt.day}/${dt.month} ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+  }
+}
+
+/// Trois points animés pendant l'attente d'une réponse. L'animation ne vit que
+/// tant qu'ils sont à l'écran : portée par la page, elle redessinait toute la
+/// conversation en continu, même au repos.
+class _PointsAttente extends StatefulWidget {
+  const _PointsAttente();
+
+  @override
+  State<_PointsAttente> createState() => _PointsAttenteState();
+}
+
+class _PointsAttenteState extends State<_PointsAttente> with SingleTickerProviderStateMixin {
+  late final AnimationController _points = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _points.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = YkColors.accent(context);
+    return AnimatedBuilder(
+      animation: _points,
+      builder: (_, _) {
+        final v = _points.value;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final opacity = ((v * 3 - i).clamp(0.0, 1.0) * (1 - (v * 3 - i - 1).clamp(0.0, 1.0))).clamp(0.3, 1.0);
+            return Padding(
+              padding: EdgeInsets.only(right: YkSpacing.xxs),
+              child: Opacity(
+                opacity: opacity,
+                child: Container(width: 7, height: 7, decoration: BoxDecoration(color: accent, shape: BoxShape.circle)),
+              ),
+            );
+          }),
+        );
+      },
+    );
   }
 }

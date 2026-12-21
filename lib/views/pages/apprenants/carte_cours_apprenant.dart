@@ -126,6 +126,7 @@ class CarteCoursApprenant extends StatelessWidget {
                           child: (cours.enseignantAvatarUrl?.isNotEmpty ?? false)
                               ? Image.network(
                                   cours.enseignantAvatarUrl!,
+                                  cacheWidth: 96,
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) => initiales,
                                 )
