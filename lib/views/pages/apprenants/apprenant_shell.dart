@@ -54,7 +54,10 @@ class ApprenantShellPage extends ConsumerWidget {
     if (indexDeBranche != -1) {
       navigationShell.goBranch(indexDeBranche, initialLocation: indexDeBranche == navigationShell.currentIndex);
     } else {
-      context.goNamed(routeName);
+      // Page hors des onglets (Notifications, Portefeuille…) : ouverte
+      // PAR-DESSUS la page courante. Avec `goNamed`, la pile était remplacée :
+      // ni flèche de retour, et le bouton retour fermait l'application.
+      context.pushNamed(routeName);
     }
   }
 

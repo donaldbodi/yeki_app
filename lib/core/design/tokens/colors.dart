@@ -192,7 +192,7 @@ class YkCourseSwatch {
   final Color deep;
 }
 
-/// Les 12 couleurs de cours — CDC_DESIGN §3.3, règle métier, pas décoration.
+/// Les 20 couleurs de cours — CDC_DESIGN §3.3, règle métier, pas décoration.
 ///
 /// « Les couleurs à générer pour les cours ne doivent pas directement être
 /// insérées dans les pages Flutter en dur ; elles doivent servir aux
@@ -288,6 +288,56 @@ class YkCourseColors {
       base: Color(0xFF238278),
       soft: Color(0xFFE7F8F6),
       deep: Color(0xFF104E47),
+    ),
+    // 8 couleurs ajoutées (v1.1.9), accordées au bleu Yéki : texte blanc
+    // lisible sur `base` (4,6:1 au moins), `deep` lisible sur `soft` (7,5:1).
+    YkCourseSwatch(
+      nom: 'Yéki',
+      base: Color(0xFF1A5276),
+      soft: Color(0xFFEFF5F8),
+      deep: Color(0xFF0B2C41),
+    ),
+    YkCourseSwatch(
+      nom: 'Pétrole',
+      base: Color(0xFF237F96),
+      soft: Color(0xFFEBF6F9),
+      deep: Color(0xFF185565),
+    ),
+    YkCourseSwatch(
+      nom: 'Marine',
+      base: Color(0xFF4772CA),
+      soft: Color(0xFFEBF0F9),
+      deep: Color(0xFF28498B),
+    ),
+    YkCourseSwatch(
+      nom: 'Ardoise',
+      base: Color(0xFF5C7890),
+      soft: Color(0xFFEEF3F6),
+      deep: Color(0xFF3D4F5F),
+    ),
+    YkCourseSwatch(
+      nom: 'Sauge',
+      base: Color(0xFF4E7F68),
+      soft: Color(0xFFEEF6F3),
+      deep: Color(0xFF345546),
+    ),
+    YkCourseSwatch(
+      nom: 'Ocre',
+      base: Color(0xFF9D6A1E),
+      soft: Color(0xFFF9F4EB),
+      deep: Color(0xFF6A4814),
+    ),
+    YkCourseSwatch(
+      nom: 'Brique',
+      base: Color(0xFFBD563C),
+      soft: Color(0xFFF9EEEB),
+      deep: Color(0xFF7C3827),
+    ),
+    YkCourseSwatch(
+      nom: 'Prune',
+      base: Color(0xFFA75C8C),
+      soft: Color(0xFFF6EEF3),
+      deep: Color(0xFF6E3B5B),
     ),
   ];
 }

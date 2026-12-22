@@ -1,6 +1,5 @@
 Nouveautés de cette version :
-- Paiement Mobile Money : code Orange complet avec votre montant ; pour MTN, étapes détaillées et numéro du Service Client à copier.
-- Mode gratuit identique sur le téléphone et sur le web : leçons PDF ouvertes, exercices 1 étoile accessibles, exercices 2 étoiles visibles.
-- Conditions d'utilisation et politique de confidentialité consultables depuis les Paramètres et l'inscription.
-- Salutation selon l'heure : Bonjour, Bon après-midi, Bonsoir.
-- Administrateur général : nouvel onglet Paiements pour les numéros du Service Client.
+- Nouvelle animation entre les pages : la page apparaît en fondu, en montant légèrement.
+- Yéki IA : si votre question a déjà été posée dans les mêmes conditions, la réponse s'affiche tout de suite, au prix minimum.
+- Notifications et Portefeuille : le bouton retour ramène à la page précédente au lieu de fermer l'application.
+- 8 nouvelles couleurs pour les cours, accordées au bleu Yéki.

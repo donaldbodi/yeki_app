@@ -115,12 +115,12 @@ class YekiTheme {
 
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: _PageSurAmbiance(_GlissementLateral()),
+          TargetPlatform.android: _PageSurAmbiance(_FonduMontant()),
           TargetPlatform.iOS: _PageSurAmbiance(CupertinoPageTransitionsBuilder()),
           TargetPlatform.macOS: _PageSurAmbiance(CupertinoPageTransitionsBuilder()),
-          TargetPlatform.windows: _PageSurAmbiance(_GlissementLateral()),
-          TargetPlatform.linux: _PageSurAmbiance(_GlissementLateral()),
-          TargetPlatform.fuchsia: _PageSurAmbiance(_GlissementLateral()),
+          TargetPlatform.windows: _PageSurAmbiance(_FonduMontant()),
+          TargetPlatform.linux: _PageSurAmbiance(_FonduMontant()),
+          TargetPlatform.fuchsia: _PageSurAmbiance(_FonduMontant()),
         },
       ),
 
@@ -340,16 +340,17 @@ class _PageSurAmbiance extends PageTransitionsBuilder {
   ) => transition.buildTransitions(route, context, animation, secondaryAnimation, YkAmbiance(child: child));
 }
 
-/// La page glisse depuis la droite, sans fondu. Un fondu plein écran oblige à
-/// peindre toute la page à part puis à la recomposer à chaque image de la
-/// transition ; un déplacement ne coûte presque rien.
-class _GlissementLateral extends PageTransitionsBuilder {
-  const _GlissementLateral();
+/// La nouvelle page apparaît en fondu en montant légèrement (4 % de la
+/// hauteur) ; la page quittée ne bouge pas. Plus doux que le
+/// glissement latéral, sans le zoom plein écran d'origine (coûteux).
+class _FonduMontant extends PageTransitionsBuilder {
+  const _FonduMontant();
 
-  static final Animatable<Offset> _trajet = Tween<Offset>(
-    begin: const Offset(1, 0),
+  static final Animatable<double> _courbe = CurveTween(curve: Curves.easeOutCubic);
+  static final Animatable<Offset> _montee = Tween<Offset>(
+    begin: const Offset(0, 0.04),
     end: Offset.zero,
-  ).chain(CurveTween(curve: Curves.easeOutCubic));
+  ).chain(_courbe);
 
   @override
   Widget buildTransitions<T>(
@@ -358,5 +359,8 @@ class _GlissementLateral extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => SlideTransition(position: animation.drive(_trajet), child: child);
+  ) => FadeTransition(
+    opacity: animation.drive(_courbe),
+    child: SlideTransition(position: animation.drive(_montee), child: child),
+  );
 }

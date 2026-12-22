@@ -67,6 +67,10 @@ class _IAChatMessage {
   final int? tokensOutput;
   final int? coutXaf;
 
+  /// Réponse déjà donnée à un autre élève (même question, mêmes
+  /// conditions), facturée au prix minimum.
+  final bool reponsePartagee;
+
   const _IAChatMessage({
     this.id,
     required this.role,
@@ -80,6 +84,7 @@ class _IAChatMessage {
     this.tokensInput,
     this.tokensOutput,
     this.coutXaf,
+    this.reponsePartagee = false,
   });
 
   factory _IAChatMessage.fromJson(Map<String, dynamic> j) => _IAChatMessage(
@@ -412,6 +417,7 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> {
             tokensInput: data['tokens_input'],
             tokensOutput: data['tokens_output'],
             coutXaf: data['cout_xaf'] as int?,
+            reponsePartagee: data['reponse_partagee'] == true,
           ),
         );
         _solde = data['solde_restant'] as int? ?? _solde;
@@ -878,7 +884,9 @@ class _YekiIAChatPageState extends State<YekiIAChatPage> {
                               Padding(
                                 padding: EdgeInsets.only(top: YkSpacing.xs),
                                 child: Text(
-                                  'Coût : ${msg.coutXaf} FCFA',
+                                  msg.reponsePartagee
+                                      ? 'Réponse déjà disponible : ${msg.coutXaf} FCFA'
+                                      : 'Coût : ${msg.coutXaf} FCFA',
                                   style: YkTypography.caption(
                                     context,
                                   ).copyWith(color: YkColors.textTertiary(context)),

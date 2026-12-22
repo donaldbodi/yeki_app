@@ -124,8 +124,8 @@ void main() {
   });
 
   group('YkCourseColors', () {
-    test('la palette contient exactement les 12 couleurs du CDC', () {
-      expect(YkCourseColors.palette.length, 12);
+    test('la palette contient les 20 couleurs (12 du CDC et 8 ajoutées)', () {
+      expect(YkCourseColors.palette.length, 20);
     });
   });
 }
