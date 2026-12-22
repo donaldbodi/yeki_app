@@ -1,5 +1,2 @@
 Nouveautés de cette version :
-- Nouvelle animation entre les pages : la page apparaît en fondu, en montant légèrement.
-- Yéki IA : si votre question a déjà été posée dans les mêmes conditions, la réponse s'affiche tout de suite, au prix minimum.
-- Notifications et Portefeuille : le bouton retour ramène à la page précédente au lieu de fermer l'application.
-- 8 nouvelles couleurs pour les cours, accordées au bleu Yéki.
+- Retour à l'animation précédente entre les pages : la nouvelle page glisse depuis la droite.
