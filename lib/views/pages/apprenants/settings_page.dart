@@ -17,6 +17,7 @@ import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/features/comptes/presentation/comptes_lies_actions.dart';
 import 'package:yeki/repositories/auth_repository.dart';
+import 'package:yeki/widgets/documents_legaux.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -241,6 +242,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 SizedBox(height: YkSpacing.xs),
                 _tuile(context, icon: Icons.replay_rounded, titre: "Revoir l'introduction", onTap: () => context.goNamed(AppRoute.onboarding)),
+              ],
+            ),
+          ),
+          SizedBox(height: YkSpacing.md),
+          YkSection(
+            title: 'Informations légales',
+            child: Column(
+              children: [
+                _tuile(context, icon: Icons.gavel_rounded, titre: "Conditions d'utilisation", onTap: () => DocumentsLegaux.ouvrir(context, DocumentsLegaux.conditions)),
+                SizedBox(height: YkSpacing.xs),
+                _tuile(context, icon: Icons.privacy_tip_rounded, titre: 'Politique de confidentialité', onTap: () => DocumentsLegaux.ouvrir(context, DocumentsLegaux.confidentialite)),
               ],
             ),
           ),

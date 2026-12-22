@@ -19,6 +19,7 @@ import 'package:go_router/go_router.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/features/paiement/presentation/ouvrir_abonnement.dart';
 import 'package:yeki/models/exercice_models.dart';
 import 'package:yeki/views/pages/enseignants/interface_enseignant_page.dart' show RoleEnseignant;
 
@@ -43,6 +44,11 @@ class ExercicesCoursPage extends StatefulWidget {
   /// ex. `DetailCoursEnseignantPage`, sans cet en-tête).
   final double topPadding;
 
+  /// Élève sans abonnement au département : mêmes règles sur toutes les
+  /// plateformes (le serveur les applique aussi) — 1 étoile ouverts,
+  /// 2 étoiles visibles mais réservés aux abonnés, 3 et plus masqués.
+  final bool modeGratuit;
+
   const ExercicesCoursPage({
     super.key,
     required this.coursId,
@@ -53,6 +59,7 @@ class ExercicesCoursPage extends StatefulWidget {
     this.moduleId,
     this.leconId,
     this.topPadding = 0,
+    this.modeGratuit = false,
   });
 
   @override
@@ -93,6 +100,12 @@ class _ExercicesCoursPageState extends State<ExercicesCoursPage> {
   /// à la fois pour un exercice normal et pour un composant d'épreuve
   /// choisi depuis `_voirEpreuve` (qui n'a qu'un `id`/`titre`/`nb_questions`
   /// bruts, pas un `ExerciceListItem` complet).
+  static const _etoilesVisiblesGratuit = 2;
+  static const _etoilesOuvertesGratuit = 1;
+
+  bool _estVerrouille(ExerciceListItem exercice) =>
+      widget.modeGratuit && !_canEdit && exercice.etoiles > _etoilesOuvertesGratuit;
+
   void _ouvrirExercice(int exerciceId) {
     context
         .pushNamed(
@@ -324,11 +337,15 @@ class _ExercicesCoursPageState extends State<ExercicesCoursPage> {
             )
           else
             for (final exercice in exercices)
+              if (!widget.modeGratuit || exercice.etoiles <= _etoilesVisiblesGratuit)
               ExerciceCard(
                 exercice: exercice,
                 courseColor: widget.courseColor,
                 canEdit: _canEdit,
-                onTraiter: exercice.estEpreuve ? () => _voirEpreuve(exercice) : () => _ouvrirExercice(exercice.id),
+                verrouille: _estVerrouille(exercice),
+                onTraiter: _estVerrouille(exercice)
+                    ? () => ouvrirAbonnementPremium(context, coursId: int.parse(widget.coursId), coursNom: widget.coursTitre)
+                    : exercice.estEpreuve ? () => _voirEpreuve(exercice) : () => _ouvrirExercice(exercice.id),
                 onEdit: _canEdit ? () => _ouvrirFormulaire(existant: exercice) : null,
                 onQuestions: _canEdit ? () => _ouvrirQuestions(exercice) : null,
                 onViewEpreuve: exercice.estEpreuve ? () => _voirEpreuve(exercice) : null,

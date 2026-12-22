@@ -23,6 +23,8 @@ import 'package:yeki/widgets/bandeau_hors_ligne.dart';
 import 'package:yeki/core/design/components/containers/yk_brand_app_bar.dart';
 import 'package:yeki/core/design/components/media/yk_brand_logo.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/i18n/langue.dart';
+import 'package:yeki/core/utils/salutation.dart';
 import 'package:yeki/core/providers/current_user_provider.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
@@ -538,11 +540,14 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Bonjour, $_nomAffiche 👋',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: YkTypography.h4(context).copyWith(color: YkColors.textOnPrimary),
+            // Selon l'heure : la salutation était figée sur « Bonjour ».
+            SalutationVivante(
+              builder: (context, salutation) => Text(
+                '${tr(context, salutation)}, $_nomAffiche 👋',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: YkTypography.h4(context).copyWith(color: YkColors.textOnPrimary),
+              ),
             ),
             const SizedBox(height: 6),
             YkRoleChip(

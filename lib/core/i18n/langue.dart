@@ -185,6 +185,11 @@ const Map<String, String> _en = {
   'Continuer la lecture': 'Continue reading',
   'Prochaines échéances': 'Upcoming deadlines',
   'Bonjour': 'Hello',
+  'Bon après-midi': 'Good afternoon',
+  'Bonsoir': 'Good evening',
+  'Informations légales': 'Legal information',
+  "Conditions d'utilisation": 'Terms of use',
+  'Politique de confidentialité': 'Privacy policy',
   // Paramètres
   'Sécurité': 'Security',
   'Changer le mot de passe': 'Change password',

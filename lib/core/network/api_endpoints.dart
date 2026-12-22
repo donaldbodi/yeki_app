@@ -224,6 +224,7 @@ class PaiementEndpoints {
 
   static const String abonnementStatut = '/abonnement/statut/';
   static const String adminDashboardFinancier = '/admin/dashboard-financier/';
+  static const String adminGeneralParametresPaiement = '/admin-general/parametres-paiement/';
   static const String adminTransactions = '/admin/transactions/';
   static const String paiementsCinetpayInitier = '/paiements/cinetpay/initier/';
   static const String paiementsCinetpayNotify = '/paiements/cinetpay/notify/';

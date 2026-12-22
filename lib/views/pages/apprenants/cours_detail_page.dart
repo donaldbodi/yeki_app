@@ -21,13 +21,10 @@
 // pourcentage complété, calculés depuis `CoursRepository.modules()`
 // (mêmes données que `lecons_cours.dart` affiche déjà par leçon).
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
-import 'package:yeki/core/router/auth_state.dart';
-import 'package:yeki/repositories/paiement_repository.dart';
 import 'package:yeki/features/devoirs_cours/presentation/devoirs_cours_page.dart';
 import 'package:yeki/features/exercices_cours/presentation/exercices_cours_page.dart';
 import 'package:yeki/features/paiement/presentation/ouvrir_abonnement.dart';
@@ -110,23 +107,6 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
       if (!_tabController.indexIsChanging) setState(() {});
     });
     _chargerProgression();
-    if (kIsWeb && authState.value.role == 'apprenant') _verifierAbonnementWeb();
-  }
-
-  /// Version web : les cours sont réservés aux apprenants abonnés au
-  /// département (décision produit — pas de téléchargement possible sur
-  /// le web, donc rien à consulter une fois l'abonnement terminé).
-  /// `null` tant que non vérifié, ou si la vérification échoue (le serveur
-  /// protège de toute façon les contenus Premium).
-  bool? _abonneWeb;
-
-  Future<void> _verifierAbonnementWeb() async {
-    try {
-      final statut = await PaiementRepository().statutAbonnement(int.parse(widget.coursId));
-      if (mounted) setState(() => _abonneWeb = statut.actif);
-    } catch (_) {
-      // Vérification impossible (réseau) : pas de blocage côté interface.
-    }
   }
 
   Future<void> _chargerProgression() async {
@@ -299,15 +279,7 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
             ),
         ),
       ),
-      body: _abonneWeb == false
-          ? _buildPremiumLock(
-              context,
-              titre: 'Abonnement requis',
-              message:
-                  "Sur le site web, l'accès aux cours est réservé aux abonnés de ce département. "
-                  'Abonnez-vous pour continuer.',
-            )
-          : _buildTabViews(),
+      body: _buildTabViews(),
     );
   }
 
@@ -333,17 +305,18 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
           enseignantAvatarUrl: _enseignantAvatarUrl,
           topPadding: _headerHeight,
         ),
-        widget.isPremium
-            ? ExercicesCoursPage(
-                coursId: widget.coursId,
-                coursTitre: widget.titre,
-                onNaviguerForum: naviguerVersForumAvecQuestion,
-                courseColor: _courseColor,
-                moduleId: _exercicesModuleIdFiltre,
-                leconId: _exercicesLeconIdFiltre,
-                topPadding: _headerHeight,
-              )
-            : _buildPremiumLock(context),
+        // Exercices ouverts à tous : en mode gratuit, la page applique la
+        // règle des étoiles (le serveur aussi).
+        ExercicesCoursPage(
+          coursId: widget.coursId,
+          coursTitre: widget.titre,
+          onNaviguerForum: naviguerVersForumAvecQuestion,
+          courseColor: _courseColor,
+          moduleId: _exercicesModuleIdFiltre,
+          leconId: _exercicesLeconIdFiltre,
+          topPadding: _headerHeight,
+          modeGratuit: !widget.isPremium,
+        ),
         widget.isPremium
             ? DevoirsCoursPage(
                 coursId: widget.coursId,

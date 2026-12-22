@@ -25,6 +25,7 @@ import 'admin_general_controller.dart';
 import 'widgets/departements_tab.dart';
 import 'widgets/enseignants_tab.dart';
 import 'widgets/parcours_sheets.dart';
+import 'widgets/paiements_service_client_tab.dart';
 import 'widgets/parcours_tab.dart';
 import 'widgets/tous_cours_tab.dart';
 import 'widgets/transactions_tab.dart';
@@ -41,7 +42,7 @@ class _AdminGeneralPageState extends State<AdminGeneralPage> with SingleTickerPr
   late final AdminGeneralController _controller;
   late final TabController _tabController;
 
-  static const _onglets = ['Parcours', 'Départements', 'Vue globale', 'Enseignants', 'Tous les cours', 'Transactions'];
+  static const _onglets = ['Parcours', 'Départements', 'Vue globale', 'Enseignants', 'Tous les cours', 'Transactions', 'Paiements'];
 
   @override
   void initState() {
@@ -81,6 +82,7 @@ class _AdminGeneralPageState extends State<AdminGeneralPage> with SingleTickerPr
                     EnseignantsTab(controller: _controller),
                     TousCoursTab(controller: _controller),
                     TransactionsTab(controller: _controller),
+                    const PaiementsServiceClientTab(),
                   ],
                 ),
               ),

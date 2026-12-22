@@ -28,6 +28,7 @@ class ExerciceCard extends StatelessWidget {
     this.onQuestions,
     this.onViewEpreuve,
     this.onDelete,
+    this.verrouille = false,
   });
 
   final ExerciceListItem exercice;
@@ -38,6 +39,10 @@ class ExerciceCard extends StatelessWidget {
   final VoidCallback? onQuestions;
   final VoidCallback? onViewEpreuve;
   final VoidCallback? onDelete;
+
+  /// Mode gratuit : exercice visible mais réservé aux abonnés (2 étoiles).
+  /// Le bouton propose alors l'abonnement au lieu de « Traiter ».
+  final bool verrouille;
 
   @override
   Widget build(BuildContext context) {
@@ -143,8 +148,8 @@ class ExerciceCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 YkButton(
-                  label: 'Traiter',
-                  icon: Icons.play_arrow_rounded,
+                  label: verrouille ? 'Débloquer' : 'Traiter',
+                  icon: verrouille ? Icons.lock_rounded : Icons.play_arrow_rounded,
                   size: YkButtonSize.sm,
                   color: courseColor,
                   onPressed: onTraiter,

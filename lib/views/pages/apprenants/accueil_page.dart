@@ -31,6 +31,8 @@ import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/i18n/langue.dart';
+import 'package:yeki/core/utils/salutation.dart';
 import 'package:yeki/core/providers/current_user_provider.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/models/user_profile.dart';
@@ -101,12 +103,6 @@ class _AccueilPageState extends ConsumerState<AccueilPage> {
     });
   }
 
-  String get _salutation {
-    final heure = DateTime.now().hour;
-    if (heure < 12) return 'Bonjour';
-    if (heure < 18) return 'Bon après-midi';
-    return 'Bonsoir';
-  }
 
   Color _parseColor(String? hex) {
     if (hex == null || hex.isEmpty) return YkColors.accent(context);
@@ -157,9 +153,11 @@ class _AccueilPageState extends ConsumerState<AccueilPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '$_salutation 👋',
-          style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),
+        SalutationVivante(
+          builder: (context, salutation) => Text(
+            '${tr(context, salutation)} 👋',
+            style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),
+          ),
         ),
         Text(
           prenom.isEmpty ? 'Apprenant' : prenom,

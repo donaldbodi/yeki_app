@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/repositories/formation_repository.dart';
+import 'package:yeki/widgets/documents_legaux.dart';
 
 /// Étape 5/5 (ou 2/2 pour un enseignant) — résumé en lecture seule des
 /// étapes précédentes, avec un lien retour par section. Le bouton final
@@ -136,6 +137,8 @@ class EtapeConfirmation extends StatelessWidget {
               ),
             ),
           ),
+          SizedBox(height: YkSpacing.md),
+          const MentionDocumentsLegaux(),
         ],
       ),
     );

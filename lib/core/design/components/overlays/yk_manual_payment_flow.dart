@@ -356,12 +356,31 @@ class _YkManualPaymentFlowBodyState extends State<_YkManualPaymentFlowBody> {
 
   Widget _buildInstructions(BuildContext context) {
     final estOrange = _operateur == 'orange_money';
-    final ussdModele = estOrange ? widget.ussdOrange : widget.ussdMtn;
-    final ussd = _composerUssd(ussdModele);
-    final etapes = [
-      'Touchez le code USSD ci-dessus (ou copiez-le puis composez-le dans votre interface d\'appel).',
-      'Envoyez et notez l\'identifiant de transaction reçu par SMS — vous en aurez besoin à l\'étape suivante.',
-    ];
+    // Orange accepte un code complet (numéro et montant compris) ; MTN
+    // n'accepte que *126#, d'où les étapes détaillées avec le numéro à copier.
+    final ussd = estOrange ? _composerUssd(widget.ussdOrange) : _ussdMtn;
+    const smsId = "Notez l'identifiant de transaction reçu par SMS : il vous sera demandé à l'étape suivante.";
+    final List<Widget> etapes = estOrange
+        ? [
+            _texteEtape(context, "Touchez le code USSD ci-dessus (ou copiez-le et composez-le dans votre interface d'appel)."),
+            _texteEtape(context, 'Vérifiez le nom affiché, puis validez avec votre code secret.'),
+            _texteEtape(context, smsId),
+          ]
+        : [
+            _texteEtape(context, 'Tapez *126#.'),
+            _texteEtape(context, 'Tapez 1.'),
+            _texteEtape(context, 'Tapez 1.'),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _texteEtape(context, 'Entrez le numéro du Service Client :'),
+                SizedBox(height: YkSpacing.xs),
+                YkCopyableCode(label: 'Numéro MTN du Service Client', code: widget.numeroDepotMtn),
+              ],
+            ),
+            _texteEtape(context, 'Tapez 1 #, puis validez avec votre code PIN.'),
+            _texteEtape(context, smsId),
+          ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -419,18 +438,21 @@ class _YkManualPaymentFlowBodyState extends State<_YkManualPaymentFlowBody> {
               children: [
                 Text('${i + 1}.', style: YkTypography.bodyMd(context).copyWith(fontWeight: FontWeight.w700)),
                 SizedBox(width: YkSpacing.xs),
-                Expanded(
-                  child: Text(
-                    etapes[i],
-                    style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context)),
-                  ),
-                ),
+                Expanded(child: etapes[i]),
               ],
             ),
           ),
       ],
     );
   }
+
+  /// Code MTN : seul *126# est accepté (le serveur le fournit aussi).
+  String get _ussdMtn => widget.ussdMtn.trim().isEmpty ? '*126#' : widget.ussdMtn.trim();
+
+  Widget _texteEtape(BuildContext context, String texte) => Text(
+    texte,
+    style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context)),
+  );
 
   Widget _buildSaisie(BuildContext context) {
     if (_estRetrait) {

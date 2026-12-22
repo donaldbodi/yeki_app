@@ -15,6 +15,22 @@ class AdminGeneralRepository {
 
   AdminGeneralRepository({ApiClient? apiClient}) : _api = apiClient ?? ApiClient();
 
+  /// Numéros Orange Money / MTN MoMo du Service Client et nom affiché lors
+  /// de l'opération (`numero_depot_orange`, `numero_depot_mtn`,
+  /// `nom_affiche_depot`).
+  Future<Map<String, String>> parametresPaiement() async {
+    final data = await _api.get(PaiementEndpoints.adminGeneralParametresPaiement);
+    return _texte(data);
+  }
+
+  Future<Map<String, String>> modifierParametresPaiement(Map<String, String> valeurs) async {
+    final data = await _api.patch(PaiementEndpoints.adminGeneralParametresPaiement, data: valeurs);
+    return _texte(data);
+  }
+
+  static Map<String, String> _texte(dynamic data) =>
+      {for (final e in Map<String, dynamic>.from(data as Map).entries) e.key: '${e.value ?? ''}'};
+
   Future<AdminGeneralDashboard> dashboard() async {
     final data = await _api.get(AccountsEndpoints.adminGeneralDashboard);
     return AdminGeneralDashboard.fromJson(Map<String, dynamic>.from(data as Map));
