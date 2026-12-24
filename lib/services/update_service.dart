@@ -375,10 +375,7 @@ class UpdateService {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Yéki ${info.versionName}$taille', style: YkTypography.label(ctx)),
-              if (info.changelog.trim().isNotEmpty) ...[
-                SizedBox(height: YkSpacing.sm),
-                Text(info.changelog.trim(), style: YkTypography.bodySm(ctx)),
-              ],
+              // Le détail des nouveautés n'est plus affiché (demande produit).
               if (info.forceUpdate) ...[
                 SizedBox(height: YkSpacing.sm),
                 Text(
