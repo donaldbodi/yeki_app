@@ -14,6 +14,7 @@
 //   demande d'accès pour une formation restreinte).
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -366,7 +367,7 @@ class _MesDepartementsPageState extends State<MesDepartementsPage> {
                 onAction: _charger,
               )
             : RefreshIndicator(
-                onRefresh: _charger,
+                onRefresh: () => ApiClient.depuisReseau(_charger),
                 child: ListView(
                   padding: EdgeInsets.all(YkSpacing.md),
                   children: _tous.isEmpty ? _contenuVide(context) : _contenuListe(context),
@@ -684,7 +685,7 @@ class _DepartementModulesPageState extends State<DepartementModulesPage> {
                 onAction: _charger,
               )
             : RefreshIndicator(
-                onRefresh: _charger,
+                onRefresh: () => ApiClient.depuisReseau(_charger),
                 child: ListView(
                   padding: EdgeInsets.all(YkSpacing.md),
                   children: [

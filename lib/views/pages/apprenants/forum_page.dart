@@ -23,6 +23,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/services/images_hors_ligne.dart';
 import 'package:yeki/services/media_perso_service.dart';
 import 'package:go_router/go_router.dart';
@@ -373,7 +374,7 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
     if (evenement.type == 'like_modifie') return;
     // Regroupe les rafales d'événements en un seul rechargement.
     _rechargeDifferee?.cancel();
-    _rechargeDifferee = Timer(const Duration(seconds: 1), () => _loadQuestions(silent: true));
+    _rechargeDifferee = Timer(const Duration(seconds: 1), () => ApiClient.depuisReseau(() => _loadQuestions(silent: true)));
   }
 
   void _demarrerSondage() {
@@ -383,7 +384,7 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
     // WebSocket ouvert : le sondage ne sert plus que de filet, pour une coupure
     // réseau silencieuse que le socket mettrait longtemps à détecter.
     final periode = Duration(seconds: _tempsReelConnecte ? 60 : 8);
-    _poll = Timer.periodic(periode, (_) => _sonderActivite());
+    _poll = Timer.periodic(periode, (_) => ApiClient.depuisReseau(_sonderActivite));
   }
 
   String get _room => widget.preoccupationCoursId?.toString() ?? 'global';
@@ -561,7 +562,7 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
       child: RefreshIndicator(
         color: accent,
         backgroundColor: YkColors.surface(context),
-        onRefresh: () => _loadQuestions(),
+        onRefresh: () => ApiClient.depuisReseau(() => _loadQuestions()),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           padding: EdgeInsets.only(top: widget.topPadding, bottom: 100),
@@ -585,7 +586,7 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
             PreoccupationsEnAttente(
               coursId: widget.preoccupationCoursId,
               onModifier: _ouvrirBrouillon,
-              onEnvoyees: () => _loadQuestions(silent: true),
+              onEnvoyees: () => ApiClient.depuisReseau(() => _loadQuestions(silent: true)),
             ),
             if (!_composerVisible)
               Padding(

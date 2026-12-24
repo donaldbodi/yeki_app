@@ -24,6 +24,7 @@
 // dans `subtitle` (lignes "Clé : valeur").
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:intl/intl.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -199,7 +200,7 @@ class _HistoriquePageState extends State<HistoriquePage> {
               : _activites.isEmpty
                   ? _etatVide(context)
                   : RefreshIndicator(
-                      onRefresh: _chargerTout,
+                      onRefresh: () => ApiClient.depuisReseau(_chargerTout),
                       child: ListView(
                         padding: EdgeInsets.only(bottom: YkSpacing.xl),
                         children: [

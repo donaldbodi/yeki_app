@@ -17,6 +17,7 @@ class CoursCadreItem {
     required this.colorHex,
     required this.tauxCompletion,
     required this.nbApprenants,
+    this.nbInscrits = 0,
     required this.nbLecons,
     required this.nbDevoirs,
     this.enseignantPrincipalNom,
@@ -28,6 +29,9 @@ class CoursCadreItem {
   final String colorHex;
   final double tauxCompletion;
   final int nbApprenants;
+
+  /// Élèves ayant un abonnement en cours.
+  final int nbInscrits;
   final int nbLecons;
   final int nbDevoirs;
   final String? enseignantPrincipalNom;
@@ -41,6 +45,7 @@ class CoursCadreItem {
       colorHex: json['color_code']?.toString() ?? '#135F74',
       tauxCompletion: (json['taux_completion'] as num?)?.toDouble() ?? 0.0,
       nbApprenants: (json['nb_apprenants'] as num?)?.toInt() ?? 0,
+      nbInscrits: (json['nb_inscrits'] as num?)?.toInt() ?? 0,
       nbLecons: (json['nb_lecons'] as num?)?.toInt() ?? 0,
       nbDevoirs: (json['nb_devoirs'] as num?)?.toInt() ?? 0,
       enseignantPrincipalNom: ep is Map ? ep['nom']?.toString() : null,
@@ -55,6 +60,7 @@ class DepartementCadreDetail {
     required this.colorHex,
     required this.typeDepartement,
     required this.nbApprenants,
+    this.nbInscrits = 0,
     required this.prix,
     this.prixMensuel = 0,
     this.prixAnnuel = 0,
@@ -69,6 +75,9 @@ class DepartementCadreDetail {
   final String colorHex;
   final String typeDepartement;
   final int nbApprenants;
+
+  /// Élèves ayant un abonnement en cours.
+  final int nbInscrits;
   final int prix;
 
   /// Prix réels des abonnements (voir `prix_departement.dart`).
@@ -90,6 +99,7 @@ class DepartementCadreDetail {
       colorHex: json['couleur']?.toString() ?? '#135F74',
       typeDepartement: json['type_departement']?.toString() ?? 'cursus',
       nbApprenants: (json['nb_apprenants'] as num?)?.toInt() ?? 0,
+      nbInscrits: (json['nb_inscrits'] as num?)?.toInt() ?? 0,
       prix: (json['prix'] as num?)?.toInt() ?? 0,
       prixMensuel: (json['prix_mensuel'] as num?)?.toInt() ?? 0,
       prixAnnuel: (json['prix_annuel'] as num?)?.toInt() ?? 0,

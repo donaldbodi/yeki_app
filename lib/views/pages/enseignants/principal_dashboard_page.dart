@@ -7,6 +7,8 @@
 // quel, migré vers `Yk*`.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
+import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -22,6 +24,7 @@ class DashboardStats {
   final int nbLecons;
   final int nbDevoirs;
   final int nbApprenants;
+  final int nbInscrits;
   final double tauxRenduGlobal;
   final double moyenneGlobale;
   final int nbRetards;
@@ -31,6 +34,7 @@ class DashboardStats {
     required this.nbLecons,
     required this.nbDevoirs,
     required this.nbApprenants,
+    this.nbInscrits = 0,
     required this.tauxRenduGlobal,
     required this.moyenneGlobale,
     required this.nbRetards,
@@ -43,6 +47,7 @@ class DashboardStats {
       nbLecons: stats['nb_lecons'] as int? ?? 0,
       nbDevoirs: stats['nb_devoirs'] as int? ?? 0,
       nbApprenants: stats['nb_apprenants'] as int? ?? 0,
+      nbInscrits: stats['nb_inscrits'] as int? ?? 0,
       tauxRenduGlobal: (stats['taux_rendu_global'] as num? ?? 0).toDouble(),
       moyenneGlobale: (stats['moyenne_globale'] as num? ?? 0).toDouble(),
       nbRetards: stats['nb_retards'] as int? ?? 0,
@@ -316,6 +321,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
               stats: [
                 ('${stats.nbCours}', 'Cours'),
                 ('${stats.nbApprenants}', 'Apprenants'),
+                ('${stats.nbInscrits}', 'Inscrits'),
                 ('${stats.nbLecons}', 'Leçons'),
               ],
             ),
@@ -333,7 +339,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
       return YkEmptyState(icon: Icons.book_outlined, title: 'Aucun cours assigné', message: 'Les cours vous seront attribués par votre cadre.');
     }
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: ListView.separated(
         padding: EdgeInsets.all(YkSpacing.md),
         itemCount: _cours.length,
@@ -382,7 +388,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
             children: [
               YkMetric(icon: Icons.article_rounded, color: YkColors.info, label: '${c['nb_lecons'] ?? 0} leçons'),
               YkMetric(icon: Icons.assignment_rounded, color: YkColors.warning, label: '${c['nb_devoirs'] ?? 0} devoirs'),
-              YkMetric(icon: Icons.people_rounded, color: YkColors.success, label: '${c['nb_apprenants'] ?? 0} élèves'),
+              YkMetric(icon: Icons.people_rounded, color: YkColors.success, label: libelleApprenantsInscrits(c['nb_apprenants'], c['nb_inscrits'])),
             ],
           ),
           Theme(
@@ -431,7 +437,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
   Widget _tabSuivi(BuildContext context) {
     final stats = _stats;
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: SingleChildScrollView(
         padding: EdgeInsets.all(YkSpacing.md),
         child: Column(
@@ -636,6 +642,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
             cards: [
               YkStatCard(value: '${stats.nbCours}', label: 'Cours', icon: Icons.book),
               YkStatCard(value: '${stats.nbApprenants}', label: 'Apprenants', icon: Icons.people),
+              YkStatCard(value: '${stats.nbInscrits}', label: 'Inscrits', icon: Icons.how_to_reg_rounded),
               YkStatCard(value: '${stats.nbLecons}', label: 'Leçons', icon: Icons.article),
               YkStatCard(value: '${stats.nbDevoirs}', label: 'Devoirs', icon: Icons.assignment_outlined),
             ],

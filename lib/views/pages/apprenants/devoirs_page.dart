@@ -13,6 +13,7 @@
 // `http` direct), pas la logique de repli hors-ligne elle-même.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -330,7 +331,7 @@ class _DevoirsPageState extends State<DevoirsPage> {
                 onAction: _charger,
               )
             : RefreshIndicator(
-                onRefresh: () => _charger(silent: true),
+                onRefresh: () => ApiClient.depuisReseau(() => _charger(silent: true)),
                 child: ListView(
                   padding: EdgeInsets.all(YkSpacing.md),
                   children: [

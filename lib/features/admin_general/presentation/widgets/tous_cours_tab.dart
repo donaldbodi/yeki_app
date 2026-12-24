@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
+import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -30,7 +32,7 @@ class TousCoursTab extends StatelessWidget {
       return const YkEmptyState(title: 'Aucun cours créé', message: '', icon: Icons.book_outlined);
     }
     return RefreshIndicator(
-      onRefresh: controller.chargerTousLesCours,
+      onRefresh: () => ApiClient.depuisReseau(controller.chargerTousLesCours),
       child: ListView.builder(
         padding: EdgeInsets.all(YkSpacing.md),
         itemCount: controller.tousLesCours.length,
@@ -60,7 +62,7 @@ class TousCoursTab extends StatelessWidget {
                       children: [
                         Text(c.titre, style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
                         Text(
-                          '${c.niveau} · ${c.nbApprenants} apprenants · ${c.nbLecons} leçons',
+                          '${c.niveau} · ${libelleApprenantsInscrits(c.nbApprenants, c.nbInscrits)} · ${c.nbLecons} leçons',
                           style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
                         ),
                       ],

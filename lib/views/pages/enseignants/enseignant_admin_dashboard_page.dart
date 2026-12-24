@@ -12,6 +12,8 @@
 // formulaire piloté par un paramètre `existant`).
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
+import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -204,7 +206,8 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
         stats: [
           ('${_stats['nb_departements'] ?? _departements.length}', 'Départements'),
           ('${_stats['nb_cours'] ?? 0}', 'Cours'),
-          ('${_stats['nb_apprenants'] ?? 0}', 'Inscrits'),
+          ('${_stats['nb_apprenants'] ?? 0}', 'Apprenants'),
+          ('${_stats['nb_inscrits'] ?? 0}', 'Inscrits'),
         ],
       ),
       tabController: _tabCtrl,
@@ -220,7 +223,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
 
   Widget _tabDepartements(BuildContext context) {
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: ListView(
         padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         children: [
@@ -286,9 +289,11 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
             children: [
               _quickStat(context, '${_stats['nb_cours'] ?? 0}', 'cours'),
               SizedBox(width: YkSpacing.md),
-              _quickStat(context, '${_stats['nb_apprenants'] ?? 0}', 'inscrits'),
+              _quickStat(context, '${_stats['nb_apprenants'] ?? 0}', 'apprenants'),
               SizedBox(width: YkSpacing.md),
-              _quickStat(context, '${_stats['nb_enseignants'] ?? 0}', 'cadres'),
+              _quickStat(context, '${_stats['nb_inscrits'] ?? 0}', 'inscrits'),
+              SizedBox(width: YkSpacing.md),
+              _quickStat(context, '${_stats['nb_enseignants'] ?? 0}', 'enseignants'),
             ],
           ),
         ],
@@ -368,7 +373,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
             runSpacing: YkSpacing.xs,
             children: [
               YkMetric(icon: Icons.book_outlined, color: YkColors.textSecondary(context), label: '${dept['nb_cours'] ?? 0} cours'),
-              YkMetric(icon: Icons.people_outline, color: YkColors.textSecondary(context), label: '${dept['nb_inscrits'] ?? 0} inscrits'),
+              YkMetric(icon: Icons.people_outline, color: YkColors.textSecondary(context), label: libelleApprenantsInscrits(dept['nb_apprenants'], dept['nb_inscrits'])),
             ],
           ),
         ],
@@ -381,7 +386,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
       return YkEmptyState(icon: Icons.person_outline_rounded, title: 'Aucun enseignant cadre', message: '');
     }
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         itemCount: _cadres.length,
@@ -424,8 +429,9 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
             cards: [
               YkStatCard(value: '${_stats['nb_departements'] ?? _departements.length}', label: 'Départements', icon: Icons.domain),
               YkStatCard(value: '${_stats['nb_cours'] ?? 0}', label: 'Cours', icon: Icons.book),
-              YkStatCard(value: '${_stats['nb_apprenants'] ?? 0}', label: 'Inscrits', icon: Icons.people),
-              YkStatCard(value: '${_stats['nb_enseignants'] ?? 0}', label: 'Cadres', icon: Icons.person_outline),
+              YkStatCard(value: '${_stats['nb_apprenants'] ?? 0}', label: 'Apprenants', icon: Icons.people),
+              YkStatCard(value: '${_stats['nb_inscrits'] ?? 0}', label: 'Inscrits', icon: Icons.how_to_reg_rounded),
+              YkStatCard(value: '${_stats['nb_enseignants'] ?? 0}', label: 'Enseignants', icon: Icons.person_outline),
             ],
           ),
           if (_departements.isNotEmpty) ...[
@@ -457,7 +463,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
           return YkEmptyState(icon: Icons.book_outlined, title: 'Aucun cours créé dans ce parcours', message: '');
         }
         return RefreshIndicator(
-          onRefresh: _charger,
+          onRefresh: () => ApiClient.depuisReseau(_charger),
           child: ListView.separated(
             padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
             itemCount: cours.length,
@@ -487,7 +493,7 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(cours['titre'] ?? 'Sans titre', style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
-                Text('${cours['niveau'] ?? 'Niveau non spécifié'} · ${cours['nb_apprenants'] ?? 0} apprenants', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
+                Text('${cours['niveau'] ?? 'Niveau non spécifié'} · ${libelleApprenantsInscrits(cours['nb_apprenants'], cours['nb_inscrits'])}', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
                 if (cours['departement'] != null)
                   Text('Département : ${cours['departement']}', style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context))),
               ],

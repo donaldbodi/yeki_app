@@ -26,6 +26,7 @@
 //   (règle 3) ; construire un vrai système est un chantier séparé
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -123,7 +124,7 @@ class _AccueilPageState extends ConsumerState<AccueilPage> {
         child: _loading
             ? Padding(padding: EdgeInsets.all(YkSpacing.md), child: YkSkeleton.list(itemCount: 4, itemHeight: 96))
             : RefreshIndicator(
-                onRefresh: _charger,
+                onRefresh: () => ApiClient.depuisReseau(_charger),
                 child: ListView(
                   padding: EdgeInsets.all(YkSpacing.md),
                   children: [

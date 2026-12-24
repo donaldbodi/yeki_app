@@ -28,6 +28,7 @@ class DashboardStats {
     required this.nbDepartements,
     required this.nbCours,
     required this.nbApprenants,
+    this.nbInscrits = 0,
     required this.nbEnseignants,
     required this.nbLecons,
   });
@@ -36,6 +37,9 @@ class DashboardStats {
   final int nbDepartements;
   final int nbCours;
   final int nbApprenants;
+
+  /// Élèves ayant un abonnement en cours.
+  final int nbInscrits;
   final int nbEnseignants;
   final int nbLecons;
 
@@ -44,6 +48,7 @@ class DashboardStats {
     nbDepartements: (json['nb_departements'] as num?)?.toInt() ?? 0,
     nbCours: (json['nb_cours'] as num?)?.toInt() ?? 0,
     nbApprenants: (json['nb_apprenants'] as num?)?.toInt() ?? 0,
+    nbInscrits: (json['nb_inscrits'] as num?)?.toInt() ?? 0,
     nbEnseignants: (json['nb_enseignants'] as num?)?.toInt() ?? 0,
     nbLecons: (json['nb_lecons'] as num?)?.toInt() ?? 0,
   );
@@ -56,6 +61,7 @@ class ParcoursAdmin {
     required this.typeParcours,
     required this.nbDepartements,
     required this.nbApprenants,
+    this.nbInscrits = 0,
     required this.nbCours,
     required this.tauxMoyen,
     this.enseignantAdmin,
@@ -66,6 +72,9 @@ class ParcoursAdmin {
   final String typeParcours;
   final int nbDepartements;
   final int nbApprenants;
+
+  /// Élèves ayant un abonnement en cours.
+  final int nbInscrits;
   final int nbCours;
   final double tauxMoyen;
   final AdminEnseignantRef? enseignantAdmin;
@@ -76,6 +85,7 @@ class ParcoursAdmin {
     typeParcours: json['type_parcours'] as String? ?? 'autre',
     nbDepartements: (json['nb_departements'] as num?)?.toInt() ?? 0,
     nbApprenants: (json['nb_apprenants'] as num?)?.toInt() ?? 0,
+    nbInscrits: (json['nb_inscrits'] as num?)?.toInt() ?? 0,
     nbCours: (json['nb_cours'] as num?)?.toInt() ?? 0,
     tauxMoyen: (json['taux_moyen'] as num?)?.toDouble() ?? 0.0,
     enseignantAdmin: json['enseignant_admin'] != null
@@ -92,6 +102,7 @@ class DepartementAdmin {
     this.parcoursId,
     required this.nbCours,
     required this.nbApprenants,
+    this.nbInscrits = 0,
     required this.tauxMoyen,
     this.cadre,
   });
@@ -102,6 +113,9 @@ class DepartementAdmin {
   final int? parcoursId;
   final int nbCours;
   final int nbApprenants;
+
+  /// Élèves ayant un abonnement en cours.
+  final int nbInscrits;
   final double tauxMoyen;
   final AdminEnseignantRef? cadre;
 
@@ -112,6 +126,7 @@ class DepartementAdmin {
     parcoursId: json['parcours_id'] as int?,
     nbCours: (json['nb_cours'] as num?)?.toInt() ?? 0,
     nbApprenants: (json['nb_apprenants'] as num?)?.toInt() ?? 0,
+    nbInscrits: (json['nb_inscrits'] as num?)?.toInt() ?? 0,
     tauxMoyen: (json['taux_moyen'] as num?)?.toDouble() ?? 0.0,
     cadre: json['cadre'] != null
         ? AdminEnseignantRef.fromJson(Map<String, dynamic>.from(json['cadre'] as Map))
@@ -233,6 +248,7 @@ class CoursAdmin {
     required this.niveau,
     required this.colorCode,
     required this.nbApprenants,
+    this.nbInscrits = 0,
     required this.nbLecons,
     required this.nbDevoirs,
   });
@@ -242,6 +258,9 @@ class CoursAdmin {
   final String niveau;
   final String colorCode;
   final int nbApprenants;
+
+  /// Élèves ayant un abonnement en cours.
+  final int nbInscrits;
   final int nbLecons;
   final int nbDevoirs;
 
@@ -251,6 +270,7 @@ class CoursAdmin {
     niveau: json['niveau'] as String? ?? '',
     colorCode: json['color_code'] as String? ?? '#008080',
     nbApprenants: (json['nb_apprenants'] as num?)?.toInt() ?? 0,
+    nbInscrits: (json['nb_inscrits'] as num?)?.toInt() ?? 0,
     nbLecons: (json['nb_lecons'] as num?)?.toInt() ?? 0,
     nbDevoirs: (json['nb_devoirs'] as num?)?.toInt() ?? 0,
   );

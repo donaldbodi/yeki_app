@@ -9,6 +9,7 @@
 // `AppRoute.devoirGererEnseignant` — jamais accessible côté apprenant.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -193,7 +194,7 @@ class _DevoirsCoursPageState extends State<DevoirsCoursPage> {
   Widget _buildListe(BuildContext context) {
     final devoirs = _controller.devoirs;
     return RefreshIndicator(
-      onRefresh: _controller.charger,
+      onRefresh: () => ApiClient.depuisReseau(_controller.charger),
       child: ListView(
         padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md + widget.topPadding, YkSpacing.md, YkSpacing.md),
         physics: const AlwaysScrollableScrollPhysics(),

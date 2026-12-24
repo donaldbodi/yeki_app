@@ -18,6 +18,7 @@
 // sélecteur de période au-dessus du classement.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:intl/intl.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -110,7 +111,7 @@ class _ClassementDepartementPageState extends State<ClassementDepartementPage> {
           : _erreur != null
               ? YkEmptyState(icon: Icons.error_outline_rounded, title: 'Erreur', message: _erreur!, actionLabel: 'Réessayer', onAction: _charger)
               : RefreshIndicator(
-                  onRefresh: _charger,
+                  onRefresh: () => ApiClient.depuisReseau(_charger),
                   child: ListView(
                     padding: EdgeInsets.all(YkSpacing.md),
                     children: [

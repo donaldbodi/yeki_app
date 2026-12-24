@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/repositories/auth_repository.dart';
 import 'package:yeki/repositories/notification_repository.dart';
 import 'package:yeki/services/cache_api_service.dart';
@@ -238,6 +239,7 @@ class AuthStateNotifier extends ValueNotifier<YekiAuthSnapshot> {
     } catch (_) {}
     await _deleteSecureToken();
     // Données hors ligne propres au compte : effacées à la déconnexion.
+    ApiClient.viderCache();
     try {
       await CacheApiService.vider();
       await MediaPersoService.vider();

@@ -4,8 +4,13 @@
 // appliquée par un lint) : les 48+ fichiers qui l'utilisent encore
 // directement migreront progressivement, à la refonte de leur écran.
 
+import 'dart:async';
+import 'dart:collection';
+
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, debugPrint;
+
+import 'package:yeki/services/cache_api_service.dart';
 
 import '../constants/api_constants.dart';
 import 'api_exception.dart';
@@ -95,18 +100,125 @@ class ApiClient {
     }
   }
 
+  // ── Affichage instantané (« comme WhatsApp ») ──────────────────────────
+  // Une page déjà vue s'affiche tout de suite avec la dernière réponse connue
+  // (mémoire, sinon téléphone), pendant qu'une requête en arrière-plan met
+  // cette réponse à jour pour la visite suivante. Toute écriture (POST, PUT,
+  // PATCH, DELETE) vide la mémoire : après une action de l'utilisateur, les
+  // données relues sont toujours fraîches. Le geste « tirer pour actualiser »
+  // et les sondages passent par [depuisReseau] et lisent toujours le serveur.
+
+  static const _zoneReseau = #yekiDepuisReseau;
+  static const _entreesMax = 400;
+  static final LinkedHashMap<String, dynamic> _memoire = LinkedHashMap<String, dynamic>();
+  static final Set<String> _rafraichissements = <String>{};
+
+  /// Augmente à chaque écriture : une réponse partie avant ne doit pas
+  /// remettre en mémoire des données d'avant l'écriture.
+  static int _generation = 0;
+
+  /// Réponses gardées sur le téléphone lors d'une session précédente :
+  /// utilisables tant qu'aucune écriture n'a eu lieu dans cette session.
+  static bool _ecritureDansLaSession = false;
+
+  /// Toujours lus sur le serveur : jetons, argent, statut d'abonnement,
+  /// épreuves chronométrées, mises à jour de l'app, validations du Service Client.
+  static final _toujoursFrais = <RegExp>[
+    RegExp(r'^/auth/'),
+    RegExp(r'^/paiements/'),
+    RegExp(r'^/abonnement'),
+    RegExp(r'^/wallet/'),
+    RegExp(r'^/retraits/'),
+    RegExp(r'^/service-client/'),
+    RegExp(r'^/(app/version|check-update|latest-version)/'),
+    RegExp(r'/demarrer/'),
+    RegExp(r'^/(exercices|devoirs|olympiades)/.*(questions|resultat)/'),
+  ];
+
+  /// Exécute [action] en lisant toujours le serveur (tirer pour actualiser,
+  /// sondages périodiques).
+  static Future<T> depuisReseau<T>(Future<T> Function() action) =>
+      runZoned(action, zoneValues: {_zoneReseau: true});
+
+  /// À la déconnexion ou au changement de compte.
+  static void viderCache() {
+    _memoire.clear();
+    _generation++;
+  }
+
+  static bool _instantanePossible(String chemin, Options? options) =>
+      Zone.current[_zoneReseau] != true &&
+      options?.responseType == null &&
+      !_toujoursFrais.any((r) => r.hasMatch(chemin));
+
+  static void _memoriser(String cle, dynamic donnees) {
+    if (!(donnees is Map || donnees is List)) return;
+    _memoire.remove(cle);
+    _memoire[cle] = donnees;
+    if (_memoire.length > _entreesMax) _memoire.remove(_memoire.keys.first);
+  }
+
+  void _rafraichirEnFond(String chemin, Map<String, dynamic>? query, String cle) {
+    if (!_rafraichissements.add(cle)) return;
+    final generation = _generation;
+    _send(() => _dio.get(chemin, queryParameters: query)).then(
+      (donnees) {
+        if (generation == _generation) _memoriser(cle, donnees);
+      },
+      onError: (_) {},
+    ).whenComplete(() => _rafraichissements.remove(cle));
+  }
+
+  void _apresEcriture() {
+    _ecritureDansLaSession = true;
+    viderCache();
+  }
+
+  Future<dynamic> _ecrire(Future<dynamic> Function() envoi) async {
+    _apresEcriture();
+    try {
+      return await envoi();
+    } finally {
+      // Une lecture partie pendant l'écriture ne doit pas être gardée.
+      _apresEcriture();
+    }
+  }
+
   Future<dynamic> get(
     String path, {
     Map<String, dynamic>? query,
     Options? options,
     CancelToken? cancelToken,
-  }) =>
-      _send(() => _dio.get(
-            _normalize(path),
-            queryParameters: query,
-            options: options,
-            cancelToken: cancelToken,
-          ));
+  }) async {
+    final chemin = _normalize(path);
+    final instantane = _instantanePossible(chemin, options);
+    final cle = CacheApiService.cle(chemin, query ?? const {});
+    if (instantane) {
+      if (_memoire.containsKey(cle)) {
+        final connue = _memoire[cle];
+        _memoriser(cle, connue);
+        _rafraichirEnFond(chemin, query, cle);
+        return connue;
+      }
+      if (!kIsWeb && !_ecritureDansLaSession) {
+        final surTelephone = await CacheApiService.lire(cle).catchError((_) => null);
+        if (surTelephone != null) {
+          _memoriser(cle, surTelephone);
+          _rafraichirEnFond(chemin, query, cle);
+          return surTelephone;
+        }
+      }
+    }
+    final generation = _generation;
+    final donnees = await _send(() => _dio.get(
+          chemin,
+          queryParameters: query,
+          options: options,
+          cancelToken: cancelToken,
+        ));
+    if (instantane && generation == _generation) _memoriser(cle, donnees);
+    return donnees;
+  }
 
   Future<dynamic> post(
     String path, {
@@ -115,13 +227,13 @@ class ApiClient {
     Options? options,
     CancelToken? cancelToken,
   }) =>
-      _send(() => _dio.post(
+      _ecrire(() => _send(() => _dio.post(
             _normalize(path),
             data: data,
             queryParameters: query,
             options: options,
             cancelToken: cancelToken,
-          ));
+          )));
 
   Future<dynamic> put(
     String path, {
@@ -130,13 +242,13 @@ class ApiClient {
     Options? options,
     CancelToken? cancelToken,
   }) =>
-      _send(() => _dio.put(
+      _ecrire(() => _send(() => _dio.put(
             _normalize(path),
             data: data,
             queryParameters: query,
             options: options,
             cancelToken: cancelToken,
-          ));
+          )));
 
   Future<dynamic> patch(
     String path, {
@@ -145,13 +257,13 @@ class ApiClient {
     Options? options,
     CancelToken? cancelToken,
   }) =>
-      _send(() => _dio.patch(
+      _ecrire(() => _send(() => _dio.patch(
             _normalize(path),
             data: data,
             queryParameters: query,
             options: options,
             cancelToken: cancelToken,
-          ));
+          )));
 
   Future<dynamic> delete(
     String path, {
@@ -160,13 +272,13 @@ class ApiClient {
     Options? options,
     CancelToken? cancelToken,
   }) =>
-      _send(() => _dio.delete(
+      _ecrire(() => _send(() => _dio.delete(
             _normalize(path),
             data: data,
             queryParameters: query,
             options: options,
             cancelToken: cancelToken,
-          ));
+          )));
 
   /// Dispatch générique par méthode HTTP (chaîne) — sert `OfflineService`/
   /// `SyncService`, qui stockent la méthode d'une action en attente comme

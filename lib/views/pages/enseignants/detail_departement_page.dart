@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/formation_repository.dart';
 import 'package:yeki/views/pages/enseignants/departement_models.dart';
@@ -165,7 +166,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
                     children: [
                       _statBadge('${dept.cours.length} cours', Icons.book_rounded),
                       SizedBox(width: YkSpacing.sm),
-                      _statBadge('${dept.nbApprenants} apprenants', Icons.people_rounded),
+                      _statBadge(libelleApprenantsInscrits(dept.nbApprenants, dept.nbInscrits), Icons.people_rounded),
                     ],
                   ),
                 ],
@@ -302,7 +303,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
             spacing: YkSpacing.md,
             runSpacing: YkSpacing.xs,
             children: [
-              YkMetric(icon: Icons.people_rounded, color: couleur, label: '${cours.nbApprenants} apprenants'),
+              YkMetric(icon: Icons.people_rounded, color: couleur, label: libelleApprenantsInscrits(cours.nbApprenants, cours.nbInscrits)),
               YkMetric(icon: Icons.play_lesson_rounded, color: couleur, label: '${cours.nbLecons} leçons'),
               YkMetric(icon: Icons.assignment_rounded, color: couleur, label: '${cours.nbDevoirs} devoirs'),
             ],
@@ -370,6 +371,8 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
               Expanded(child: _statCard(context, 'Devoirs', '$totalDevoirs', Icons.assignment_rounded, accent)),
               SizedBox(width: YkSpacing.sm),
               Expanded(child: _statCard(context, 'Apprenants', '${dept.nbApprenants}', Icons.people_rounded, accent)),
+              SizedBox(width: YkSpacing.sm),
+              Expanded(child: _statCard(context, 'Inscrits', '${dept.nbInscrits}', Icons.how_to_reg_rounded, accent)),
             ],
           ),
         ],

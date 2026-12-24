@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
+import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -37,7 +39,7 @@ class ParcoursTab extends StatelessWidget {
       );
     }
     return RefreshIndicator(
-      onRefresh: controller.chargerDashboard,
+      onRefresh: () => ApiClient.depuisReseau(controller.chargerDashboard),
       child: ListView.builder(
         padding: EdgeInsets.all(YkSpacing.md),
         itemCount: parcours.length,
@@ -76,7 +78,7 @@ class _ParcoursCard extends StatelessWidget {
                   children: [
                     Text(parcours.nom, style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
                     Text(
-                      '${parcours.nbDepartements} départements · ${parcours.nbApprenants} apprenants',
+                      '${parcours.nbDepartements} départements · ${libelleApprenantsInscrits(parcours.nbApprenants, parcours.nbInscrits)}',
                       style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
                     ),
                   ],

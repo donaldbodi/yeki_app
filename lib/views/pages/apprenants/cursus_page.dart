@@ -11,6 +11,7 @@
 // `YekiColors`/`YekiTextStyles`/`YekiButton`/glassmorphism codée en dur).
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
@@ -87,7 +88,7 @@ class _CursusPageState extends State<CursusPage> {
                 onAction: _charger,
               )
             : RefreshIndicator(
-                onRefresh: _charger,
+                onRefresh: () => ApiClient.depuisReseau(_charger),
                 child: ListView(
                   padding: EdgeInsets.all(YkSpacing.md),
                   children: [

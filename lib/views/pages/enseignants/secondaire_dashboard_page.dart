@@ -6,6 +6,8 @@
 // dashboard le plus simple des 4 (lecture seule, sans FAB ni action).
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
+import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -25,6 +27,7 @@ class SecondaireCours {
   final int nbLecons;
   final int nbDevoirs;
   final int nbApprenants;
+  final int nbInscrits;
   final double tauxCompletion;
   final String? departementNom;
 
@@ -38,6 +41,7 @@ class SecondaireCours {
     this.nbLecons = 0,
     this.nbDevoirs = 0,
     this.nbApprenants = 0,
+    this.nbInscrits = 0,
     this.tauxCompletion = 0.0,
     this.departementNom,
   });
@@ -53,6 +57,7 @@ class SecondaireCours {
       nbLecons: json['nb_lecons'] as int? ?? 0,
       nbDevoirs: json['nb_devoirs'] as int? ?? 0,
       nbApprenants: json['nb_apprenants'] as int? ?? 0,
+      nbInscrits: json['nb_inscrits'] as int? ?? 0,
       tauxCompletion: (json['taux_completion'] as num? ?? 0).toDouble(),
       departementNom: json['departement'] is Map
           ? json['departement']['nom'] as String?
@@ -161,7 +166,7 @@ class _SecondaireDashboardPageState extends State<SecondaireDashboardPage> with 
       );
     }
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: ListView.separated(
         padding: EdgeInsets.all(YkSpacing.md),
         itemCount: _cours.length,
@@ -202,7 +207,7 @@ class _SecondaireDashboardPageState extends State<SecondaireDashboardPage> with 
             children: [
               YkMetric(icon: Icons.article_rounded, color: YkColors.info, label: '${cours.nbLecons} leçons'),
               YkMetric(icon: Icons.assignment_rounded, color: YkColors.warning, label: '${cours.nbDevoirs} devoirs'),
-              YkMetric(icon: Icons.people_rounded, color: YkColors.success, label: '${cours.nbApprenants} apprenants'),
+              YkMetric(icon: Icons.people_rounded, color: YkColors.success, label: libelleApprenantsInscrits(cours.nbApprenants, cours.nbInscrits)),
             ],
           ),
           if (cours.tauxCompletion > 0) ...[
@@ -228,7 +233,7 @@ class _SecondaireDashboardPageState extends State<SecondaireDashboardPage> with 
     final nbDevoirs = _stats['nb_devoirs'] ?? 0;
 
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: SingleChildScrollView(
         padding: EdgeInsets.all(YkSpacing.md),
         child: Column(
@@ -238,6 +243,7 @@ class _SecondaireDashboardPageState extends State<SecondaireDashboardPage> with 
               cards: [
                 YkStatCard(value: '$nbCours', label: 'Cours assignés', icon: Icons.book_outlined),
                 YkStatCard(value: '$nbApprenants', label: 'Apprenants', icon: Icons.people_outline),
+                YkStatCard(value: '${_stats['nb_inscrits'] ?? 0}', label: 'Inscrits', icon: Icons.how_to_reg_rounded),
                 YkStatCard(value: '$nbLecons', label: 'Leçons', icon: Icons.article_outlined),
                 YkStatCard(value: '$nbDevoirs', label: 'Devoirs', icon: Icons.assignment_outlined),
               ],
@@ -264,7 +270,7 @@ class _SecondaireDashboardPageState extends State<SecondaireDashboardPage> with 
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(c.titre, style: YkTypography.bodyMd(context).copyWith(color: YkColors.textPrimary(context))),
-                                  Text('${c.nbLecons} leçons · ${c.nbDevoirs} devoirs · ${c.nbApprenants} apprenants', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
+                                  Text('${c.nbLecons} leçons · ${c.nbDevoirs} devoirs · ${libelleApprenantsInscrits(c.nbApprenants, c.nbInscrits)}', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
                                 ],
                               ),
                             ),

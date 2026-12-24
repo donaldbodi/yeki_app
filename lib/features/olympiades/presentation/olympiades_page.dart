@@ -14,6 +14,7 @@
 // AUCUN paiement — bug bloquant pour toute olympiade payante).
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -127,7 +128,7 @@ class _OlympiadesPageState extends State<OlympiadesPage> {
     final enCours = toutes.where((o) => o.statut == 'en_cours').length;
     final inscrit = toutes.where((o) => o.estInscrit).length;
     return RefreshIndicator(
-      onRefresh: _controller.charger,
+      onRefresh: () => ApiClient.depuisReseau(_controller.charger),
       child: ListView(
         padding: EdgeInsets.all(YkSpacing.md),
         children: [

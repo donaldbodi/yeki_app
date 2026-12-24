@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
@@ -31,7 +32,7 @@ class VueGlobaleTab extends StatelessWidget {
     if (stats == null) return const SizedBox.shrink();
 
     return RefreshIndicator(
-      onRefresh: controller.chargerDashboard,
+      onRefresh: () => ApiClient.depuisReseau(controller.chargerDashboard),
       child: ListView(
         padding: EdgeInsets.all(YkSpacing.md),
         children: [
@@ -49,6 +50,7 @@ class VueGlobaleTab extends StatelessWidget {
               YkStatCard(value: '${stats.nbDepartements}', label: 'Départements', icon: Icons.domain),
               YkStatCard(value: '${stats.nbCours}', label: 'Cours', icon: Icons.book),
               YkStatCard(value: '${stats.nbApprenants}', label: 'Apprenants', icon: Icons.people),
+              YkStatCard(value: '${stats.nbInscrits}', label: 'Inscrits', icon: Icons.how_to_reg_rounded),
               YkStatCard(value: '${stats.nbEnseignants}', label: 'Enseignants', icon: Icons.person_outline),
               YkStatCard(value: '${stats.nbLecons}', label: 'Leçons', icon: Icons.play_lesson),
             ],
@@ -115,6 +117,7 @@ class VueGlobaleTab extends StatelessWidget {
         ('${stats.nbParcours}', 'Parcours'),
         ('${stats.nbDepartements}', 'Départements'),
         ('${stats.nbApprenants}', 'Apprenants'),
+        ('${stats.nbInscrits}', 'Inscrits'),
       ],
     );
   }

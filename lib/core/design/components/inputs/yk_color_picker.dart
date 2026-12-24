@@ -67,8 +67,11 @@ class _Swatch extends StatelessWidget {
       label: swatch.nom,
       child: InkWell(
         onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
+        borderRadius: BorderRadius.circular(YkRadius.sm),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
           width: 40,
           height: 40,
           decoration: BoxDecoration(
@@ -82,6 +85,19 @@ class _Swatch extends StatelessWidget {
           child: selected
               ? const Icon(Icons.check, color: Colors.white, size: 20)
               : null,
+        ),
+            SizedBox(height: YkSpacing.xxs),
+            // Code de la couleur sous la pastille (le nom reste l'étiquette
+            // lue par les lecteurs d'écran).
+            ExcludeSemantics(
+              child: Text(
+                YkColorPicker.hexOf(swatch.base),
+                style: YkTypography.caption(context).copyWith(
+                  color: selected ? YkColors.textPrimary(context) : YkColors.textSecondary(context),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

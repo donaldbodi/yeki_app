@@ -17,6 +17,8 @@
 // utilisée partout ailleurs dans ce fichier.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
+import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -65,7 +67,10 @@ class _DepartementDetailPageState extends State<DepartementDetailPage> {
     }
   }
 
-  int get _nbApprenants => _cours.fold<int>(0, (s, c) => s + ((c['nb_apprenants'] as num?) ?? 0).toInt());
+  // Les apprenants d'un cours sont ceux de son département : même valeur pour
+  // chaque cours (les additionner comptait un élève plusieurs fois).
+  int get _nbApprenants => _cours.fold<int>(0, (m, c) => entier(c['nb_apprenants']) > m ? entier(c['nb_apprenants']) : m);
+  int get _nbInscrits => _cours.fold<int>(0, (m, c) => entier(c['nb_inscrits']) > m ? entier(c['nb_inscrits']) : m);
   double get _tauxMoyen => _cours.isEmpty ? 0.0 : _cours.fold<double>(0, (s, c) => s + ((c['taux_completion'] as num?) ?? 0.0).toDouble()) / _cours.length;
 
   void _ouvrirDetailCours(Map<String, dynamic> cours) {
@@ -89,7 +94,7 @@ class _DepartementDetailPageState extends State<DepartementDetailPage> {
               : NestedScrollView(
                   headerSliverBuilder: (_, _) => [_buildSliverAppBar(context, accent)],
                   body: RefreshIndicator(
-                    onRefresh: _charger,
+                    onRefresh: () => ApiClient.depuisReseau(_charger),
                     child: ListView(
                       padding: EdgeInsets.all(YkSpacing.md),
                       children: [
@@ -98,6 +103,8 @@ class _DepartementDetailPageState extends State<DepartementDetailPage> {
                             Expanded(child: YkStatCard(value: '${_cours.length}', label: 'Cours', icon: Icons.book_rounded)),
                             SizedBox(width: YkSpacing.sm),
                             Expanded(child: YkStatCard(value: '$_nbApprenants', label: 'Apprenants', icon: Icons.people_rounded)),
+                            SizedBox(width: YkSpacing.sm),
+                            Expanded(child: YkStatCard(value: '$_nbInscrits', label: 'Inscrits', icon: Icons.how_to_reg_rounded)),
                             SizedBox(width: YkSpacing.sm),
                             Expanded(child: YkStatCard(value: '${_tauxMoyen.toStringAsFixed(0)}%', label: 'Taux', icon: Icons.bar_chart_rounded)),
                           ],
@@ -143,7 +150,7 @@ class _DepartementDetailPageState extends State<DepartementDetailPage> {
                     children: [
                       _statBadge('${_cours.length} cours', Icons.book_rounded),
                       SizedBox(width: YkSpacing.sm),
-                      _statBadge('$_nbApprenants apprenants', Icons.people_rounded),
+                      _statBadge(libelleApprenantsInscrits(_nbApprenants, _nbInscrits), Icons.people_rounded),
                     ],
                   ),
                 ],
@@ -202,7 +209,7 @@ class _DepartementDetailPageState extends State<DepartementDetailPage> {
             spacing: YkSpacing.xs,
             runSpacing: YkSpacing.xxs,
             children: [
-              YkMetric(icon: Icons.people_rounded, color: couleur, label: '${cours['nb_apprenants'] ?? 0} apprenants'),
+              YkMetric(icon: Icons.people_rounded, color: couleur, label: libelleApprenantsInscrits(cours['nb_apprenants'], cours['nb_inscrits'])),
               YkMetric(icon: Icons.play_lesson_rounded, color: couleur, label: '${cours['nb_lecons'] ?? 0} leçons'),
               YkMetric(icon: Icons.assignment_rounded, color: couleur, label: '${cours['nb_devoirs'] ?? 0} devoirs'),
             ],

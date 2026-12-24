@@ -6,6 +6,7 @@
 // questions → un autre énoncé → ses questions (P7.1).
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
@@ -334,7 +335,7 @@ class _DevoirDetailPageState extends State<DevoirDetailPage> {
   Widget _buildCorps(BuildContext context) {
     final devoir = _controller.devoir!;
     return RefreshIndicator(
-      onRefresh: _controller.charger,
+      onRefresh: () => ApiClient.depuisReseau(_controller.charger),
       child: ListView(
         padding: EdgeInsets.all(YkSpacing.md),
         physics: const AlwaysScrollableScrollPhysics(),

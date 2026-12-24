@@ -13,6 +13,8 @@
 // contenu). Classement des départements migré vers `YkLeaderboard`.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
+import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -283,6 +285,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
           ('${_stats['nb_departements'] ?? _departements.length}', 'Départements'),
           ('${_stats['nb_cours'] ?? 0}', 'Cours'),
           ('${_stats['nb_apprenants'] ?? 0}', 'Apprenants'),
+          ('${_stats['nb_inscrits'] ?? 0}', 'Inscrits'),
         ],
       ),
       tabController: _tabCtrl,
@@ -305,7 +308,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
       );
     }
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         itemCount: _departements.length,
@@ -353,7 +356,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
             spacing: YkSpacing.xs,
             runSpacing: YkSpacing.xs,
             children: [
-              YkBadge(variant: YkBadgeVariant.label, label: '${dept['nb_apprenants'] ?? 0} apprenants', color: YkColors.accent(context)),
+              YkBadge(variant: YkBadgeVariant.label, label: libelleApprenantsInscrits(dept['nb_apprenants'], dept['nb_inscrits']), color: YkColors.accent(context)),
               if ((dept['ville'] as String?)?.isNotEmpty == true) YkBadge(variant: YkBadgeVariant.label, label: dept['ville'], color: YkColors.info),
               YkBadge(
                 variant: YkBadgeVariant.label,
@@ -411,7 +414,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
       return YkEmptyState(icon: Icons.person_outline_rounded, title: 'Aucun enseignant principal assigné', message: '');
     }
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         itemCount: _enseignantsPrincipaux.length,
@@ -468,7 +471,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
       );
     }
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
         itemCount: _olympiades.length,
@@ -618,6 +621,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
               YkStatCard(value: '$nbDepts', label: 'Départements', icon: Icons.domain_rounded),
               YkStatCard(value: '${_stats['nb_cours'] ?? 0}', label: 'Cours', icon: Icons.book_rounded),
               YkStatCard(value: '${_stats['nb_apprenants'] ?? 0}', label: 'Apprenants', icon: Icons.people_rounded),
+              YkStatCard(value: '${_stats['nb_inscrits'] ?? 0}', label: 'Inscrits', icon: Icons.how_to_reg_rounded),
               YkStatCard(value: '${_stats['nb_enseignants'] ?? 0}', label: 'Enseignants', icon: Icons.person_outline_rounded),
             ],
           ),

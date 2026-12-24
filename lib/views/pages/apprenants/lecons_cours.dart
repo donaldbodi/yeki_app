@@ -8,6 +8,7 @@
 // ticket) — bascule sur `YkRepetiteurButton` (P11.7).
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -511,7 +512,7 @@ class _LeconsCoursPageState extends State<LeconsCoursPage> {
     }
 
     return RefreshIndicator(
-      onRefresh: _charger,
+      onRefresh: () => ApiClient.depuisReseau(_charger),
       child: ListView(
         padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md + widget.topPadding, YkSpacing.md, YkSpacing.md),
         children: [

@@ -18,6 +18,7 @@
 // dans `NotificationRepository.list()`, pas ici.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
@@ -165,7 +166,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       );
     }
     return RefreshIndicator(
-      onRefresh: _controller.charger,
+      onRefresh: () => ApiClient.depuisReseau(_controller.charger),
       child: ListView.separated(
         padding: EdgeInsets.all(YkSpacing.md),
         itemCount: items.length,

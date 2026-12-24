@@ -13,6 +13,7 @@
 // - Ajouter : un autre département du même parcours.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
@@ -133,10 +134,10 @@ class _MonCursusPageState extends State<MonCursusPage> {
       );
     }
     return RefreshIndicator(
-      onRefresh: () async {
+      onRefresh: () => ApiClient.depuisReseau(() async {
         _recharger();
         await _donnees.value;
-      },
+      }),
       child: ListView(
         padding: EdgeInsets.all(YkSpacing.md),
         children: [

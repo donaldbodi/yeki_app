@@ -1,2 +1,4 @@
 Nouveautés de cette version :
-- Retour à l'animation précédente entre les pages : la nouvelle page glisse depuis la droite.
+- Pages instantanées : une page déjà ouverte s'affiche tout de suite avec ses dernières données, puis se met à jour en arrière-plan. Tirer vers le bas actualise depuis le serveur.
+- Enseignants : statistiques corrigées sur toutes les pages, avec les apprenants (élèves rattachés au département) et les inscrits (élèves abonnés).
+- Création de cours : le code de chaque couleur est affiché sous sa pastille.

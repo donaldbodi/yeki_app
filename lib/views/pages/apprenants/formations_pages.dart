@@ -12,6 +12,7 @@
 // cartes détaillées sont conservées telles quelles.
 
 import 'package:flutter/material.dart';
+import 'package:yeki/core/network/api_client.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
@@ -196,7 +197,7 @@ class _CatalogueFormationsPageState extends State<CatalogueFormationsPage> with 
                 onAction: _charger,
               )
             : RefreshIndicator(
-                onRefresh: _charger,
+                onRefresh: () => ApiClient.depuisReseau(_charger),
                 child: ListView(
                   padding: EdgeInsets.all(YkSpacing.md),
                   children: [

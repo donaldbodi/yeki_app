@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_client.dart';
+import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:yeki/core/router/route_names.dart';
 
 class ParcoursDetailPage extends StatefulWidget {
@@ -118,7 +119,7 @@ class _ParcoursDetailPageState extends State<ParcoursDetailPage> {
       body: _loading
           ? Center(child: CircularProgressIndicator(color: accent))
           : RefreshIndicator(
-              onRefresh: _charger,
+              onRefresh: () => ApiClient.depuisReseau(_charger),
               color: accent,
               child: _departements.isEmpty
                   ? YkEmptyState(icon: Icons.domain_outlined, title: 'Aucun département', message: '')
@@ -179,7 +180,7 @@ class _ParcoursDetailPageState extends State<ParcoursDetailPage> {
               spacing: YkSpacing.md,
               runSpacing: YkSpacing.xs,
               children: [
-                YkMetric(icon: Icons.people_rounded, color: color, label: '$nbApp apprenants'),
+                YkMetric(icon: Icons.people_rounded, color: color, label: libelleApprenantsInscrits(nbApp, dept['nb_inscrits'])),
                 YkMetric(icon: Icons.book_rounded, color: color, label: '$nbCours cours'),
               ],
             ),
