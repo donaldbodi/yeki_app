@@ -400,6 +400,10 @@ class _DetailQuestionForumPageState extends State<DetailQuestionForumPage> with 
                         SizedBox(height: YkSpacing.sm),
                         ForumAudioPlayer(audioUrl: q.audioUrl!),
                       ],
+                      if (q.videoUrl != null && q.videoUrl!.isNotEmpty) ...[
+                        SizedBox(height: YkSpacing.sm),
+                        AspectRatio(aspectRatio: 16 / 9, child: YkVideoPlayer(videoUrl: q.videoUrl!)),
+                      ],
                       SizedBox(height: YkSpacing.sm),
                       Row(
                         children: [

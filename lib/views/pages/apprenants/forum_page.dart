@@ -35,6 +35,7 @@ import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/features/directs/presentation/directs_du_forum.dart';
 import 'package:yeki/features/paiement/presentation/ouvrir_abonnement.dart';
 import 'package:yeki/models/vocapic_models.dart';
 import 'package:yeki/repositories/forum_repository.dart';
@@ -79,6 +80,9 @@ class QForum {
   final List<SequenceVocapic> vocapic;
   List<RepForum> reponses;
 
+  /// Enregistrement d'un direct (discussion créée à la fin de la séance).
+  final String? videoUrl;
+
   /// Photos et audios de la question et de ses réponses (Vocapic compris),
   /// gardés sur l'appareil par `MediaPersoService`.
   Iterable<String?> get medias => [
@@ -119,6 +123,7 @@ class QForum {
     this.audioUrl,
     this.vocapic = const [],
     this.reponses = const [],
+    this.videoUrl,
   });
 
   factory QForum.fromJson(Map<String, dynamic> j) => QForum(
@@ -142,6 +147,7 @@ class QForum {
     devoirId: j['devoir_id'],
     devoirTitre: j['devoir_titre'] ?? '',
     imageUrl: j['image_url'] as String?,
+    videoUrl: j['video_url'] as String?,
     audioUrl: j['audio_url'] as String?,
     vocapic: SequenceVocapic.listeDepuisJson(j['vocapic']),
     reponses: (j['reponses'] as List? ?? []).map((r) => RepForum.fromJson(r)).toList(),
@@ -573,6 +579,7 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
               padding: EdgeInsets.symmetric(horizontal: YkSpacing.md),
               child: _buildSearchBar(context),
             ),
+            if (widget.preoccupationCoursId != null) DirectsDuForum(coursId: widget.preoccupationCoursId!),
             AnimatedSize(
               duration: const Duration(milliseconds: 300),
               curve: Curves.easeOutCubic,
@@ -849,6 +856,16 @@ class _ForumPageState extends State<ForumPage> with TickerProviderStateMixin, Wi
                     child: const Center(child: Icon(Icons.broken_image, size: 40)),
                   ),
                 ),
+              ),
+            ],
+            if (q.videoUrl != null && q.videoUrl!.isNotEmpty) ...[
+              SizedBox(height: YkSpacing.xs),
+              Row(
+                children: [
+                  Icon(Icons.play_circle_fill_rounded, size: 20, color: YkColors.error),
+                  SizedBox(width: YkSpacing.xxs),
+                  Text('Vidéo du direct', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
+                ],
               ),
             ],
             if (q.audioUrl != null && q.audioUrl!.isNotEmpty) ...[

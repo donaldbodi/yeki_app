@@ -54,6 +54,7 @@ import 'package:yeki/views/pages/apprenants/details_question_forum.dart';
 import 'package:yeki/views/pages/apprenants/edit_profil_page.dart';
 import 'package:yeki/views/pages/apprenants/formations_models.dart' show DepartementItem;
 import 'package:yeki/views/pages/apprenants/forum_page.dart' show QForum;
+import 'package:yeki/features/directs/presentation/direct_page.dart';
 
 import 'package:yeki/views/pages/enseignants/enseignant_shell.dart';
 import 'package:yeki/features/admin_general/presentation/admin_general_page.dart';
@@ -503,6 +504,12 @@ final GoRouter appRouter = GoRouter(
         question: state.extra as QForum?,
         coursColor: _intOrNull(state.uri.queryParameters['coursColor']),
       ),
+    ),
+    GoRoute(
+      path: AppPath.direct,
+      name: AppRoute.direct,
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => DirectPage(seanceId: _int(state.pathParameters['seanceId'])),
     ),
 
     // ── Arbre enseignant : shell à onglets ──────────────────────────────

@@ -46,6 +46,7 @@ abstract final class AppPath {
   static const String paiement = '/paiement';
   static const String iaChat = '/ia-chat/:coursId';
   static const String forumQuestionDetail = '/forum/questions/:questionId';
+  static const String direct = '/forum/directs/:seanceId';
   static const String profileEdit = '/profile/edit';
   static const String monCursus = '/mon-cursus';
   static const String changerNiveau = '/changer-niveau';

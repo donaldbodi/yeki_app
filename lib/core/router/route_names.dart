@@ -43,6 +43,7 @@ abstract final class AppRoute {
   static const String paiement = 'paiement';
   static const String iaChat = 'iaChat';
   static const String forumQuestionDetail = 'forumQuestionDetail';
+  static const String direct = 'direct';
   static const String profileEdit = 'profileEdit';
   static const String monCursus = 'monCursus';
   static const String changerNiveau = 'changerNiveau';

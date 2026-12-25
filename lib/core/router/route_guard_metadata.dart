@@ -122,6 +122,14 @@ final Map<String, RouteAccess> routeAccessByName = {
     'enseignant_cadre',
     'enseignant_admin',
   }),
+  // Directs vidéo du forum : mêmes rôles que le forum.
+  AppRoute.direct: RouteAccess.roles({
+    'apprenant',
+    'enseignant',
+    'enseignant_principal',
+    'enseignant_cadre',
+    'enseignant_admin',
+  }),
   AppRoute.profileEdit: RouteAccess.anyAuthenticated,
   AppRoute.monCursus: RouteAccess.apprenant,
   AppRoute.changerNiveau: RouteAccess.apprenant,
