@@ -447,6 +447,7 @@ class DetailReponseDevoir {
     required this.bonneReponse,
     required this.reponseExemple,
     required this.commentaireEnseignant,
+    this.photoUrl,
   });
 
   final int questionId;
@@ -473,6 +474,9 @@ class DetailReponseDevoir {
   /// du même texte), seulement une fois au niveau du résultat.
   final String commentaireEnseignant;
 
+  /// Photo du développement jointe par l'élève (réponse directe).
+  final String? photoUrl;
+
   bool get estQcm => typeQuestion == 'qcm';
 
   factory DetailReponseDevoir.fromJson(Map<String, dynamic> json) => DetailReponseDevoir(
@@ -480,6 +484,7 @@ class DetailReponseDevoir {
     questionEnonce: json['question_enonce'] as String? ?? '',
     typeQuestion: json['type_question'] as String? ?? 'texte',
     reponseUtilisateur: json['reponse_utilisateur'] as String? ?? '',
+    photoUrl: json['photo_url'] as String?,
     choixSelectionne: json['choix_selectionne'] as String?,
     choix: (json['choix'] as List? ?? [])
         .map((c) => ChoixResultatDevoir.fromJson(Map<String, dynamic>.from(c as Map)))
@@ -509,6 +514,7 @@ class ResultatDevoir {
     required this.estEnRetard,
     required this.estSuspecte,
     required this.fichierCorrectionUrl,
+    this.copieCorrigeeUrl,
     required this.questionsDetail,
   });
 
@@ -530,6 +536,9 @@ class ResultatDevoir {
   /// modèle de données, pas pour l'UI.
   final bool estSuspecte;
   final String? fichierCorrectionUrl;
+
+  /// Copie de l'élève annotée par l'enseignant.
+  final String? copieCorrigeeUrl;
   final List<DetailReponseDevoir> questionsDetail;
 
   factory ResultatDevoir.fromJson(Map<String, dynamic> json) => ResultatDevoir(
@@ -543,6 +552,7 @@ class ResultatDevoir {
     estEnRetard: json['est_en_retard'] as bool? ?? false,
     estSuspecte: json['est_suspecte'] as bool? ?? false,
     fichierCorrectionUrl: json['fichier_correction_url'] as String?,
+    copieCorrigeeUrl: json['copie_corrigee_url'] as String?,
     questionsDetail: (json['questions_detail'] as List? ?? [])
         .map((d) => DetailReponseDevoir.fromJson(Map<String, dynamic>.from(d as Map)))
         .toList(),

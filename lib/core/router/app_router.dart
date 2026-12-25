@@ -18,6 +18,8 @@ import 'package:yeki/features/login/presentation/login_page.dart';
 import 'package:yeki/features/register/presentation/register_page.dart';
 import 'package:yeki/features/forgot_password/presentation/forgot_password_page.dart';
 import 'package:yeki/features/paiement/presentation/wallet_page.dart';
+import 'package:yeki/features/import_epreuve/presentation/import_epreuve_controller.dart' show CibleImport;
+import 'package:yeki/features/import_epreuve/presentation/import_epreuve_page.dart';
 import 'package:yeki/features/paiement/presentation/recharge_page.dart';
 import 'package:yeki/features/paiement/presentation/retrait_page.dart';
 
@@ -586,6 +588,16 @@ final GoRouter appRouter = GoRouter(
           courseColor: Color(_int(q['courseColor'], 0xFF2884A0)),
         );
       },
+    ),
+    GoRoute(
+      path: AppPath.importEpreuve,
+      name: AppRoute.importEpreuve,
+      parentNavigatorKey: rootNavigatorKey,
+      builder: (context, state) => ImportEpreuvePage(
+        cible: state.pathParameters['cible'] == 'exercice' ? CibleImport.exercice : CibleImport.devoir,
+        cibleId: _int(state.pathParameters['cibleId']),
+        titreCible: _str(state.uri.queryParameters['titre']),
+      ),
     ),
     GoRoute(
       path: AppPath.devoirGererEnseignant,

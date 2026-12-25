@@ -34,7 +34,19 @@ class QuestionDevoirComposerCard extends StatefulWidget {
     required this.index,
     required this.reponseActuelle,
     required this.onChanged,
+    this.photoUrl,
+    this.photoEnEnvoi = false,
+    this.onJoindrePhoto,
+    this.onRetirerPhoto,
   });
+
+  /// Photo du développement déjà jointe (réponse directe).
+  final String? photoUrl;
+  final bool photoEnEnvoi;
+
+  /// Fournis seulement pour un devoir corrigé par l'enseignant.
+  final VoidCallback? onJoindrePhoto;
+  final VoidCallback? onRetirerPhoto;
 
   final QuestionDevoirComposer question;
   final int index;
@@ -93,6 +105,38 @@ class _QuestionDevoirComposerCardState extends State<QuestionDevoirComposerCard>
                 hint: 'Rédigez votre réponse ici…',
                 onChanged: widget.onChanged,
               ),
+            if (!widget.question.estQcm && widget.onJoindrePhoto != null) ...[
+              SizedBox(height: YkSpacing.sm),
+              if (widget.photoUrl != null)
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(YkRadius.sm),
+                      child: Image.network(widget.photoUrl!, width: 72, height: 96, fit: BoxFit.cover, cacheWidth: 216),
+                    ),
+                    SizedBox(width: YkSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Photo du développement jointe',
+                        style: YkTypography.bodySm(context).copyWith(color: YkColors.success),
+                      ),
+                    ),
+                    YkIconButton(
+                      icon: Icons.delete_outline_rounded,
+                      label: 'Retirer la photo',
+                      variant: YkIconButtonVariant.ghost,
+                      onPressed: widget.onRetirerPhoto,
+                    ),
+                  ],
+                ),
+              YkButton(
+                label: widget.photoUrl == null ? 'Joindre la photo de mon développement' : 'Remplacer la photo',
+                icon: Icons.photo_camera_rounded,
+                variant: YkButtonVariant.secondary,
+                isLoading: widget.photoEnEnvoi,
+                onPressed: widget.photoEnEnvoi ? null : widget.onJoindrePhoto,
+              ),
+            ],
           ],
         ),
       ),

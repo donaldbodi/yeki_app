@@ -107,6 +107,15 @@ class _ExercicesCoursPageState extends State<ExercicesCoursPage> {
   bool _estVerrouille(ExerciceListItem exercice) =>
       widget.modeGratuit && !_canEdit && exercice.etoiles > _etoilesOuvertesGratuit;
 
+  Future<void> _importerPhotos(ExerciceListItem exercice) async {
+    final ok = await context.pushNamed<bool>(
+      AppRoute.importEpreuve,
+      pathParameters: {'cible': 'exercice', 'cibleId': exercice.id.toString()},
+      queryParameters: {'titre': exercice.titre},
+    );
+    if (ok == true && mounted) await _controller.charger();
+  }
+
   void _ouvrirExercice(int exerciceId) {
     context
         .pushNamed(
@@ -349,6 +358,7 @@ class _ExercicesCoursPageState extends State<ExercicesCoursPage> {
                     : exercice.estEpreuve ? () => _voirEpreuve(exercice) : () => _ouvrirExercice(exercice.id),
                 onEdit: _canEdit ? () => _ouvrirFormulaire(existant: exercice) : null,
                 onQuestions: _canEdit ? () => _ouvrirQuestions(exercice) : null,
+                onImporter: _canEdit ? () => _importerPhotos(exercice) : null,
                 onViewEpreuve: exercice.estEpreuve ? () => _voirEpreuve(exercice) : null,
                 onDelete: _canEdit ? () => _supprimerExercice(exercice) : null,
               ),

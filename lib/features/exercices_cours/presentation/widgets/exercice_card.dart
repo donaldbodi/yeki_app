@@ -28,6 +28,7 @@ class ExerciceCard extends StatelessWidget {
     this.onQuestions,
     this.onViewEpreuve,
     this.onDelete,
+    this.onImporter,
     this.verrouille = false,
   });
 
@@ -39,6 +40,9 @@ class ExerciceCard extends StatelessWidget {
   final VoidCallback? onQuestions;
   final VoidCallback? onViewEpreuve;
   final VoidCallback? onDelete;
+
+  /// Photographier une épreuve pour en extraire les questions.
+  final VoidCallback? onImporter;
 
   /// Mode gratuit : exercice visible mais réservé aux abonnés (2 étoiles).
   /// Le bouton propose alors l'abonnement au lieu de « Traiter ».
@@ -108,12 +112,14 @@ class ExerciceCard extends StatelessWidget {
                     itemBuilder: (_) => [
                       const PopupMenuItem(value: 'edit', child: Text('Modifier')),
                       const PopupMenuItem(value: 'questions', child: Text('Questions')),
+                      if (onImporter != null) const PopupMenuItem(value: 'importer', child: Text('Importer depuis des photos')),
                       if (exercice.estEpreuve) const PopupMenuItem(value: 'epreuve', child: Text("Voir l'épreuve")),
                       const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
                     ],
                     onSelected: (action) => switch (action) {
                       'edit' => onEdit?.call(),
                       'questions' => onQuestions?.call(),
+                      'importer' => onImporter?.call(),
                       'epreuve' => onViewEpreuve?.call(),
                       'delete' => onDelete?.call(),
                       _ => null,
@@ -124,7 +130,8 @@ class ExerciceCard extends StatelessWidget {
             if (exercice.enonce.isNotEmpty) ...[
               SizedBox(height: YkSpacing.sm),
               Text(
-                exercice.enonce,
+                // L'énoncé peut contenir du HTML (import par photo) : aperçu en texte seul.
+                exercice.enonce.replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim(),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),

@@ -19,10 +19,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemChrome, SystemUiMode;
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/features/import_epreuve/data/import_epreuve_repository.dart';
 import 'package:yeki/models/devoir_models.dart';
 
 import 'composer_devoir_controller.dart';
@@ -95,6 +97,43 @@ class _ComposerDevoirPageState extends State<ComposerDevoirPage>
     super.dispose();
   }
 
+  bool _photoEnCours = false;
+
+  Future<void> _joindrePhoto(int questionId) async {
+    final source = await YkSheet.show<ImageSource>(
+      context: context,
+      title: 'Photo du développement',
+      bodyBuilder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          YkButton(label: 'Prendre une photo', icon: Icons.photo_camera_rounded, onPressed: () => Navigator.of(ctx).pop(ImageSource.camera)),
+          SizedBox(height: YkSpacing.sm),
+          YkButton(
+            label: 'Choisir dans la galerie',
+            icon: Icons.photo_library_rounded,
+            variant: YkButtonVariant.secondary,
+            onPressed: () => Navigator.of(ctx).pop(ImageSource.gallery),
+          ),
+        ],
+      ),
+    );
+    if (source == null) return;
+    _photoEnCours = true;
+    XFile? fichier;
+    try {
+      fichier = await ImagePicker().pickImage(source: source, imageQuality: 80, maxWidth: 2000);
+    } finally {
+      _photoEnCours = false;
+    }
+    if (fichier == null || !mounted) return;
+    final erreur = await _controller.joindrePhoto(
+      questionId,
+      PhotoEpreuve(octets: await fichier.readAsBytes(), nom: fichier.name),
+    );
+    if (erreur != null && mounted) YkSnack.error(context, erreur);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Anti-triche généralisé à TOUS les devoirs (P7.5) — l'ancien écran ne
@@ -103,6 +142,9 @@ class _ComposerDevoirPageState extends State<ComposerDevoirPage>
     // mode question-par-question ci-dessus) : les devoirs de cours
     // ordinaires n'avaient aucune détection de perte de focus avant ce
     // ticket.
+    // Prise de la photo d'un développement : l'appareil photo fait quitter
+    // l'app, ce n'est pas une sortie à signaler.
+    if (_photoEnCours) return;
     if (_controller.etat == ComposerDevoirEtat.pret &&
         (state == AppLifecycleState.paused || state == AppLifecycleState.inactive)) {
       _controller.signalerFocusPerdu();
@@ -331,6 +373,10 @@ class _ComposerDevoirPageState extends State<ComposerDevoirPage>
             index: entry.key + 1,
             reponseActuelle: _controller.reponses[entry.value.id],
             onChanged: (valeur) => _controller.repondre(entry.value.id, valeur),
+            photoUrl: _controller.photos[entry.value.id],
+            photoEnEnvoi: _controller.photosEnEnvoi.contains(entry.value.id),
+            onJoindrePhoto: _controller.accepteLesPhotos ? () => _joindrePhoto(entry.value.id) : null,
+            onRetirerPhoto: () => _controller.retirerPhoto(entry.value.id),
           );
         }),
         SizedBox(height: YkSpacing.xl),

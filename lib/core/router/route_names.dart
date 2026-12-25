@@ -67,6 +67,7 @@ abstract final class AppRoute {
   // ── Enseignant : plein écran ─────────────────────────────────────
   static const String coursDetailEnseignant = 'coursDetailEnseignant';
   static const String devoirGererEnseignant = 'devoirGererEnseignant';
+  static const String importEpreuve = 'importEpreuve';
   static const String adminDepartementDetail = 'adminDepartementDetail';
   static const String adminParcoursDetail = 'adminParcoursDetail';
   static const String coordinationDepartementDetail =

@@ -157,6 +157,15 @@ class _ResultatDevoirPageState extends State<ResultatDevoirPage> {
           SizedBox(height: YkSpacing.md),
           _buildCommentaire(context, resultat.commentaire),
         ],
+        if (resultat.copieCorrigeeUrl != null) ...[
+          SizedBox(height: YkSpacing.md),
+          _buildPdfCorrection(
+            context,
+            resultat.copieCorrigeeUrl!,
+            titre: 'Votre copie corrigée',
+            detail: 'Votre copie annotée par l\'enseignant',
+          ),
+        ],
         if (resultat.fichierCorrectionUrl != null) ...[
           SizedBox(height: YkSpacing.md),
           _buildPdfCorrection(context, resultat.fichierCorrectionUrl!),
@@ -231,7 +240,12 @@ class _ResultatDevoirPageState extends State<ResultatDevoirPage> {
     );
   }
 
-  Widget _buildPdfCorrection(BuildContext context, String url) {
+  Widget _buildPdfCorrection(
+    BuildContext context,
+    String url, {
+    String titre = 'Fichier de correction',
+    String detail = 'Téléchargez le PDF pour voir la correction détaillée',
+  }) {
     return YkCard(
       variant: YkCardVariant.filled,
       onTap: () => _telechargerPdf(url),
@@ -244,11 +258,11 @@ class _ResultatDevoirPageState extends State<ResultatDevoirPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Fichier de correction',
+                  titre,
                   style: YkTypography.label(context).copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  'Téléchargez le PDF pour voir la correction détaillée',
+                  detail,
                   style: YkTypography.bodySm(context).copyWith(color: YkColors.textSecondary(context)),
                 ),
               ],

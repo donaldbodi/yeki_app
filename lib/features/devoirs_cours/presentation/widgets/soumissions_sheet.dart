@@ -1,10 +1,15 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/network/api_exception.dart';
+import 'package:yeki/features/import_epreuve/data/import_epreuve_repository.dart';
 import 'package:yeki/models/devoir_models.dart';
+
+import '../copie_eleve_pdf.dart';
 
 /// Gestion des soumissions d'un devoir — reprend l'ancien
 /// `_GestionSoumissionsSheet` (filtre Tous/À corriger/Corrigés +
@@ -18,12 +23,16 @@ class SoumissionsSheet extends StatefulWidget {
     required this.noteSur,
     this.fichierCorrectionUrl,
     required this.onCorriger,
+    this.onDetail,
   });
 
   final List<SoumissionDevoirItem> soumissions;
   final double noteSur;
   final String? fichierCorrectionUrl;
   final Future<bool> Function(int soumissionId, double note, String commentaire) onCorriger;
+
+  /// Détail complet d'une soumission (réponses, photos) : copie PDF.
+  final Future<Map<String, dynamic>?> Function(int soumissionId)? onDetail;
 
   @override
   State<SoumissionsSheet> createState() => _SoumissionsSheetState();
@@ -53,6 +62,9 @@ class _SoumissionsSheetState extends State<SoumissionsSheet> {
 
   Future<void> _ouvrirCorrection(BuildContext context, SoumissionDevoirItem s) async {
     var note = s.note ?? 0.0;
+    var pdfEnCours = false;
+    var depotEnCours = false;
+    var copieCorrigee = false;
     final commentaireCtrl = TextEditingController(text: s.commentaire);
     await YkSheet.show(
       context: context,
@@ -78,6 +90,64 @@ class _SoumissionsSheetState extends State<SoumissionsSheet> {
               maxLines: 3,
               label: 'Mot justificatif (optionnel)',
             ),
+            if (widget.onDetail != null) ...[
+              SizedBox(height: YkSpacing.md),
+              Text("Copie de l'élève", style: YkTypography.label(context)),
+              SizedBox(height: YkSpacing.xs),
+              YkButton(
+                label: 'Télécharger la copie (PDF)',
+                icon: Icons.picture_as_pdf_rounded,
+                variant: YkButtonVariant.secondary,
+                isLoading: pdfEnCours,
+                onPressed: pdfEnCours
+                    ? null
+                    : () async {
+                        setS(() => pdfEnCours = true);
+                        try {
+                          final detail = await widget.onDetail!(s.id);
+                          if (detail == null) throw StateError('détail');
+                          await partagerCopiePdf(detail);
+                        } catch (_) {
+                          if (ctx.mounted) YkSnack.error(ctx, "La copie n'a pas pu être préparée.");
+                        } finally {
+                          if (ctx.mounted) setS(() => pdfEnCours = false);
+                        }
+                      },
+              ),
+              SizedBox(height: YkSpacing.xs),
+              YkButton(
+                label: copieCorrigee ? 'Remplacer la copie corrigée' : 'Déposer la copie corrigée',
+                icon: Icons.upload_file_rounded,
+                variant: YkButtonVariant.secondary,
+                isLoading: depotEnCours,
+                onPressed: depotEnCours
+                    ? null
+                    : () async {
+                        final choix = await FilePicker.platform.pickFiles(
+                          type: FileType.custom,
+                          allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+                          withData: true,
+                        );
+                        final fichier = choix?.files.single;
+                        if (fichier?.bytes == null) return;
+                        setS(() => depotEnCours = true);
+                        try {
+                          await ImportEpreuveRepository().deposerCopieCorrigee(
+                            s.id,
+                            PhotoEpreuve(octets: fichier!.bytes!, nom: fichier.name),
+                          );
+                          copieCorrigee = true;
+                          if (ctx.mounted) YkSnack.success(ctx, "Copie corrigée déposée : l'élève la verra dans son résultat.");
+                        } on ApiException catch (e) {
+                          if (ctx.mounted) YkSnack.error(ctx, e.message);
+                        } catch (_) {
+                          if (ctx.mounted) YkSnack.error(ctx, "Le dépôt n'a pas abouti.");
+                        } finally {
+                          if (ctx.mounted) setS(() => depotEnCours = false);
+                        }
+                      },
+              ),
+            ],
             SizedBox(height: YkSpacing.lg),
             YkButton(
               label: 'Enregistrer la correction',

@@ -6,6 +6,8 @@
 // questions → un autre énoncé → ses questions (P7.1).
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/core/network/api_client.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -108,6 +110,16 @@ class _DevoirDetailPageState extends State<DevoirDetailPage> {
     } else {
       YkSnack.error(context, 'Échec de la publication.');
     }
+  }
+
+  /// Photographier une épreuve : énoncés, questions et schémas extraits.
+  Future<void> _importerPhotos(DevoirListItem devoir) async {
+    final ok = await context.pushNamed<bool>(
+      AppRoute.importEpreuve,
+      pathParameters: {'cible': 'devoir', 'cibleId': devoir.id.toString()},
+      queryParameters: {'titre': devoir.titre},
+    );
+    if (ok == true && mounted) await _controller.charger();
   }
 
   Future<void> _ajouterEnonce() async {
@@ -278,6 +290,7 @@ class _DevoirDetailPageState extends State<DevoirDetailPage> {
             fichierCorrectionUrl: _controller.devoir?.fichierCorrectionUrl,
             onCorriger: (soumissionId, note, commentaire) =>
                 _controller.corrigerSoumission(soumissionId, note: note, commentaire: commentaire),
+            onDetail: _controller.detailSoumission,
           );
         },
       ),
@@ -381,6 +394,16 @@ class _DevoirDetailPageState extends State<DevoirDetailPage> {
                 icon: Icons.add,
                 variant: YkButtonVariant.secondary,
                 onPressed: _ajouterEnonce,
+              ),
+            ),
+          if (_controller.peutModifier)
+            Padding(
+              padding: EdgeInsets.only(top: YkSpacing.sm),
+              child: YkButton(
+                label: 'Importer depuis des photos',
+                icon: Icons.document_scanner_rounded,
+                variant: YkButtonVariant.secondary,
+                onPressed: () => _importerPhotos(devoir),
               ),
             ),
         ],

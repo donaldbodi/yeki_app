@@ -70,6 +70,8 @@ abstract final class AppPath {
   // ── Enseignant : plein écran ─────────────────────────────────────
   static const String coursDetailEnseignant = '/enseignant/cours/:coursId';
   static const String devoirGererEnseignant = '/enseignant/devoirs/:devoirId/gerer';
+  /// Import d'une épreuve photographiée — `cible` : devoir | exercice.
+  static const String importEpreuve = '/enseignant/import-epreuve/:cible/:cibleId';
   static const String adminDepartementDetail =
       '/enseignant/admin/departements/:departementId';
   static const String adminParcoursDetail =

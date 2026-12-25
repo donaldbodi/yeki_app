@@ -68,6 +68,15 @@ class DetailReponseDevoirTile extends StatelessWidget {
             YkRichViewer(html: detail.questionEnonce),
             SizedBox(height: YkSpacing.sm),
             if (detail.estQcm) ..._buildChoixQcm(context) else ..._buildReponseTexte(context, color, enAttente),
+            if (detail.photoUrl != null) ...[
+              SizedBox(height: YkSpacing.sm),
+              Text('Photo de votre développement', style: YkTypography.caption(context)),
+              SizedBox(height: YkSpacing.xxs),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(YkRadius.sm),
+                child: Image.network(detail.photoUrl!, height: 220, fit: BoxFit.contain, cacheHeight: 660),
+              ),
+            ],
           ],
         ),
       ),

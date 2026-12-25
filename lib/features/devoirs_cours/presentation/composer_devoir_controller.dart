@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:yeki/core/network/api_exception.dart';
+import 'package:yeki/features/import_epreuve/data/import_epreuve_repository.dart';
 import 'package:yeki/models/devoir_models.dart';
 import 'package:yeki/repositories/devoir_repository.dart';
 import 'package:yeki/services/offline_service.dart';
@@ -38,6 +39,40 @@ class ComposerDevoirController extends ChangeNotifier {
   bool enAttente = false;
 
   Timer? _debounceDraft;
+
+  /// Photos du développement jointes aux réponses directes (devoir corrigé
+  /// par l'enseignant) : id de question → adresse de la photo.
+  final Map<int, String> photos = {};
+  final Set<int> photosEnEnvoi = {};
+  final _import = ImportEpreuveRepository();
+
+  bool get accepteLesPhotos => devoir?.typeCorrection == 'manuel';
+
+  /// `null` si la photo est jointe, sinon le message à afficher.
+  Future<String?> joindrePhoto(int questionId, PhotoEpreuve photo) async {
+    photosEnEnvoi.add(questionId);
+    notifyListeners();
+    try {
+      final url = await _import.joindrePhotoReponse(devoirId, questionId, photo);
+      if (url != null) photos[questionId] = url;
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return "La photo n'a pas pu être envoyée. Vérifiez votre connexion.";
+    } finally {
+      photosEnEnvoi.remove(questionId);
+      notifyListeners();
+    }
+  }
+
+  Future<void> retirerPhoto(int questionId) async {
+    try {
+      await _import.retirerPhotoReponse(devoirId, questionId);
+      photos.remove(questionId);
+      notifyListeners();
+    } catch (_) {}
+  }
 
   Future<void> charger() async {
     etat = ComposerDevoirEtat.chargement;

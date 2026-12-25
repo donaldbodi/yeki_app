@@ -1,3 +1,4 @@
 Nouveautés de cette version :
-- Niveaux : séries de Seconde, Première et Terminale (A1 à A5, ABI, C, D, E, TI, SH, AC).
-- Fenêtre de mise à jour plus simple.
+- Enseignants : importez un exercice ou un devoir en photographiant l'épreuve. Énoncés, questions, formules et schémas sont extraits ; vous relisez, choisissez QCM ou réponse directe et indiquez les bonnes réponses.
+- Devoirs à réponse directe : l'élève joint la photo de son développement.
+- Correction : téléchargez la copie complète de l'élève en PDF et déposez sa copie corrigée, qu'il retrouve dans son résultat.
