@@ -1,8 +1,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Mise à jour intégrée : téléchargement puis installation de l'APK. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Directs du forum : caméra et micro (demandés au moment de l'usage). -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
-        android:label="yeki"
+        android:label="Yéki"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -30,6 +42,20 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Moteur de rendu : Skia, le même que la version web. Impeller, actif
+             par défaut sur Android, ne garde aucun rendu en cache : tout
+             l'écran est recalculé à chaque image (voir v1.1.7). -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
+        <!-- AdMob (CDC_BACKEND §8.3, publicité mode gratuit). ID DE TEST
+             OFFICIEL Google (jamais suspendu, sûr à committer) — À
+             REMPLACER par le vrai App ID avant publication, voir
+             docs/ADMOB_SETUP.md. Utiliser un vrai ID en développement
+             fait suspendre le compte AdMob (avertissement du CDC). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

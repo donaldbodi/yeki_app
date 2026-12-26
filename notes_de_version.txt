@@ -1,0 +1,3 @@
+Nouveautés de cette version :
+- Enseignants cadres : la liste des cours d'un département est toujours relue sur le serveur, tous les cours créés s'affichent.
+- Enseignants cadres : depuis chaque cours, modifier le cours, changer son enseignant principal ou, en dernier recours, le supprimer (suppression définitive, confirmée par le titre du cours).
