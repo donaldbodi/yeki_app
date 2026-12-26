@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:yeki/core/network/api_client.dart';
@@ -118,8 +119,30 @@ class DashboardRepository {
   Future<void> changerCadre(int departementId, int cadreId) =>
       _api.patch(FormationEndpoints.departementsChangerCadre(departementId), data: {'cadre_id': cadreId});
 
-  Future<void> creerDepartement(Map<String, dynamic> donnees) =>
-      _api.post(FormationEndpoints.departementsCreer, data: donnees);
+  /// Renvoie le département créé (son `id` sert à déposer le modèle de
+  /// certificat juste après).
+  Future<Map<String, dynamic>> creerDepartement(Map<String, dynamic> donnees) async {
+    final data = await _api.post(FormationEndpoints.departementsCreer, data: donnees);
+    return data is Map ? Map<String, dynamic>.from(data) : const <String, dynamic>{};
+  }
+
+  /// Modèle du certificat d'une formation certifiante : image (facultative
+  /// si déjà déposée) et hauteur du nom et de la ligne de détails (0 à 1).
+  Future<void> envoyerModeleCertificat(
+    int departementId, {
+    Uint8List? octets,
+    String? nomFichier,
+    required double positionNom,
+    required double positionDetails,
+  }) =>
+      _api.post(
+        FormationEndpoints.departementModeleCertificat(departementId),
+        data: FormData.fromMap({
+          if (octets != null) 'modele': MultipartFile.fromBytes(octets, filename: nomFichier ?? 'modele.png'),
+          'position_nom': positionNom.toStringAsFixed(3),
+          'position_details': positionDetails.toStringAsFixed(3),
+        }),
+      );
 
   Future<void> modifierDepartement(int departementId, Map<String, dynamic> donnees) =>
       _api.patch(FormationEndpoints.adminDepartementsUpdate(departementId), data: donnees);

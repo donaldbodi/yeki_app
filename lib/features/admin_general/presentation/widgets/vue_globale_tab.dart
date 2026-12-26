@@ -55,6 +55,20 @@ class VueGlobaleTab extends StatelessWidget {
               YkStatCard(value: '${stats.nbLecons}', label: 'Leçons', icon: Icons.play_lesson),
             ],
           ),
+          SizedBox(height: YkSpacing.lg),
+          YkSection(
+            title: 'Fréquentation',
+            child: Column(
+              children: [
+                for (final (source, libelle, icone) in const [
+                  ('site', 'Visites du site Yéki', Icons.public_rounded),
+                  ('web', 'Visites de Yéki Web', Icons.language_rounded),
+                  ('android', 'Téléchargements de l''application Android', Icons.android_rounded),
+                ])
+                  _ligneFrequentation(context, libelle, icone, stats.frequentation[source]),
+              ],
+            ),
+          ),
           if (topEnseignants.isNotEmpty) ...[
             SizedBox(height: YkSpacing.lg),
             YkSection(
@@ -121,4 +135,35 @@ class VueGlobaleTab extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Une source de fréquentation : total, 30 derniers jours, aujourd'hui.
+/// Les visiteurs sont comptés une fois par jour ; les robots sont exclus.
+Widget _ligneFrequentation(BuildContext context, String libelle, IconData icone, CompteurFrequentation? c) {
+  final total = c?.total.$1 ?? 0;
+  return Padding(
+    padding: EdgeInsets.only(bottom: YkSpacing.xs),
+    child: YkCard(
+      variant: YkCardVariant.filled,
+      child: Row(
+        children: [
+          Icon(icone, color: YkColors.accent(context)),
+          SizedBox(width: YkSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(libelle, style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
+                Text(
+                  '30 derniers jours : ${c?.trenteJours.$1 ?? 0} · aujourd’hui : ${c?.aujourdhui.$1 ?? 0}',
+                  style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),
+                ),
+              ],
+            ),
+          ),
+          Text('$total', style: YkTypography.h4(context).copyWith(color: YkColors.accent(context))),
+        ],
+      ),
+    ),
+  );
 }

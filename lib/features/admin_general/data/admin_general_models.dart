@@ -31,6 +31,7 @@ class DashboardStats {
     this.nbInscrits = 0,
     required this.nbEnseignants,
     required this.nbLecons,
+    this.frequentation = const {},
   });
 
   final int nbParcours;
@@ -43,6 +44,10 @@ class DashboardStats {
   final int nbEnseignants;
   final int nbLecons;
 
+  /// Par source (`site`, `web`, `android`) : chiffres du jour, des 30
+  /// derniers jours et depuis le début.
+  final Map<String, CompteurFrequentation> frequentation;
+
   factory DashboardStats.fromJson(Map<String, dynamic> json) => DashboardStats(
     nbParcours: (json['nb_parcours'] as num?)?.toInt() ?? 0,
     nbDepartements: (json['nb_departements'] as num?)?.toInt() ?? 0,
@@ -51,6 +56,31 @@ class DashboardStats {
     nbInscrits: (json['nb_inscrits'] as num?)?.toInt() ?? 0,
     nbEnseignants: (json['nb_enseignants'] as num?)?.toInt() ?? 0,
     nbLecons: (json['nb_lecons'] as num?)?.toInt() ?? 0,
+    frequentation: {
+      for (final e in Map<String, dynamic>.from(json['frequentation'] as Map? ?? const {}).entries)
+        if (e.value is Map) e.key: CompteurFrequentation.fromJson(Map<String, dynamic>.from(e.value as Map)),
+    },
+  );
+}
+
+/// Visites (ou téléchargements) : `visiteurs` distincts par jour, `total`
+/// passages répétés compris.
+class CompteurFrequentation {
+  const CompteurFrequentation({required this.aujourdhui, required this.trenteJours, required this.total});
+
+  final (int visiteurs, int total) aujourdhui;
+  final (int visiteurs, int total) trenteJours;
+  final (int visiteurs, int total) total;
+
+  static (int, int) _paire(Object? j) {
+    final m = j is Map ? j : const {};
+    return ((m['visiteurs'] as num?)?.toInt() ?? 0, (m['total'] as num?)?.toInt() ?? 0);
+  }
+
+  factory CompteurFrequentation.fromJson(Map<String, dynamic> j) => CompteurFrequentation(
+    aujourdhui: _paire(j['aujourdhui']),
+    trenteJours: _paire(j['trente_jours']),
+    total: _paire(j['total']),
   );
 }
 

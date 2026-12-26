@@ -95,6 +95,9 @@ void _bootstrap() async {
   // 401 → refreshListenable (GoRouter ↔ authState) redirige seul vers
   // /login, sans BuildContext — guards.dart.
   AuthInterceptor.onSessionExpired = authState.clearSession;
+  // Yéki Web : une visite comptée par ouverture (statistiques de
+  // l'administrateur général, robots exclus côté serveur).
+  if (kIsWeb) unawaited(ApiClient().post('/frequentation/web/').then((_) {}, onError: (_) {}));
   if (!kIsWeb) {
     // Connexion au serveur ouverte pendant que l'app démarre, puis rouverte
     // à chaque retour dans l'app (voir ApiClient.prechauffer).

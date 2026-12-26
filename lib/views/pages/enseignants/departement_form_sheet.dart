@@ -7,6 +7,8 @@
 // (prépa concours / formation métier / formation classique) — unifiées
 // ici en un seul formulaire piloté par [existant] (`null` = création).
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -80,6 +82,14 @@ void ouvrirDepartementForm({
   var estFormationClassique = d['est_formation_classique'] as bool? ?? false;
   var accesRestreint = d['acces_restreint'] as bool? ?? false;
   var estCertifiante = d['est_certifiante'] as bool? ?? false;
+  // Modèle du certificat (formation certifiante) : image déjà déposée ou
+  // nouvelle image choisie, et hauteur du nom et des détails (0 = haut).
+  final modeleUrl = d['modele_certificat_url'] as String?;
+  Uint8List? modeleOctets;
+  String? modeleNom;
+  var positionNom = (d['certificat_position_nom'] as num?)?.toDouble() ?? 0.45;
+  var positionDetails = (d['certificat_position_details'] as num?)?.toDouble() ?? 0.62;
+  final positionsInitiales = (positionNom, positionDetails);
   var mode = d['mode'] as String? ?? 'hybride';
   // Cycles (abonnement et classement) : date de début, période du cycle en
   // mois, nombre de cycles par an (au plus 12 ÷ période) et placement. Les
@@ -101,14 +111,12 @@ void ouvrirDepartementForm({
       ? 'Modifier le département'
       : (typeParcours == 'prepa' ? 'Créer un concours' : (typeParcours == 'formation' ? 'Créer une formation' : 'Créer un département'));
 
-  if (estModification) {
-    FormationRepository()
-        .niveauxForDepartement(d['id'] as int)
-        .then((n) => niveauxDisponibles.value = n)
-        .catchError((_) => niveauxDisponibles.value = const <String>[]);
-  } else {
-    niveauxDisponibles.value = const <String>[];
-  }
+  // Tous les niveaux de la plateforme (6ème → Master 2, séries comprises) :
+  // seuls les apprenants d'un niveau de cette liste verront le département.
+  FormationRepository()
+      .niveaux()
+      .then((n) => niveauxDisponibles.value = n)
+      .catchError((_) => niveauxDisponibles.value = const <String>[]);
   FormationRepository().niveauxFormation().then((n) => niveauxFormationDisponibles = n).catchError((_) => <NiveauFormation>[]);
 
   /// Forfaits présentiel proposés partout, sauf formation 100 % à distance.
@@ -127,6 +135,8 @@ void ouvrirDepartementForm({
       if (cycleDistinct() && prixCycleCtrl.text.trim().isEmpty) 'le prix du forfait cycle en ligne',
       if (prixAnnuelCtrl.text.trim().isEmpty) 'le prix du forfait année en ligne',
       if (typeParcours == 'formation' && !estFormationMetier && !estFormationClassique) 'le type de formation',
+      if (typeParcours == 'formation' && estCertifiante && modeleUrl == null && modeleOctets == null)
+        'le modèle du certificat',
     ];
     if (manquants.isNotEmpty) {
       YkSnack.error(context, 'Champs obligatoires manquants : ${manquants.join(', ')}.');
@@ -185,14 +195,36 @@ void ouvrirDepartementForm({
     }
 
     try {
+      String? avertissement;
+      int? id = d['id'] as int?;
       if (estModification) {
-        await repo.modifierDepartement(d['id'] as int, donnees);
+        await repo.modifierDepartement(id!, donnees);
       } else {
-        await repo.creerDepartement(donnees);
+        id = (await repo.creerDepartement(donnees))['id'] as int?;
+      }
+      final modeleAEnvoyer = typeParcours == 'formation' &&
+          estCertifiante &&
+          (modeleOctets != null || (positionNom, positionDetails) != positionsInitiales);
+      if (modeleAEnvoyer && id != null) {
+        try {
+          await repo.envoyerModeleCertificat(
+            id,
+            octets: modeleOctets,
+            nomFichier: modeleNom,
+            positionNom: positionNom,
+            positionDetails: positionDetails,
+          );
+        } on ApiException catch (e) {
+          avertissement = 'Formation enregistrée, mais le modèle du certificat a été refusé : ${e.message}';
+        }
       }
       if (ctx.mounted) {
         Navigator.pop(ctx);
-        YkSnack.success(context, estModification ? 'Département modifié !' : 'Département créé avec succès !');
+        if (avertissement != null) {
+          YkSnack.error(context, avertissement);
+        } else {
+          YkSnack.success(context, estModification ? 'Département modifié !' : 'Département créé avec succès !');
+        }
         onSuccess();
       }
     } on ApiException catch (e) {
@@ -210,25 +242,22 @@ void ouvrirDepartementForm({
       children: [
         Text('Niveaux accessibles', style: YkTypography.label(ctx).copyWith(color: YkColors.textPrimary(ctx))),
         SizedBox(height: YkSpacing.xs),
-        // Niveaux des cours déjà créés dans CE département (table Niveau
-        // filtrée) : à la création, aucun cours, donc rien à choisir.
+        // Seuls les apprenants dont le niveau figure dans la liste voient ce
+        // département (aucun niveau = ouvert à tous).
         ValueListenableBuilder<List<String>?>(
           valueListenable: niveauxDisponibles,
           builder: (ctx, disponibles, _) {
             final restants = (disponibles ?? const <String>[]).where((n) => !niveauxSelectionnes.contains(n)).toList();
             if (disponibles != null && disponibles.isEmpty) {
               return Text(
-                estModification
-                    ? "Aucun cours dans ce département : créez d'abord des cours, puis choisissez parmi leurs niveaux."
-                    : 'Les niveaux accessibles se choisissent parmi ceux des cours du département : '
-                          'créez le département, ajoutez ses cours, puis revenez ici.',
+                'Liste des niveaux indisponible : vérifiez votre connexion puis rouvrez le formulaire.',
                 style: YkTypography.caption(ctx).copyWith(color: YkColors.textSecondary(ctx)),
               );
             }
             return YkDropdown<String>(
               label: 'Ajouter un niveau',
               isLoading: disponibles == null,
-              emptyMessage: 'Tous les niveaux des cours sont déjà ajoutés',
+              emptyMessage: 'Tous les niveaux sont déjà ajoutés',
               value: null,
               items: [for (final n in restants) YkDropdownItem(value: n, label: n)],
               onChanged: (v) {
@@ -437,6 +466,92 @@ void ouvrirDepartementForm({
     YkTextField(controller: debouchesCtrl, label: 'Débouchés', type: YkTextFieldType.multiline, maxLines: 2),
   ];
 
+  Future<void> choisirModele(StateSetter setS) async {
+    final choix = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['png', 'jpg', 'jpeg'],
+      withData: true,
+    );
+    final fichier = choix?.files.single;
+    if (fichier?.bytes == null) return;
+    if (fichier!.size > 8 * 1024 * 1024) {
+      if (context.mounted) YkSnack.error(context, 'Le modèle ne doit pas dépasser 8 Mo.');
+      return;
+    }
+    setS(() {
+      modeleOctets = fichier.bytes;
+      modeleNom = fichier.name;
+    });
+  }
+
+  /// Aperçu du modèle avec l'emplacement du nom et des détails, tels qu'ils
+  /// seront écrits sur le certificat de chaque apprenant.
+  List<Widget> champCertificat(BuildContext ctx, StateSetter setS) {
+    final octets = modeleOctets;
+    final Widget? image = octets != null
+        ? Image.memory(octets, fit: BoxFit.contain)
+        : (modeleUrl != null ? Image.network(modeleUrl, fit: BoxFit.contain) : null);
+    Widget repere(double hauteur, String texte, TextStyle style) => Positioned.fill(
+      child: Align(
+        alignment: Alignment(0, hauteur * 2 - 1),
+        child: YkCard(
+          variant: YkCardVariant.tinted,
+          padding: EdgeInsets.symmetric(horizontal: YkSpacing.xs, vertical: YkSpacing.xxs),
+          child: Text(texte, style: style),
+        ),
+      ),
+    );
+    return [
+      SizedBox(height: YkSpacing.sm),
+      Text('Modèle du certificat *', style: YkTypography.label(ctx).copyWith(color: YkColors.textPrimary(ctx))),
+      SizedBox(height: YkSpacing.xxs),
+      Text(
+        'Image PNG ou JPG du certificat (au moins 800 pixels de large), avec les emplacements du nom et des '
+        'détails laissés vides. À la fin de la formation, Yéki y écrit le nom de l’apprenant, puis la formation, '
+        'la date et un numéro unique ; l’apprenant télécharge son certificat en PDF.',
+        style: YkTypography.caption(ctx).copyWith(color: YkColors.textSecondary(ctx)),
+      ),
+      SizedBox(height: YkSpacing.sm),
+      if (image != null) ...[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(YkRadius.sm),
+          child: Stack(
+            children: [
+              image,
+              repere(positionNom, 'Nom de l’apprenant', YkTypography.label(ctx)),
+              repere(positionDetails, 'Formation · date · N°', YkTypography.caption(ctx)),
+            ],
+          ),
+        ),
+        SizedBox(height: YkSpacing.sm),
+        YkSlider(
+          label: 'Hauteur du nom',
+          value: positionNom,
+          min: 0.05,
+          max: 0.95,
+          step: 0.01,
+          valueFormatter: (v) => '${(v * 100).round()} %',
+          onChanged: (v) => setS(() => positionNom = v),
+        ),
+        YkSlider(
+          label: 'Hauteur des détails',
+          value: positionDetails,
+          min: 0.05,
+          max: 0.95,
+          step: 0.01,
+          valueFormatter: (v) => '${(v * 100).round()} %',
+          onChanged: (v) => setS(() => positionDetails = v),
+        ),
+      ],
+      YkButton(
+        label: image == null ? 'Choisir l’image du modèle' : 'Remplacer l’image',
+        icon: Icons.workspace_premium_rounded,
+        variant: YkButtonVariant.secondary,
+        onPressed: () => choisirModele(setS),
+      ),
+    ];
+  }
+
   List<Widget> champsFormation(BuildContext ctx, StateSetter setS) => [
     SizedBox(height: YkSpacing.sm),
     Text('Type de formation *', style: YkTypography.label(ctx).copyWith(color: YkColors.textPrimary(ctx))),
@@ -444,11 +559,18 @@ void ouvrirDepartementForm({
     Row(
       children: [
         Expanded(
-          child: YkChip(label: 'Métier', variant: YkChipVariant.filter, selected: estFormationMetier, onPressed: () => setS(() => estFormationMetier = !estFormationMetier)),
+          child: YkChip(label: 'Métier', variant: YkChipVariant.filter, selected: estFormationMetier, onPressed: () => setS(() {
+            // Une formation est soit métier, soit classique.
+            estFormationMetier = true;
+            estFormationClassique = false;
+          })),
         ),
         SizedBox(width: YkSpacing.xs),
         Expanded(
-          child: YkChip(label: 'Classique', variant: YkChipVariant.filter, selected: estFormationClassique, onPressed: () => setS(() => estFormationClassique = !estFormationClassique)),
+          child: YkChip(label: 'Classique', variant: YkChipVariant.filter, selected: estFormationClassique, onPressed: () => setS(() {
+            estFormationClassique = true;
+            estFormationMetier = false;
+          })),
         ),
       ],
     ),
@@ -492,6 +614,7 @@ void ouvrirDepartementForm({
       subtitle: const Text('Délivre un certificat reconnu à la fin'),
       contentPadding: EdgeInsets.zero,
     ),
+    if (estCertifiante) ...champCertificat(ctx, setS),
   ];
 
   YkSheet.show<void>(

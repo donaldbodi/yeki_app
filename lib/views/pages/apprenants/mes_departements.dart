@@ -14,6 +14,7 @@
 //   demande d'accès pour une formation restreinte).
 
 import 'package:flutter/material.dart';
+import 'package:yeki/features/certificats/certificat_formation_carte.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 
@@ -690,6 +691,7 @@ class _DepartementModulesPageState extends State<DepartementModulesPage> {
                   padding: EdgeInsets.all(YkSpacing.md),
                   children: [
                     _resume(context, dept),
+                    if (!_type.estPrepa && dept.estCertifiante) CertificatFormationCarte(departementId: dept.id),
                     if (!dept.estAccessible && dept.prix > 0) ...[
                       SizedBox(height: YkSpacing.sm),
                       _bandeauDeblocage(context, dept),

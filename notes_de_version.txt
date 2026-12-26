@@ -1,4 +1,5 @@
 Nouveautés de cette version :
-- Directs vidéo dans le forum de chaque cours : l'enseignant principal lance un direct tout de suite ou le programme ; il s'ouvre seul à l'heure et les apprenants sont prévenus.
-- Pendant le direct : l'enseignant en plein écran, les participants en cercles, et le bouton « Intervenir » pour prendre la parole (une personne à la fois).
-- Après la séance, son enregistrement reste consultable dans le forum.
+- Chaque apprenant ne voit plus que les cours et devoirs de son niveau, dans les formations classiques comme dans les prépas concours.
+- Formations et prépas : les niveaux accessibles se choisissent parmi tous les niveaux ; une formation est soit métier, soit classique.
+- Formations certifiantes : l'enseignant dépose le modèle du certificat ; à la fin de la formation, l'apprenant télécharge son certificat à son nom.
+- Administrateur général : compteurs de visites du site et de Yéki Web, et de téléchargements de l'application.

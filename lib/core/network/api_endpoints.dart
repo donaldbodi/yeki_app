@@ -157,6 +157,8 @@ class FormationEndpoints {
   static String departementsChangerCadre(int departement_id) => '/departements/$departement_id/changer-cadre/';
   static String departementsCours(int departement_id) => '/departements/$departement_id/cours/';
   static const String departementsCreer = '/departements/creer/';
+  static String departementModeleCertificat(int id) => '/departements/$id/modele-certificat/';
+  static String formationCertificat(int id) => '/formations/$id/certificat/';
   static String departementsDemanderAcces(int departement_id) => '/departements/$departement_id/demander-acces/';
   static String departementsDemandes(int departement_id) => '/departements/$departement_id/demandes/';
   static String departementsDemandesTraiter(int departement_id, int demande_id) => '/departements/$departement_id/demandes/$demande_id/traiter/';
