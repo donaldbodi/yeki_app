@@ -10,9 +10,11 @@ import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/formation_repository.dart';
+import 'package:yeki/views/pages/enseignants/cours_cadre_actions.dart';
 import 'package:yeki/views/pages/enseignants/departement_models.dart';
 import 'package:yeki/widgets/creer_cours_sheet.dart';
 
@@ -50,11 +52,22 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
     super.dispose();
   }
 
+  /// Dernière liste connue affichée aussitôt, puis TOUJOURS relue sur le
+  /// serveur : la copie gardée sur l'appareil pouvait montrer une liste de
+  /// cours ancienne (cours créés depuis absents).
   Future<void> _charger() async {
-    setState(() => _loading = true);
+    if (_dept == null) setState(() => _loading = true);
     try {
       final dept = await _repo.detailEnseignantCadre(widget.departementId);
-      if (mounted) setState(() => _dept = dept);
+      if (mounted) setState(() { _dept = dept; _loading = false; });
+    } catch (_) {}
+    await _rafraichir();
+  }
+
+  Future<void> _rafraichir() async {
+    try {
+      final frais = await ApiClient.depuisReseau(() => _repo.detailEnseignantCadre(widget.departementId));
+      if (mounted) setState(() => _dept = frais);
     } catch (_) {
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -142,7 +155,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
       pinned: true,
       backgroundColor: accent,
       foregroundColor: Colors.white,
-      actions: [IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _charger)],
+      actions: [IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _rafraichir)],
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
           decoration: BoxDecoration(
@@ -246,11 +259,14 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
         onAction: _creerCours,
       );
     }
-    return ListView.separated(
-      padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
-      itemCount: dept.cours.length,
-      separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
-      itemBuilder: (context, i) => _coursCard(context, dept.cours[i], accent),
+    return RefreshIndicator(
+      onRefresh: _rafraichir,
+      child: ListView.separated(
+        padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
+        itemCount: dept.cours.length,
+        separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
+        itemBuilder: (context, i) => _coursCard(context, dept.cours[i], accent),
+      ),
     );
   }
 
@@ -296,6 +312,11 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
               ),
               if (cours.enseignantPrincipalNom != null)
                 YkBadge(variant: YkBadgeVariant.label, label: cours.enseignantPrincipalNom!, color: YkColors.success),
+              YkIconButton(
+                icon: Icons.more_vert_rounded,
+                label: 'Actions sur le cours',
+                onPressed: () => ouvrirActionsCoursCadre(context, cours, onChange: _rafraichir),
+              ),
             ],
           ),
           SizedBox(height: YkSpacing.sm),

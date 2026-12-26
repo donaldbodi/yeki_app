@@ -21,6 +21,9 @@ class CoursCadreItem {
     required this.nbLecons,
     required this.nbDevoirs,
     this.enseignantPrincipalNom,
+    this.enseignantPrincipalId,
+    this.descriptionBrief = '',
+    this.iconName = 'school',
   });
 
   final int id;
@@ -35,6 +38,19 @@ class CoursCadreItem {
   final int nbLecons;
   final int nbDevoirs;
   final String? enseignantPrincipalNom;
+  final int? enseignantPrincipalId;
+  final String descriptionBrief;
+  final String iconName;
+
+  /// Forme attendue par `ModifierCoursSheet`.
+  Map<String, dynamic> versFormulaire() => {
+        'id': id,
+        'titre': titre,
+        'niveau': niveau,
+        'description_brief': descriptionBrief,
+        'color_code': colorHex,
+        'icon_name': iconName,
+      };
 
   factory CoursCadreItem.fromJson(Map<String, dynamic> json) {
     final ep = json['enseignant_principal'];
@@ -49,6 +65,9 @@ class CoursCadreItem {
       nbLecons: (json['nb_lecons'] as num?)?.toInt() ?? 0,
       nbDevoirs: (json['nb_devoirs'] as num?)?.toInt() ?? 0,
       enseignantPrincipalNom: ep is Map ? ep['nom']?.toString() : null,
+      enseignantPrincipalId: ep is Map ? (ep['id'] as num?)?.toInt() : null,
+      descriptionBrief: json['description_brief']?.toString() ?? '',
+      iconName: json['icon_name']?.toString() ?? 'school',
     );
   }
 }

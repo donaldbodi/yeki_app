@@ -152,6 +152,7 @@ class FormationEndpoints {
   static String coursSupplements(int cours_id) => '/cours/$cours_id/supplements/';
   static String coursSupplementsCreer(int cours_id) => '/cours/$cours_id/supplements/creer/';
   static String coursUpdate(int cours_id) => '/cours/$cours_id/update/';
+  static String coursSupprimerCadre(int cours_id) => '/cours/$cours_id/supprimer/';
   static const String departements = '/departements/';
   static String departementsApprenants(int departement_id) => '/departements/$departement_id/apprenants/';
   static String departementsChangerCadre(int departement_id) => '/departements/$departement_id/changer-cadre/';

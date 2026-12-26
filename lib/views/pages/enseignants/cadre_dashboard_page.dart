@@ -68,7 +68,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
     if (!mounted) return;
     setState(() { _loading = !dejaAffiche; _error = null; });
     try {
-      await _remplir(_repo);
+      await ApiClient.depuisReseau(() => _remplir(_repo));
     } catch (_) {
       if (mounted && !dejaAffiche) setState(() => _error = 'Impossible de charger votre tableau de bord.');
     } finally {

@@ -156,6 +156,16 @@ class CoursRepository {
     },
   );
 
+  /// Ce que la suppression du cours effacerait (cadre du département).
+  Future<Map<String, dynamic>> bilanSuppressionCours(int coursId) async {
+    final data = await ApiClient.depuisReseau(() => _api.get(FormationEndpoints.coursSupprimerCadre(coursId)));
+    return data is Map ? Map<String, dynamic>.from(data) : const <String, dynamic>{};
+  }
+
+  /// Suppression DÉFINITIVE : [confirmation] doit être le titre exact du cours.
+  Future<void> supprimerCours(int coursId, {required String confirmation}) =>
+      _api.delete(FormationEndpoints.coursSupprimerCadre(coursId), data: {'confirmation': confirmation});
+
   /// Suppléments visibles pour ce cours — sans [leconId], uniquement ceux
   /// de portée cours ; avec [leconId], ceux-là PLUS ceux propres à cette
   /// leçon (P11.9).
