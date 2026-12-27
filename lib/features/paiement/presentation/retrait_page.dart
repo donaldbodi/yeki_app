@@ -6,7 +6,8 @@
 // retrait)` saute l'étape « Instructions » USSD, qui n'a pas de sens ici
 // (aucun code à composer côté cadre). Voir docs/ecarts/wallet.md.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';

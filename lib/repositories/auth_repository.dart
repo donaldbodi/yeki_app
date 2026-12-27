@@ -157,7 +157,7 @@ class AuthRepository {
   // ── Comptes liés (un compte par niveau) ─────────────────────────────
 
   Future<List<CompteLie>> comptesLies() async {
-    final data = await _api.get(AccountsEndpoints.authComptes);
+    final data = await ApiClient.depuisReseau(() => _api.get(AccountsEndpoints.authComptes));
     final liste = Map<String, dynamic>.from(data as Map)['comptes'] as List? ?? [];
     return liste.map((e) => CompteLie.fromJson(Map<String, dynamic>.from(e as Map))).toList();
   }
@@ -166,6 +166,14 @@ class AuthRepository {
   Future<AuthResult> changerCompte(int compteId) async {
     final data = await _api.post(AccountsEndpoints.authComptesChanger, data: {'compte_id': compteId});
     return AuthResult.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  /// Crée un profil enseignant supplémentaire (en attente de validation).
+  Future<void> ajouterProfilEnseignant(String username) async {
+    await _api.post(
+      AccountsEndpoints.authComptesAjouterProfilEnseignant,
+      data: {'username': username},
+    );
   }
 
   /// Crée le compte du nouveau niveau (même e-mail, téléphone et mot de

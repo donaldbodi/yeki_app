@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import '../../tokens/tokens.dart';
 import 'package:yeki/services/images_hors_ligne.dart';

@@ -8,7 +8,8 @@
 // (énoncés/questions/soumissions) est réservée à l'enseignant via
 // `AppRoute.devoirGererEnseignant` — jamais accessible côté apprenant.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 

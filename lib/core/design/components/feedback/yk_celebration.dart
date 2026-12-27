@@ -1,6 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:confetti/confetti.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import '../../tokens/tokens.dart';
 import '../actions/yk_button.dart';

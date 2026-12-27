@@ -4,7 +4,8 @@
 // `details_question_forum.dart` (copie exacte, règle 1 — une seule
 // source désormais).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 import 'package:yeki/core/design/tokens/tokens.dart';

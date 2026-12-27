@@ -25,7 +25,8 @@
 //   modèle backend de gamification n'existe, pas de chiffres inventés
 //   (règle 3) ; construire un vrai système est un chantier séparé
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

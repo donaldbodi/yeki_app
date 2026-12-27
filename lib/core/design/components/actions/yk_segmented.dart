@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/i18n/langue.dart';
 
 /// Un segment de [YkSegmented].

@@ -5,7 +5,8 @@
 // forme de réponse (QCM ou réponse directe), indique les bonnes réponses,
 // puis enregistre dans le devoir ou l'exercice.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 

@@ -9,7 +9,8 @@
 // apprenant (Devoirs, Olympiades — aucune raison de le dupliquer, règle
 // 1). `dashboard_skeleton.dart` ré-exporte ce fichier pour que les
 // dashboards enseignant continuent de fonctionner sans changement.
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import '../../tokens/tokens.dart';
 import '../feedback/yk_glow.dart';

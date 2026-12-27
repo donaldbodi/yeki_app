@@ -27,7 +27,8 @@
 // reste, sur une VRAIE liste fermée des villes du Cameroun
 // (`villes_cameroun.dart`, nouvelle — n'existait nulle part avant).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:yeki/core/constants/villes_cameroun.dart';

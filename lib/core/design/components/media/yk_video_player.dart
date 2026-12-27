@@ -1,5 +1,6 @@
 import 'package:chewie/chewie.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../tokens/tokens.dart';

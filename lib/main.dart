@@ -20,6 +20,7 @@ import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/design/theme/yeki_theme.dart';
 import 'package:yeki/firebase_options.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:yeki/widgets/verrou_biometrique.dart';
 import 'package:yeki/services/ads_service.dart';
 import 'package:yeki/services/cache_api_service.dart';
 import 'package:yeki/services/cache_manager.dart';
@@ -165,7 +166,7 @@ class YekiApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       title: 'Yéki',
       // Bornage textScaler ×0,85–×1,60 (CDC_DESIGN §3.4) — voir P4.1.
-      builder: YekiTheme.clampedBuilder,
+      builder: (context, child) => VerrouBiometrique(child: YekiTheme.clampedBuilder(context, child)),
       theme: YekiTheme.light(),
       darkTheme: YekiTheme.dark(),
       themeMode: modeTheme,

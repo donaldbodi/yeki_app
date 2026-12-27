@@ -14,7 +14,8 @@
 // source unique désormais partagée avec `modifier_cours_sheet.dart` et
 // `secondaire_dashboard_page.dart`.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
@@ -30,7 +31,10 @@ class CreerCoursSheet extends StatefulWidget {
   final String departementNom;
   final VoidCallback onSuccess;
 
-  const CreerCoursSheet({super.key, required this.departementId, required this.departementNom, required this.onSuccess});
+  /// Sous-niveaux du département (formation) : l'un d'eux est alors obligatoire.
+  final List<String> sousNiveaux;
+
+  const CreerCoursSheet({super.key, required this.departementId, required this.departementNom, required this.onSuccess, this.sousNiveaux = const []});
 
   @override
   State<CreerCoursSheet> createState() => _CreerCoursSheetState();
@@ -44,6 +48,7 @@ class _CreerCoursSheetState extends State<CreerCoursSheet> {
   final _descCtrl = TextEditingController();
 
   String? _niveau;
+  String? _sousNiveau;
   // Bug corrigé : '#008080' n'appartient à aucune palette backend — le
   // sélecteur n'affichait donc aucun swatch pré-coché, ET la validation
   // du champ échouait systématiquement si l'utilisateur ne touchait
@@ -105,6 +110,10 @@ class _CreerCoursSheetState extends State<CreerCoursSheet> {
       YkSnack.error(context, 'Le niveau est obligatoire.');
       return;
     }
+    if (widget.sousNiveaux.isNotEmpty && _sousNiveau == null) {
+      YkSnack.error(context, 'Le sous-niveau est obligatoire.');
+      return;
+    }
     setState(() => _envoi = true);
     try {
       await _coursRepo.creerCours(
@@ -115,6 +124,7 @@ class _CreerCoursSheetState extends State<CreerCoursSheet> {
         iconName: _iconName,
         descriptionBrief: _descCtrl.text.trim(),
         enseignantPrincipalId: _enseignantPrincipalId,
+        sousNiveau: _sousNiveau,
       );
       if (mounted) {
         Navigator.pop(context);
@@ -159,6 +169,15 @@ class _CreerCoursSheetState extends State<CreerCoursSheet> {
               items: [for (final n in _niveaux) YkDropdownItem(value: n, label: n)],
               onChanged: (v) => setState(() => _niveau = v),
             ),
+            if (widget.sousNiveaux.isNotEmpty) ...[
+              SizedBox(height: YkSpacing.sm),
+              YkDropdown<String>(
+                label: 'Sous-niveau *',
+                value: _sousNiveau,
+                items: [for (final s in widget.sousNiveaux) YkDropdownItem(value: s, label: s)],
+                onChanged: (v) => setState(() => _sousNiveau = v),
+              ),
+            ],
             SizedBox(height: YkSpacing.sm),
             YkTextField(controller: _descCtrl, label: 'Description brève', hint: 'Objectifs et contenu du cours', type: YkTextFieldType.multiline, maxLines: 3),
 

@@ -12,7 +12,8 @@
 // `setState` (règle 7 de check_design_system.sh) : l'écran actif est piloté
 // par un `ValueNotifier<int>`.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/i18n/langue.dart';
 import 'package:go_router/go_router.dart';
 

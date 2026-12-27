@@ -2,7 +2,8 @@
 
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/services/cache_manager.dart';

@@ -172,7 +172,17 @@ class DepartementItem {
     required this.demandeStatut,
     this.suivi = false,
     this.masque = false,
+    this.sousNiveaux = const [],
+    this.monSousNiveau,
   });
+
+  /// Sous-niveaux de la formation (vide sinon) et celui choisi par
+  /// l'apprenant (`null` tant qu'il n'a pas choisi).
+  final List<String> sousNiveaux;
+  final String? monSousNiveau;
+
+  /// L'apprenant doit choisir son sous-niveau avant de voir les cours.
+  bool get doitChoisirSousNiveau => sousNiveaux.isNotEmpty && (monSousNiveau == null || monSousNiveau!.isEmpty);
   
   factory DepartementItem.fromJson(Map<String, dynamic> json) {
     return DepartementItem(
@@ -223,6 +233,8 @@ class DepartementItem {
       demandeStatut: json['demande_statut'] ?? '',
       suivi: json['suivi'] == true,
       masque: json['masque'] == true,
+      sousNiveaux: [for (final s in (json['sous_niveaux'] as List? ?? const [])) s.toString()],
+      monSousNiveau: json['mon_sous_niveau'] as String?,
     );
   }
   

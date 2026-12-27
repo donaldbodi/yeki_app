@@ -6,7 +6,8 @@
 
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:yeki/core/design/components/components.dart';

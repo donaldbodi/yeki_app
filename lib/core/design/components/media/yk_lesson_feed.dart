@@ -1,5 +1,6 @@
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import '../../tokens/tokens.dart';
 
@@ -9,6 +10,8 @@ class YkLessonFeedItem {
     required this.player,
     this.isLiked = false,
     this.isFavorite = false,
+    this.likeCount = 0,
+    this.favoriteCount = 0,
   });
 
   final String id;
@@ -18,6 +21,10 @@ class YkLessonFeedItem {
   final Widget player;
   final bool isLiked;
   final bool isFavorite;
+
+  /// Compteurs affichés sous les boutons (0 = libellé seul).
+  final int likeCount;
+  final int favoriteCount;
 }
 
 /// Flux vertical immersif « style TikTok à la Yéki » — CDC_DESIGN §5.3.5,
@@ -114,13 +121,15 @@ class _YkLessonFeedState extends State<YkLessonFeed> {
               if (widget.onLike != null)
                 _FeedAction(
                   icon: current.isLiked ? Icons.favorite : Icons.favorite_border,
-                  label: 'Aimer',
+                  label: current.likeCount > 0 ? '${current.likeCount}' : 'Aimer',
+                  semanticLabel: 'Aimer',
                   onTap: () => widget.onLike!(current.id),
                 ),
               if (widget.onFavorite != null)
                 _FeedAction(
                   icon: current.isFavorite ? Icons.bookmark : Icons.bookmark_border,
-                  label: 'Favori',
+                  label: current.favoriteCount > 0 ? '${current.favoriteCount}' : 'Favori',
+                  semanticLabel: 'Favori',
                   onTap: () => widget.onFavorite!(current.id),
                 ),
               if (widget.onPreoccupation != null)
@@ -149,10 +158,11 @@ class _YkLessonFeedState extends State<YkLessonFeed> {
 }
 
 class _FeedAction extends StatelessWidget {
-  const _FeedAction({required this.icon, required this.label, required this.onTap});
+  const _FeedAction({required this.icon, required this.label, required this.onTap, this.semanticLabel});
 
   final IconData icon;
   final String label;
+  final String? semanticLabel;
   final VoidCallback onTap;
 
   static const double _size = 44;
@@ -163,7 +173,7 @@ class _FeedAction extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: YkSpacing.xxs),
       child: Semantics(
         button: true,
-        label: label,
+        label: semanticLabel ?? label,
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,

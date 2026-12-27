@@ -13,7 +13,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -24,6 +25,7 @@ import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/features/comptes/presentation/comptes_lies_actions.dart';
 import 'package:yeki/repositories/auth_repository.dart';
 import 'package:yeki/services/push_notification_service.dart';
+import 'package:yeki/services/securite_connexion.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -37,10 +39,13 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   final _pwdCtrl = TextEditingController();
   final _formController = YkFormController();
 
-  // Case « Se souvenir de moi » : conservée telle quelle depuis l'écran
-  // legacy, sans aucun effet fonctionnel (déjà le cas avant refonte) —
-  // décision actée avec l'utilisateur, voir docs/ecarts/login.md §5.
-  final ValueNotifier<bool> _rememberMe = ValueNotifier(false);
+  // « Se souvenir de moi » (voir `SecuriteConnexion`) : coché, la session
+  // survit à la fermeture de l'app et l'identifiant est prérempli.
+  final ValueNotifier<bool> _rememberMe = ValueNotifier(true);
+
+  // Connexion par empreinte possible (biométrie activée, identifiants gardés).
+  final ValueNotifier<bool> _bioPossible = ValueNotifier(false);
+  final ValueNotifier<bool> _bioEnCours = ValueNotifier(false);
 
   // Non-null = compte enseignant en attente de validation (403
   // `account_inactive`, hors enveloppe standard — voir
@@ -65,6 +70,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _entranceController.forward();
     });
+    _chargerPreferences();
   }
 
   @override
@@ -74,6 +80,8 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
     _pwdCtrl.dispose();
     _formController.dispose();
     _rememberMe.dispose();
+    _bioPossible.dispose();
+    _bioEnCours.dispose();
     _accountInactiveMessage.dispose();
     super.dispose();
   }
@@ -86,32 +94,83 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   /// champ. Tout le reste (identifiants incorrects, champs requis) est
   /// relancé (`rethrow`) pour que le mécanisme standard de `YkForm`
   /// s'en charge (mapping par champ / résumé en tête).
+  Future<void> _chargerPreferences() async {
+    final seSouvenir = await SecuriteConnexion.seSouvenir();
+    final identifiant = await SecuriteConnexion.dernierIdentifiant();
+    final bio = await SecuriteConnexion.connexionBiometriquePossible() &&
+        await SecuriteConnexion.biometrieDisponible();
+    if (!mounted) return;
+    _rememberMe.value = seSouvenir;
+    if (identifiant != null && identifiant.isNotEmpty && _identCtrl.text.isEmpty) {
+      _identCtrl.text = identifiant;
+    }
+    _bioPossible.value = bio;
+    // Biométrie activée : l'empreinte est proposée tout de suite.
+    if (bio) unawaited(_connexionBiometrique());
+  }
+
+  /// Connexion par empreinte / Face ID avec les identifiants gardés.
+  Future<void> _connexionBiometrique() async {
+    if (_bioEnCours.value) return;
+    _bioEnCours.value = true;
+    try {
+      final ok = await SecuriteConnexion.authentifier('Connectez-vous à Yéki');
+      if (!ok || !mounted) return;
+      final identifiants = await SecuriteConnexion.identifiants();
+      if (identifiants == null) {
+        _bioPossible.value = false;
+        return;
+      }
+      await _connecter(identifiants.$1, identifiants.$2, biometrique: true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.isAccountInactive) {
+        _accountInactiveMessage.value = e.message;
+      } else if (e.isThrottled) {
+        YkSnack.error(context, 'Trop de tentatives. Réessayez dans quelques instants.');
+      } else {
+        // Mot de passe changé depuis : identifiants gardés effacés.
+        await SecuriteConnexion.effacerIdentifiants();
+        _bioPossible.value = false;
+        if (mounted) {
+          YkSnack.error(context, 'Votre mot de passe a changé : connectez-vous avec le nouveau pour réactiver l\'empreinte.');
+        }
+      }
+    } catch (_) {
+      if (mounted) YkSnack.error(context, 'Connexion impossible. Vérifiez votre connexion internet.');
+    } finally {
+      _bioEnCours.value = false;
+    }
+  }
+
+  /// Connexion (mot de passe ou empreinte) ; e-mail / téléphone partagé
+  /// par plusieurs comptes ou profils : l'utilisateur choisit le sien.
+  Future<void> _connecter(String identifiant, String motDePasse, {bool biometrique = false}) async {
+    var result = await AuthRepository().login(identifiant: identifiant, password: motDePasse);
+    if (result.choixCompte) {
+      if (!mounted) return;
+      final compte = await choisirCompteLie(context, result.comptes);
+      if (compte == null) return;
+      result = await AuthRepository().login(identifiant: identifiant, password: motDePasse, compteId: compte.id);
+    }
+    await SecuriteConnexion.apresConnexion(
+      identifiant: identifiant,
+      motDePasse: motDePasse,
+      seSouvenir: biometrique ? await SecuriteConnexion.seSouvenir() : _rememberMe.value,
+    );
+    // Pas de navigation explicite : `authState.login()` met à jour
+    // `.value`, ce qui déclenche seul la ré-évaluation du guard
+    // (`GoRouter(refreshListenable: authState)`).
+    await authState.login(token: result.token, role: result.role);
+    // Jamais attendu : l'enregistrement du jeton push ne doit pas
+    // retarder la redirection post-connexion.
+    unawaited(PushNotificationService().initialiser());
+  }
+
   Future<void> _submitLogin() async {
     _accountInactiveMessage.value = null;
     try {
-      var result = await AuthRepository().login(
-        identifiant: _identCtrl.text.trim(),
-        password: _pwdCtrl.text.trim(),
-      );
-      if (result.choixCompte) {
-        // E-mail / téléphone partagé par plusieurs comptes (un par
-        // niveau) : l'utilisateur choisit, puis connexion à ce compte.
-        if (!mounted) return;
-        final compte = await choisirCompteLie(context, result.comptes);
-        if (compte == null) return;
-        result = await AuthRepository().login(
-          identifiant: _identCtrl.text.trim(),
-          password: _pwdCtrl.text.trim(),
-          compteId: compte.id,
-        );
-      }
-      // Pas de navigation explicite : `authState.login()` met à jour
-      // `.value`, ce qui déclenche seul la ré-évaluation du guard
-      // (`GoRouter(refreshListenable: authState)`).
-      await authState.login(token: result.token, role: result.role);
-      // Jamais attendu : l'enregistrement du jeton push ne doit pas
-      // retarder la redirection post-connexion.
-      unawaited(PushNotificationService().initialiser());
+      await _connecter(_identCtrl.text.trim(), _pwdCtrl.text.trim());
     } on ApiException catch (e) {
       if (e.isThrottled) {
         if (mounted) {
@@ -240,6 +299,25 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
                 label: 'Se connecter',
                 successMessage: 'Connexion réussie.',
                 onValidSubmit: _submitLogin,
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: _bioPossible,
+                builder: (context, possible, _) {
+                  if (!possible) return const SizedBox.shrink();
+                  return Padding(
+                    padding: EdgeInsets.only(top: YkSpacing.sm),
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _bioEnCours,
+                      builder: (context, enCours, _) => YkButton(
+                        label: 'Se connecter avec l\'empreinte',
+                        icon: Icons.fingerprint_rounded,
+                        variant: YkButtonVariant.secondary,
+                        isLoading: enCours,
+                        onPressed: enCours ? null : _connexionBiometrique,
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),

@@ -3,7 +3,8 @@
 // Refondu en P11.6 (rituel P5.0) : bascule vers `CoursRepository` (plus
 // de `http`/`SharedPreferences` bruts) et les tokens/composants `Yk*`.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
@@ -31,6 +32,18 @@ class _ModifierCoursSheetState extends State<ModifierCoursSheet> {
   late final _titreCtrl = TextEditingController(text: widget.cours['titre'] ?? '');
   late final _niveauCtrl = TextEditingController(text: widget.cours['niveau'] ?? '');
   late final _descCtrl = TextEditingController(text: widget.cours['description_brief'] ?? '');
+
+  /// Sous-niveaux du département (formation) : l'un d'eux est alors obligatoire.
+  late final List<String> _sousNiveaux = [
+    for (final s in (widget.cours['sous_niveaux'] as List? ?? const [])) s.toString(),
+  ];
+  late String? _sousNiveau = () {
+    final actuel = (widget.cours['sous_niveau'] ?? '').toString();
+    for (final s in _sousNiveaux) {
+      if (s.toLowerCase() == actuel.toLowerCase()) return s;
+    }
+    return null;
+  }();
 
   late String _iconeSelectionnee = widget.cours['icon_name'] ?? 'school';
   // Repli sur la 1ère couleur de `YkCourseColors.palette` (Azur), pas
@@ -72,6 +85,10 @@ class _ModifierCoursSheetState extends State<ModifierCoursSheet> {
       YkSnack.error(context, 'Le niveau est obligatoire.');
       return;
     }
+    if (_sousNiveaux.isNotEmpty && _sousNiveau == null) {
+      YkSnack.error(context, 'Le sous-niveau est obligatoire.');
+      return;
+    }
     setState(() => _envoi = true);
     try {
       await _repo.modifierCours(
@@ -81,6 +98,7 @@ class _ModifierCoursSheetState extends State<ModifierCoursSheet> {
         colorCode: YkColorPicker.hexOf(_couleurSelectionnee),
         iconName: _iconeSelectionnee,
         descriptionBrief: _descCtrl.text.trim(),
+        sousNiveau: _sousNiveaux.isEmpty ? null : _sousNiveau,
       );
       if (mounted) {
         Navigator.pop(context);
@@ -132,6 +150,15 @@ class _ModifierCoursSheetState extends State<ModifierCoursSheet> {
                 ],
                 onChanged: (v) => setState(() => _niveauCtrl.text = v ?? _niveauCtrl.text),
               ),
+              if (_sousNiveaux.isNotEmpty) ...[
+                SizedBox(height: YkSpacing.sm),
+                YkDropdown<String>(
+                  label: 'Sous-niveau *',
+                  value: _sousNiveau,
+                  items: [for (final s in _sousNiveaux) YkDropdownItem(value: s, label: s)],
+                  onChanged: (v) => setState(() => _sousNiveau = v),
+                ),
+              ],
               SizedBox(height: YkSpacing.sm),
               YkTextField(controller: _descCtrl, label: 'Description courte', hint: 'Description brève du cours', type: YkTextFieldType.multiline, maxLines: 2),
 

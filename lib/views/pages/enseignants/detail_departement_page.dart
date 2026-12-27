@@ -5,7 +5,8 @@
 // lu depuis `SharedPreferences`) et les tokens/composants `Yk*` (plus de
 // `YekiColors`/glassmorphism fait main).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -92,6 +93,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
         departementId: widget.departementId,
         departementNom: widget.departementNom,
         onSuccess: _charger,
+        sousNiveaux: _dept?.sousNiveaux ?? const [],
       ),
     );
   }
@@ -261,13 +263,51 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
     }
     return RefreshIndicator(
       onRefresh: _rafraichir,
-      child: ListView.separated(
+      child: ListView(
         padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
-        itemCount: dept.cours.length,
-        separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
-        itemBuilder: (context, i) => _coursCard(context, dept.cours[i], accent),
+        children: _coursClasses(context, dept, accent),
       ),
     );
+  }
+
+  /// Cours classés par niveau puis, si la formation en a, par sous-niveau.
+  List<Widget> _coursClasses(BuildContext context, DepartementCadreDetail dept, Color accent) {
+    final parNiveau = <String, List<CoursCadreItem>>{};
+    for (final c in dept.cours) {
+      parNiveau.putIfAbsent(c.niveau.isEmpty ? 'Sans niveau' : c.niveau, () => []).add(c);
+    }
+    Widget entete(String texte, {bool secondaire = false}) => Padding(
+          padding: EdgeInsets.only(top: YkSpacing.sm, bottom: YkSpacing.xs),
+          child: Text(
+            texte,
+            style: (secondaire ? YkTypography.label(context) : YkTypography.h4(context))
+                .copyWith(color: secondaire ? accent : YkColors.textPrimary(context)),
+          ),
+        );
+    List<Widget> cartes(List<CoursCadreItem> liste) => [
+          for (final c in liste) ...[_coursCard(context, c, accent), SizedBox(height: YkSpacing.sm)],
+        ];
+    final enfants = <Widget>[];
+    for (final niveau in parNiveau.entries) {
+      enfants.add(entete('${niveau.key} · ${niveau.value.length} cours'));
+      if (dept.sousNiveaux.isEmpty) {
+        enfants.addAll(cartes(niveau.value));
+        continue;
+      }
+      final restants = List<CoursCadreItem>.of(niveau.value);
+      for (final s in dept.sousNiveaux) {
+        final groupe = restants.where((c) => c.sousNiveau.toLowerCase() == s.toLowerCase()).toList();
+        if (groupe.isEmpty) continue;
+        restants.removeWhere(groupe.contains);
+        enfants.add(entete(s, secondaire: true));
+        enfants.addAll(cartes(groupe));
+      }
+      if (restants.isNotEmpty) {
+        enfants.add(entete('Tous les sous-niveaux', secondaire: true));
+        enfants.addAll(cartes(restants));
+      }
+    }
+    return enfants;
   }
 
   Widget _coursCard(BuildContext context, CoursCadreItem cours, Color accent) {
@@ -306,7 +346,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(cours.niveau, style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
+                    Text(cours.sousNiveau.isEmpty ? cours.niveau : '${cours.niveau} · ${cours.sousNiveau}', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
                   ],
                 ),
               ),

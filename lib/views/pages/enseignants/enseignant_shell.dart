@@ -13,7 +13,8 @@
 // concrets y est actuellement affiché.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/services/images_hors_ligne.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,7 @@ import 'package:yeki/core/utils/salutation.dart';
 import 'package:yeki/core/providers/current_user_provider.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/features/comptes/presentation/comptes_lies_actions.dart';
 import 'package:yeki/views/pages/enseignants/interface_enseignant_page.dart'
     show RoleEnseignant, roleEnseignantFromBackend;
 
@@ -286,6 +288,21 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
 
               const SizedBox(height: 20),
 
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => ouvrirChangementDeCompte(context, enseignant: true),
+                  icon: const Icon(Icons.switch_account_rounded, size: 18),
+                  label: const Text('Changer de profil'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: BorderSide(color: YkColors.border(context)),
+                    foregroundColor: YkColors.textSecondary(context),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+
               // ── Bouton déconnexion ────────────────────────────────────
               SizedBox(
                 width: double.infinity,
@@ -500,6 +517,7 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
       onProfile: () => widget.navigationShell.goBranch(2),
       onSettings: () => context.pushNamed(AppRoute.settings),
       onLogout: () => authState.logout(),
+      onSwitchProfile: () => ouvrirChangementDeCompte(context, enseignant: true),
     );
   }
 

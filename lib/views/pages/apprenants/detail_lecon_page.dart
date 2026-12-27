@@ -17,7 +17,8 @@
 // façon de consulter le contenu dans les deux cas de verrouillage, via
 // `LectureLeconPage` et son filigrane dynamique.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -25,6 +26,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:yeki/core/constants/api_constants.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/features/paiement/presentation/ouvrir_abonnement.dart';
@@ -65,8 +67,10 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
   bool _loading = true;
   List<LeconItem> _lecons = [];
   int _indexInitial = 0;
-  final Set<int> _likees = {};
-  final Set<int> _favorites = {};
+  /// « J'aime » et favoris par leçon : (état de l'utilisateur, total), lus
+  /// sur le serveur avec les leçons puis mis à jour à chaque geste.
+  final Map<int, (bool, int)> _likes = {};
+  final Map<int, (bool, int)> _favoris = {};
 
   Color get _accent => Color(widget.coursColor);
 
@@ -102,12 +106,17 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
   Future<void> _charger() async {
     setState(() => _loading = true);
     try {
-      final modules = await _repo.modules(widget.coursId);
+      // Toujours relu sur le serveur : « j'aime » et favoris à jour.
+      final modules = await ApiClient.depuisReseau(() => _repo.modules(widget.coursId));
       final lecons = modules.tousLesLecons();
       final index = lecons.indexWhere((l) => l.id == widget.leconId);
       if (mounted) {
         setState(() {
           _lecons = lecons;
+          for (final l in lecons) {
+            _likes[l.id] = (l.aime, l.nbLikes);
+            _favoris[l.id] = (l.enFavori, l.nbFavoris);
+          }
           _indexInitial = index >= 0 ? index : 0;
         });
       }
@@ -121,24 +130,28 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
     }
   }
 
-  Future<void> _onLike(String leconIdStr) async {
-    final leconId = int.parse(leconIdStr);
-    final etaitLikee = _likees.contains(leconId);
-    setState(() => etaitLikee ? _likees.remove(leconId) : _likees.add(leconId));
-    try {
-      final liked = await _repo.toggleLike(leconId);
-      if (mounted) setState(() => liked ? _likees.add(leconId) : _likees.remove(leconId));
-    } catch (_) {
-      if (mounted) setState(() => etaitLikee ? _likees.add(leconId) : _likees.remove(leconId));
-    }
-  }
+  Future<void> _onLike(String leconIdStr) =>
+      _basculer(_likes, int.parse(leconIdStr), (id) => _repo.aimerLecon(id));
 
-  void _onFavorite(String leconIdStr) {
-    // Aucun favori persistant côté backend (recherche exhaustive,
-    // confirmée absente) — état local à la session, pas fabriqué comme
-    // une fonctionnalité persistée qui n'existe pas (règle 3).
-    final leconId = int.parse(leconIdStr);
-    setState(() => _favorites.contains(leconId) ? _favorites.remove(leconId) : _favorites.add(leconId));
+  Future<void> _onFavorite(String leconIdStr) =>
+      _basculer(_favoris, int.parse(leconIdStr), (id) => _repo.basculerFavoriLecon(id));
+
+  /// Mise à jour immédiate à l'écran, puis état et total renvoyés par le
+  /// serveur (retour à l'état précédent en cas d'échec).
+  Future<void> _basculer(Map<int, (bool, int)> etats, int leconId, Future<(bool, int)> Function(int) appel) async {
+    final avant = etats[leconId] ?? (false, 0);
+    final actif = !avant.$1;
+    final total = avant.$2 + (actif ? 1 : -1);
+    setState(() => etats[leconId] = (actif, total < 0 ? 0 : total));
+    try {
+      final resultat = await appel(leconId);
+      if (mounted) setState(() => etats[leconId] = resultat);
+    } catch (_) {
+      if (mounted) {
+        setState(() => etats[leconId] = avant);
+        YkSnack.error(context, 'Action impossible pour le moment. Vérifiez votre connexion.');
+      }
+    }
   }
 
   void _onPreoccupation(String leconIdStr) {
@@ -320,8 +333,10 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
               for (final lecon in _lecons)
                 YkLessonFeedItem(
                   id: lecon.id.toString(),
-                  isLiked: _likees.contains(lecon.id),
-                  isFavorite: _favorites.contains(lecon.id),
+                  isLiked: _likes[lecon.id]?.$1 ?? false,
+                  isFavorite: _favoris[lecon.id]?.$1 ?? false,
+                  likeCount: _likes[lecon.id]?.$2 ?? 0,
+                  favoriteCount: _favoris[lecon.id]?.$2 ?? 0,
                   player: _LeconFeedCard(
                     lecon: lecon,
                     accent: _accent,

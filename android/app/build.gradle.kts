@@ -8,6 +8,8 @@ plugins {
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.15.0"))
     implementation("com.google.firebase:firebase-analytics")
+    // Thème AppCompat de l'activité : boîte de dialogue biométrique (Android 8 et moins).
+    implementation("androidx.appcompat:appcompat:1.7.0")
 }
 
 android {

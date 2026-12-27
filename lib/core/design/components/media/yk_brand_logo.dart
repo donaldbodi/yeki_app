@@ -5,7 +5,8 @@
 // dans la police du logo. Utilisé par l'en-tête, le démarrage, l'onboarding
 // et l'inscription, pour que la marque soit identique partout.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import '../../tokens/tokens.dart';
 

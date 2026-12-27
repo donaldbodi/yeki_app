@@ -21,6 +21,10 @@ class LeconItem {
     required this.videoUrl,
     required this.videoVerrouille,
     required this.estTerminee,
+    this.nbLikes = 0,
+    this.aime = false,
+    this.nbFavoris = 0,
+    this.enFavori = false,
   });
 
   final int id;
@@ -47,6 +51,12 @@ class LeconItem {
   final bool videoVerrouille;
   final bool estTerminee;
 
+  /// « J'aime » et favoris (persistants côté serveur, comptés).
+  final int nbLikes;
+  final bool aime;
+  final int nbFavoris;
+  final bool enFavori;
+
   factory LeconItem.fromJson(Map<String, dynamic> json, {required int moduleId, required String moduleTitre}) {
     final pdf = json['fichier_pdf']?.toString();
     final video = json['video']?.toString();
@@ -65,6 +75,10 @@ class LeconItem {
       videoUrl: video,
       videoVerrouille: json['video_verrouille'] as bool? ?? false,
       estTerminee: json['est_terminee'] as bool? ?? false,
+      nbLikes: (json['nb_likes'] as num?)?.toInt() ?? 0,
+      aime: json['aime'] as bool? ?? false,
+      nbFavoris: (json['nb_favoris'] as num?)?.toInt() ?? 0,
+      enFavori: json['en_favori'] as bool? ?? false,
     );
   }
 
@@ -83,6 +97,10 @@ class LeconItem {
     videoUrl: videoUrl,
     videoVerrouille: videoVerrouille,
     estTerminee: estTerminee ?? this.estTerminee,
+    nbLikes: nbLikes,
+    aime: aime,
+    nbFavoris: nbFavoris,
+    enFavori: enFavori,
   );
 }
 
@@ -172,6 +190,8 @@ class CoursDetailInfo {
     required this.enseignantNom,
     this.enseignantAvatarUrl,
     this.colorCode,
+    this.enFavori = false,
+    this.nbFavoris = 0,
   });
 
   final String niveau;
@@ -188,6 +208,10 @@ class CoursDetailInfo {
   /// Couleur du cours (`color_code`, « #RRGGBB ») — `null` si absente.
   final String? colorCode;
 
+  /// Favori de l'utilisateur connecté, et nombre total de favoris.
+  final bool enFavori;
+  final int nbFavoris;
+
   factory CoursDetailInfo.fromJson(Map<String, dynamic> json) {
     final principal = json['enseignant_principal'] as Map?;
     final user = principal?['user'] as Map?;
@@ -199,6 +223,8 @@ class CoursDetailInfo {
       enseignantNom: nomComplet.isEmpty ? null : nomComplet,
       enseignantAvatarUrl: principal?['avatar'] as String?,
       colorCode: json['color_code']?.toString(),
+      enFavori: json['en_favori'] as bool? ?? false,
+      nbFavoris: (json['nb_favoris'] as num?)?.toInt() ?? 0,
     );
   }
 }

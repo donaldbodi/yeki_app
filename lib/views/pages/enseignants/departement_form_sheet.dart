@@ -9,7 +9,8 @@
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:intl/intl.dart';
 
 import 'package:yeki/core/design/components/components.dart';
@@ -78,6 +79,12 @@ void ouvrirDepartementForm({
     if (niveaux is String) return niveaux.split(',').map((n) => n.trim()).where((n) => n.isNotEmpty).toList();
     return <String>[];
   }();
+  // Sous-niveaux d'une formation (métier ou classique) : propres à ce
+  // département ; l'apprenant en choisit un et ne voit que ses cours.
+  final sousNiveaux = <String>[
+    for (final s in (d['sous_niveaux'] as List? ?? const [])) s.toString(),
+  ];
+  final sousNiveauCtrl = TextEditingController();
   var estFormationMetier = d['est_formation_metier'] as bool? ?? false;
   var estFormationClassique = d['est_formation_classique'] as bool? ?? false;
   var accesRestreint = d['acces_restreint'] as bool? ?? false;
@@ -192,6 +199,7 @@ void ouvrirDepartementForm({
       donnees['objectifs'] = objectifsCtrl.text.trim();
       donnees['prerequis'] = prerequisCtrl.text.trim();
       donnees['est_certifiante'] = estCertifiante;
+      donnees['sous_niveaux'] = (estFormationMetier || estFormationClassique) ? sousNiveaux : <String>[];
     }
 
     try {
@@ -552,6 +560,62 @@ void ouvrirDepartementForm({
     ];
   }
 
+  void ajouterSousNiveau(StateSetter setS) {
+    final texte = sousNiveauCtrl.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    sousNiveauCtrl.clear();
+    if (texte.isEmpty) return;
+    if (sousNiveaux.any((s) => s.toLowerCase() == texte.toLowerCase())) {
+      YkSnack.error(context, '« $texte » est déjà dans la liste.');
+      return;
+    }
+    if (sousNiveaux.length >= 30) {
+      YkSnack.error(context, '30 sous-niveaux au maximum.');
+      return;
+    }
+    setS(() => sousNiveaux.add(texte.length > 120 ? texte.substring(0, 120) : texte));
+  }
+
+  List<Widget> champSousNiveaux(BuildContext ctx, StateSetter setS) => [
+    SizedBox(height: YkSpacing.sm),
+    Text('Sous-niveaux', style: YkTypography.label(ctx).copyWith(color: YkColors.textPrimary(ctx))),
+    SizedBox(height: YkSpacing.xxs),
+    Text(
+      'Facultatif. Tapez un sous-niveau puis Entrée (ex. : Groupe A, Module débutant). '
+      'L\'apprenant choisira le sien avant d\'accéder aux cours, et chaque cours sera rattaché à un sous-niveau.',
+      style: YkTypography.caption(ctx).copyWith(color: YkColors.textSecondary(ctx)),
+    ),
+    SizedBox(height: YkSpacing.xs),
+    Row(
+      children: [
+        Expanded(
+          child: YkTextField(
+            controller: sousNiveauCtrl,
+            label: 'Ajouter un sous-niveau',
+            hint: 'Ex : Groupe A',
+            onSubmitted: (_) => ajouterSousNiveau(setS),
+          ),
+        ),
+        SizedBox(width: YkSpacing.xs),
+        YkIconButton(
+          icon: Icons.add_rounded,
+          label: 'Ajouter le sous-niveau',
+          onPressed: () => ajouterSousNiveau(setS),
+        ),
+      ],
+    ),
+    if (sousNiveaux.isNotEmpty) ...[
+      SizedBox(height: YkSpacing.xs),
+      Wrap(
+        spacing: YkSpacing.xs,
+        runSpacing: YkSpacing.xs,
+        children: [
+          for (final s in sousNiveaux)
+            YkChip(label: s, variant: YkChipVariant.input, onDeleted: () => setS(() => sousNiveaux.remove(s))),
+        ],
+      ),
+    ],
+  ];
+
   List<Widget> champsFormation(BuildContext ctx, StateSetter setS) => [
     SizedBox(height: YkSpacing.sm),
     Text('Type de formation *', style: YkTypography.label(ctx).copyWith(color: YkColors.textPrimary(ctx))),
@@ -574,6 +638,7 @@ void ouvrirDepartementForm({
         ),
       ],
     ),
+    if (estFormationMetier || estFormationClassique) ...champSousNiveaux(ctx, setS),
     if (estFormationMetier) ...[
       SizedBox(height: YkSpacing.sm),
       Text('Niveau de la formation', style: YkTypography.label(ctx).copyWith(color: YkColors.textPrimary(ctx))),

@@ -16,7 +16,8 @@
 // plutôt que via `setState` (même patron que `_QuestionDevoirController`,
 // `widgets/question_devoir_form.dart`).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:flutter/services.dart' show SystemChrome, SystemUiMode;
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';

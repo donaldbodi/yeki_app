@@ -1,3 +1,7 @@
 Nouveautés de cette version :
-- Enseignants cadres : la liste des cours d'un département est toujours relue sur le serveur, tous les cours créés s'affichent.
-- Enseignants cadres : depuis chaque cours, modifier le cours, changer son enseignant principal ou, en dernier recours, le supprimer (suppression définitive, confirmée par le titre du cours).
+- Connexion par empreinte digitale : activable dans Paramètres, connexion d'un geste et verrouillage de l'application à l'ouverture.
+- « Se souvenir de moi » fonctionne : décoché, la session se ferme à la fermeture de l'application.
+- Langue anglaise : toute l'application est maintenant traduite.
+- Leçons et cours : « J'aime » et favoris enregistrés et comptés.
+- Enseignants : plusieurs profils possibles, avec « Changer de profil » depuis le menu, les Paramètres ou la connexion.
+- Formations : sous-niveaux par département ; l'apprenant choisit le sien et ne voit que ses cours, le cadre classe ses cours par niveau et sous-niveau.

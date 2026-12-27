@@ -21,10 +21,12 @@
 // pourcentage complété, calculés depuis `CoursRepository.modules()`
 // (mêmes données que `lecons_cours.dart` affiche déjà par leçon).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/features/devoirs_cours/presentation/devoirs_cours_page.dart';
 import 'package:yeki/features/exercices_cours/presentation/exercices_cours_page.dart';
 import 'package:yeki/features/paiement/presentation/ouvrir_abonnement.dart';
@@ -65,10 +67,9 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
   late Color _courseColor;
   final _coursRepo = CoursRepository();
 
-  // Favori local à la session — aucun favori persistant côté backend
-  // (précédent déjà établi dans `detail_lecon_page.dart._onFavorite`,
-  // règle 3 : pas de fonctionnalité persistée qui n'existe pas).
+  // Favori du cours, enregistré sur le serveur (et nombre total de favoris).
   bool _favori = false;
+  int _nbFavoris = 0;
 
   // Sous-titre d'en-tête — `null` tant que non chargé, repli sur le
   // texte générique dans ce cas (voir `_sousTitre`).
@@ -112,7 +113,9 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
   Future<void> _chargerProgression() async {
     try {
       final coursId = int.parse(widget.coursId);
-      final resultats = await Future.wait([_coursRepo.modules(coursId), _coursRepo.detail(coursId)]);
+      final resultats = await ApiClient.depuisReseau(
+        () => Future.wait<Object>([_coursRepo.modules(coursId), _coursRepo.detail(coursId)]),
+      );
       final modules = resultats[0] as List<ModuleAvecLecons>;
       final detail = resultats[1] as CoursDetailInfo;
       final lecons = modules.expand((m) => m.lecons).toList();
@@ -123,10 +126,29 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
         _niveau = detail.niveau;
         _enseignantNom = detail.enseignantNom;
         _enseignantAvatarUrl = detail.enseignantAvatarUrl;
+        _favori = detail.enFavori;
+        _nbFavoris = detail.nbFavoris;
       });
     } catch (_) {
       // Échec silencieux — repli sur le texte générique (`_sousTitre`),
       // aucune valeur inventée affichée à la place.
+    }
+  }
+
+  Future<void> _basculerFavori() async {
+    final avant = (_favori, _nbFavoris);
+    setState(() {
+      _favori = !avant.$1;
+      _nbFavoris = avant.$2 + (_favori ? 1 : -1) < 0 ? 0 : avant.$2 + (_favori ? 1 : -1);
+    });
+    try {
+      final (enFavori, total) = await _coursRepo.basculerFavoriCours(int.parse(widget.coursId));
+      if (mounted) setState(() { _favori = enFavori; _nbFavoris = total; });
+    } catch (_) {
+      if (mounted) {
+        setState(() { _favori = avant.$1; _nbFavoris = avant.$2; });
+        YkSnack.error(context, 'Action impossible pour le moment. Vérifiez votre connexion.');
+      }
     }
   }
 
@@ -254,8 +276,15 @@ class _CoursDetailTabsState extends State<CoursDetailTabs> with SingleTickerProv
                             label: _favori ? 'Retirer des favoris' : 'Ajouter aux favoris',
                             variant: _favori ? YkIconButtonVariant.tonal : YkIconButtonVariant.outlined,
                             iconSize: 18,
-                            onPressed: () => setState(() => _favori = !_favori),
+                            onPressed: _basculerFavori,
                           ),
+                          if (_nbFavoris > 0) ...[
+                            SizedBox(width: YkSpacing.xxs),
+                            Text(
+                              '$_nbFavoris',
+                              style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),
+                            ),
+                          ],
                         ],
                       ),
                     ),

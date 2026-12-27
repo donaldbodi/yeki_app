@@ -9,6 +9,9 @@ class CompteLie {
   final String role;
   final bool actuel;
 
+  /// Profil enseignant créé mais pas encore validé par l'administration.
+  final bool enAttente;
+
   const CompteLie({
     required this.id,
     required this.username,
@@ -17,6 +20,7 @@ class CompteLie {
     required this.departement,
     required this.role,
     required this.actuel,
+    this.enAttente = false,
   });
 
   factory CompteLie.fromJson(Map<String, dynamic> json) => CompteLie(
@@ -27,7 +31,20 @@ class CompteLie {
         departement: json['departement'] as String? ?? '',
         role: json['role'] as String? ?? '',
         actuel: json['actuel'] as bool? ?? false,
+        enAttente: json['en_attente'] as bool? ?? false,
       );
+
+  bool get estEnseignant => role.startsWith('enseignant');
+
+  /// « Enseignant cadre », « Enseignant principal »…
+  String get libelleRole => switch (role) {
+        'enseignant_cadre' => 'Enseignant cadre',
+        'enseignant_principal' => 'Enseignant principal',
+        'enseignant_admin' => 'Enseignant administrateur',
+        'enseignant' => 'Enseignant',
+        'apprenant' => 'Apprenant',
+        _ => role,
+      };
 
   /// « Licence 1 · Université — Physique »
   String get description {

@@ -13,7 +13,8 @@
 // `initState`) ne se relançait jamais et les dropdowns visibles
 // restaient désynchronisés (voir docs/ecarts/exercices_cours.md §3.2).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 

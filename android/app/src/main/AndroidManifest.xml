@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Mise à jour intégrée : téléchargement puis installation de l'APK. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- Directs du forum : caméra et micro (demandés au moment de l'usage). -->
     <uses-permission android:name="android.permission.CAMERA"/>

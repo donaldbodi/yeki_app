@@ -7,7 +7,8 @@
 // cible que le bouton « Recharger » de `YkWalletDebitConfirmSheet`,
 // aucune mécanique dupliquée (règle 1). Voir docs/ecarts/wallet.md.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';

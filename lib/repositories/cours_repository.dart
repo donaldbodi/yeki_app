@@ -103,6 +103,24 @@ class CoursRepository {
     return (data as Map)['liked'] as bool? ?? false;
   }
 
+  /// « J'aime » d'une leçon : nouvel état et nombre total.
+  Future<(bool, int)> aimerLecon(int leconId) async {
+    final data = Map<String, dynamic>.from(await _api.post(FormationEndpoints.apprenantLeconLike(leconId)) as Map);
+    return (data['liked'] as bool? ?? false, (data['total_likes'] as num?)?.toInt() ?? 0);
+  }
+
+  /// Favori d'une leçon : nouvel état et nombre total.
+  Future<(bool, int)> basculerFavoriLecon(int leconId) =>
+      _basculerFavori(FormationEndpoints.apprenantLeconFavori(leconId));
+
+  /// Favori d'un cours : nouvel état et nombre total.
+  Future<(bool, int)> basculerFavoriCours(int coursId) => _basculerFavori(FormationEndpoints.coursFavori(coursId));
+
+  Future<(bool, int)> _basculerFavori(String chemin) async {
+    final data = Map<String, dynamic>.from(await _api.post(chemin) as Map);
+    return (data['en_favori'] as bool? ?? false, (data['nb_favoris'] as num?)?.toInt() ?? 0);
+  }
+
   /// Marque la progression de lecture d'une leçon (10 % = ouverte,
   /// 50 %/100 % = jalons PDF, 100 % = "Terminée").
   Future<void> marquerLecon(int leconId, int pourcentage) => _api.post(
@@ -124,6 +142,7 @@ class CoursRepository {
     required String iconName,
     String? descriptionBrief,
     int? enseignantPrincipalId,
+    String? sousNiveau,
   }) => _api.post(
     FormationEndpoints.coursCreate,
     data: FormData.fromMap({
@@ -134,6 +153,7 @@ class CoursRepository {
       'icon_name': iconName,
       if (descriptionBrief != null && descriptionBrief.isNotEmpty) 'description_brief': descriptionBrief,
       if (enseignantPrincipalId != null) 'enseignant_principal': enseignantPrincipalId.toString(),
+      if (sousNiveau != null && sousNiveau.isNotEmpty) 'sous_niveau': sousNiveau,
     }),
   );
 
@@ -145,9 +165,11 @@ class CoursRepository {
     required String colorCode,
     required String iconName,
     String? descriptionBrief,
+    String? sousNiveau,
   }) => _api.patch(
     FormationEndpoints.coursUpdate(coursId),
     data: {
+      if (sousNiveau != null) 'sous_niveau': sousNiveau,
       'titre': titre,
       'niveau': niveau,
       'description_brief': descriptionBrief ?? '',

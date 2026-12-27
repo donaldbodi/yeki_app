@@ -60,5 +60,7 @@
 	<string>Vos photos servent à illustrer vos questions et vos réponses.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>L'appareil photo sert à photographier un exercice ou un cours pour votre question.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID permet de vous connecter à Yéki sans saisir votre mot de passe.</string>
 </dict>
 </plist>

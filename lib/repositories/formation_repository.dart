@@ -256,6 +256,10 @@ class FormationRepository {
     return DepartementItem.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
+  /// Choix (ou changement) du sous-niveau de l'apprenant dans une formation.
+  Future<void> choisirSousNiveau(int departementId, String sousNiveau) =>
+      _api.post(FormationEndpoints.apprenantDepartementSousNiveau(departementId), data: {'sous_niveau': sousNiveau});
+
   /// Demandes d'accès à un département restreint, filtrées par statut
   /// (`en_attente`/`acceptee`/`refusee`) — `gestion_demandes_page.dart`,
   /// P11.8.

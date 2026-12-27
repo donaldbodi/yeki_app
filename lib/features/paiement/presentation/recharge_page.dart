@@ -6,7 +6,8 @@
 // (solde insuffisant) ET du bouton « Recharger » de `wallet_page.dart` —
 // un seul écran, pas de duplication (règle 1).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';

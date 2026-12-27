@@ -24,7 +24,8 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:yeki/core/design/components/containers/yk_gradient_background.dart';

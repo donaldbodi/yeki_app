@@ -21,7 +21,8 @@
 // depuis `wallet_page.dart` empruntait cette route ; elle utilise
 // désormais `AppRoute.recharge` dédié.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:yeki/core/design/components/components.dart';

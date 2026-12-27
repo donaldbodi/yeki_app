@@ -10,7 +10,8 @@
 // `SharedPreferences` bruts) et les tokens/composants `Yk*` (plus de
 // `YekiColors`/`YekiTextStyles`/`YekiButton`/glassmorphism codée en dur).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/network/api_client.dart';
 
 import 'package:yeki/core/design/components/components.dart';

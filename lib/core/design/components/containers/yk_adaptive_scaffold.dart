@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/i18n/langue.dart';
 
 import '../../nav/yk_nav_destination.dart';
@@ -33,6 +34,7 @@ class YkAdaptiveScaffold extends StatefulWidget {
     required this.onSettings,
     required this.onLogout,
     this.badges = const {},
+    this.onSwitchProfile,
     this.compactAppBar,
   });
 
@@ -62,6 +64,9 @@ class YkAdaptiveScaffold extends StatefulWidget {
   final String? avatarUrl;
   final VoidCallback onSettings;
   final VoidCallback onLogout;
+
+  /// « Changer de profil » (comptes liés) — affiché seulement s'il est fourni.
+  final VoidCallback? onSwitchProfile;
 
   /// `{badgeKey: valeur}` — la config de navigation ne porte que la CLÉ
   /// (`YkNavDestination.badgeKey`), jamais la valeur : c'est l'écran
@@ -174,6 +179,16 @@ class _YkAdaptiveScaffoldState extends State<YkAdaptiveScaffold> {
               SizedBox(height: YkSpacing.sm),
             ],
             const Divider(),
+            if (widget.onSwitchProfile != null)
+              _NavListTile(
+                destination: const YkNavDestination(label: 'Changer de profil', icon: Icons.switch_account_rounded),
+                selected: false,
+                badge: null,
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  widget.onSwitchProfile!();
+                },
+              ),
             _NavListTile(
               destination: const YkNavDestination(label: 'Paramètres', icon: Icons.settings_outlined),
               selected: false,
@@ -303,6 +318,7 @@ class _YkAdaptiveScaffoldState extends State<YkAdaptiveScaffold> {
                       avatarUrl: widget.avatarUrl,
                       onSettings: widget.onSettings,
                       onLogout: widget.onLogout,
+                      onSwitchProfile: widget.onSwitchProfile,
                     ),
                   ),
                 ],
@@ -575,6 +591,7 @@ class _UserFooter extends StatelessWidget {
     this.avatarUrl,
     required this.onSettings,
     required this.onLogout,
+    this.onSwitchProfile,
   });
 
   final String userName;
@@ -582,6 +599,7 @@ class _UserFooter extends StatelessWidget {
   final String? avatarUrl;
   final VoidCallback onSettings;
   final VoidCallback onLogout;
+  final VoidCallback? onSwitchProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -592,6 +610,13 @@ class _UserFooter extends StatelessWidget {
           padding: EdgeInsets.symmetric(vertical: YkSpacing.xs),
           child: _UserHeader(userName: userName, userRole: userRole, avatarUrl: avatarUrl),
         ),
+        if (onSwitchProfile != null)
+          _NavListTile(
+            destination: const YkNavDestination(label: 'Changer de profil', icon: Icons.switch_account_rounded),
+            selected: false,
+            badge: null,
+            onTap: onSwitchProfile!,
+          ),
         _NavListTile(
           destination: const YkNavDestination(label: 'Paramètres', icon: Icons.settings_outlined),
           selected: false,

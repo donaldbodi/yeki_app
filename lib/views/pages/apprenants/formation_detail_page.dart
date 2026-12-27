@@ -6,14 +6,17 @@
 // composants `Yk*` (plus de `YekiColors`/`YekiButton`/glassmorphism codée
 // en dur).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/formation_repository.dart';
 import 'package:yeki/views/pages/apprenants/formations_models.dart';
+import 'package:yeki/views/pages/apprenants/sous_niveau_actions.dart';
 
 class FormationDetailPage extends StatefulWidget {
   const FormationDetailPage({super.key, required this.formationId, this.deptPrecharge, this.ongletInitial = 0});
@@ -43,6 +46,7 @@ class _FormationDetailPageState extends State<FormationDetailPage> with SingleTi
     if (widget.deptPrecharge != null) {
       _dept = widget.deptPrecharge;
       _loading = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _proposerSousNiveauSiBesoin());
     } else {
       _charger();
     }
@@ -57,11 +61,37 @@ class _FormationDetailPageState extends State<FormationDetailPage> with SingleTi
   Future<void> _charger() async {
     setState(() => _loading = true);
     try {
-      final dept = await _repo.detailApprenant(widget.formationId);
+      final dept = await ApiClient.depuisReseau(() => _repo.detailApprenant(widget.formationId));
       if (mounted) setState(() => _dept = dept);
     } catch (_) {
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+    _proposerSousNiveauSiBesoin();
+  }
+
+  bool _choixPropose = false;
+
+  /// Formation en sous-niveaux sans choix : proposé une fois à l'ouverture.
+  void _proposerSousNiveauSiBesoin() {
+    if (_choixPropose || !mounted || !(_dept?.doitChoisirSousNiveau ?? false)) return;
+    _choixPropose = true;
+    _choisirSousNiveau();
+  }
+
+  Future<void> _choisirSousNiveau() async {
+    final dept = _dept;
+    if (dept == null) return;
+    final change = await choisirSousNiveauFormation(
+      context,
+      departementId: dept.id,
+      nomFormation: dept.nom,
+      sousNiveaux: dept.sousNiveaux,
+      actuel: dept.monSousNiveau,
+    );
+    if (change && mounted) {
+      _tabCtrl.animateTo(1);
+      await _charger();
     }
   }
 
@@ -128,7 +158,7 @@ class _FormationDetailPageState extends State<FormationDetailPage> with SingleTi
           controller: _tabCtrl,
           children: [
             _TabAPropos(dept: dept, accentColor: accent),
-            _TabCours(dept: dept, accentColor: accent),
+            _TabCours(dept: dept, accentColor: accent, onChoisirSousNiveau: _choisirSousNiveau),
             _TabProgramme(dept: dept, accentColor: accent),
           ],
         ),
@@ -397,13 +427,59 @@ class _TabAPropos extends StatelessWidget {
 }
 
 class _TabCours extends StatelessWidget {
-  const _TabCours({required this.dept, required this.accentColor});
+  const _TabCours({required this.dept, required this.accentColor, required this.onChoisirSousNiveau});
   final DepartementItem dept;
   final Color accentColor;
+  final VoidCallback onChoisirSousNiveau;
 
   @override
   Widget build(BuildContext context) {
+    if (dept.doitChoisirSousNiveau) {
+      return YkEmptyState(
+        icon: Icons.layers_rounded,
+        title: 'Choisissez votre sous-niveau',
+        message: 'Cette formation est organisée en sous-niveaux. Choisissez le vôtre pour accéder à ses cours.',
+        actionLabel: 'Choisir mon sous-niveau',
+        onAction: onChoisirSousNiveau,
+      );
+    }
+    final bandeau = dept.sousNiveaux.isEmpty
+        ? null
+        : YkCard(
+            variant: YkCardVariant.filled,
+            child: Row(
+              children: [
+                Icon(Icons.layers_rounded, color: accentColor),
+                SizedBox(width: YkSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Sous-niveau : ${dept.monSousNiveau}',
+                    style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context)),
+                  ),
+                ),
+                YkButton(
+                  label: 'Changer',
+                  variant: YkButtonVariant.ghost,
+                  size: YkButtonSize.sm,
+                  onPressed: onChoisirSousNiveau,
+                ),
+              ],
+            ),
+          );
     if (dept.cours.isEmpty) {
+      if (bandeau != null) {
+        return ListView(
+          padding: EdgeInsets.all(YkSpacing.md),
+          children: [
+            bandeau,
+            YkEmptyState(
+              icon: Icons.book_outlined,
+              title: 'Aucun cours disponible',
+              message: 'Aucun cours pour ce sous-niveau pour le moment.',
+            ),
+          ],
+        );
+      }
       return YkEmptyState(
         icon: Icons.book_outlined,
         title: 'Aucun cours disponible',
@@ -412,9 +488,11 @@ class _TabCours extends StatelessWidget {
     }
     return ListView.separated(
       padding: EdgeInsets.all(YkSpacing.md),
-      itemCount: dept.cours.length,
+      itemCount: dept.cours.length + (bandeau == null ? 0 : 1),
       separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
-      itemBuilder: (context, i) {
+      itemBuilder: (context, index) {
+        if (bandeau != null && index == 0) return bandeau;
+        final i = bandeau == null ? index : index - 1;
         final c = dept.cours[i];
         Color couleur;
         try {

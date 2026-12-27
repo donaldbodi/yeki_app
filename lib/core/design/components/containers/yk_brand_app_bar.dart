@@ -7,7 +7,8 @@
 // et le rôle de l'utilisateur : aucune information de l'ancien en-tête
 // n'est perdue.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:flutter/services.dart';
 
 import '../../tokens/tokens.dart';
@@ -42,6 +43,7 @@ class YkBrandAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onProfile,
     this.onSettings,
     required this.onLogout,
+    this.onSwitchProfile,
   });
 
   final List<YkBrandAppBarAction> actions;
@@ -55,6 +57,9 @@ class YkBrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onProfile;
   final VoidCallback? onSettings;
   final VoidCallback onLogout;
+
+  /// « Changer de profil » (comptes liés), affiché seulement s'il est fourni.
+  final VoidCallback? onSwitchProfile;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -124,6 +129,7 @@ class YkBrandAppBar extends StatelessWidget implements PreferredSizeWidget {
             onProfile: onProfile,
             onSettings: onSettings,
             onLogout: onLogout,
+            onSwitchProfile: onSwitchProfile,
           ),
         ),
       ],
@@ -131,7 +137,7 @@ class YkBrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-enum _Choix { profil, parametres, deconnexion }
+enum _Choix { profil, changerProfil, parametres, deconnexion }
 
 class _MenuAvatar extends StatelessWidget {
   const _MenuAvatar({
@@ -143,6 +149,7 @@ class _MenuAvatar extends StatelessWidget {
     required this.onProfile,
     required this.onSettings,
     required this.onLogout,
+    this.onSwitchProfile,
   });
 
   final String userName;
@@ -153,6 +160,7 @@ class _MenuAvatar extends StatelessWidget {
   final VoidCallback onProfile;
   final VoidCallback? onSettings;
   final VoidCallback onLogout;
+  final VoidCallback? onSwitchProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -166,6 +174,8 @@ class _MenuAvatar extends StatelessWidget {
         switch (choix) {
           case _Choix.profil:
             onProfile();
+          case _Choix.changerProfil:
+            onSwitchProfile?.call();
           case _Choix.parametres:
             onSettings?.call();
           case _Choix.deconnexion:
@@ -202,6 +212,11 @@ class _MenuAvatar extends StatelessWidget {
           value: _Choix.profil,
           child: _LigneMenu(icon: Icons.person_outline_rounded, label: 'Mon profil', color: secondaire),
         ),
+        if (onSwitchProfile != null)
+          PopupMenuItem<_Choix>(
+            value: _Choix.changerProfil,
+            child: _LigneMenu(icon: Icons.switch_account_rounded, label: 'Changer de profil', color: secondaire),
+          ),
         if (onSettings != null)
           PopupMenuItem<_Choix>(
             value: _Choix.parametres,

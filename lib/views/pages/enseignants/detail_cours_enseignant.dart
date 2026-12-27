@@ -6,7 +6,8 @@
 // `CoursDetailTabs`/`cours_detail_page.dart`, l'écran apprenant) —
 // vérifiée à nouveau après réécriture.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';

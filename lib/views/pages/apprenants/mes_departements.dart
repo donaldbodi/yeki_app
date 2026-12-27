@@ -13,7 +13,10 @@
 // - Ouvrir une formation garde le flux d'accès existant (paiement,
 //   demande d'accès pour une formation restreinte).
 
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/features/certificats/certificat_formation_carte.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +29,7 @@ import 'package:yeki/features/paiement/presentation/paiement_page.dart' show Pai
 import 'package:yeki/repositories/formation_repository.dart';
 import 'package:yeki/views/pages/apprenants/carte_cours_apprenant.dart';
 import 'package:yeki/views/pages/apprenants/formations_models.dart';
+import 'package:yeki/views/pages/apprenants/sous_niveau_actions.dart';
 
 /// Formation et prépa concours : deux réalités distinctes de l'application.
 enum TypeDepartement {
@@ -631,6 +635,10 @@ class _DepartementModulesPageState extends State<DepartementModulesPage> {
         _dept = dept;
         _loading = false;
       });
+      if (dept.doitChoisirSousNiveau && !_choixPropose) {
+        _choixPropose = true;
+        unawaited(_choisirSousNiveau());
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -639,6 +647,21 @@ class _DepartementModulesPageState extends State<DepartementModulesPage> {
         });
       }
     }
+  }
+
+  bool _choixPropose = false;
+
+  Future<void> _choisirSousNiveau() async {
+    final dept = _dept;
+    if (dept == null) return;
+    final change = await choisirSousNiveauFormation(
+      context,
+      departementId: dept.id,
+      nomFormation: dept.nom,
+      sousNiveaux: dept.sousNiveaux,
+      actuel: dept.monSousNiveau,
+    );
+    if (change && mounted) await ApiClient.depuisReseau(_charger);
   }
 
   List<CoursItem> _coursFiltres(DepartementItem dept) {
@@ -705,6 +728,39 @@ class _DepartementModulesPageState extends State<DepartementModulesPage> {
                       ),
                     ],
                     SizedBox(height: YkSpacing.md),
+                    if (dept.sousNiveaux.isNotEmpty && !dept.doitChoisirSousNiveau) ...[
+                      YkCard(
+                        variant: YkCardVariant.filled,
+                        child: Row(
+                          children: [
+                            Icon(Icons.layers_rounded, color: YkColors.accent(context)),
+                            SizedBox(width: YkSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                'Sous-niveau : ${dept.monSousNiveau}',
+                                style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context)),
+                              ),
+                            ),
+                            YkButton(
+                              label: 'Changer',
+                              variant: YkButtonVariant.ghost,
+                              size: YkButtonSize.sm,
+                              onPressed: _choisirSousNiveau,
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: YkSpacing.sm),
+                    ],
+                    if (dept.doitChoisirSousNiveau)
+                      YkEmptyState(
+                        icon: Icons.layers_rounded,
+                        title: 'Choisissez votre sous-niveau',
+                        message: 'Cette formation est organisée en sous-niveaux. Choisissez le vôtre pour accéder à ses modules.',
+                        actionLabel: 'Choisir mon sous-niveau',
+                        onAction: _choisirSousNiveau,
+                      )
+                    else
                     if (dept.cours.isEmpty)
                       YkEmptyState(
                         icon: Icons.layers_outlined,

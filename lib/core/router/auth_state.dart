@@ -114,6 +114,13 @@ class AuthStateNotifier extends ValueNotifier<YekiAuthSnapshot> {
       // prend celui des préférences s'il existe, sinon le Keystore.
       final tokenPrefs = prefs.getString(_kToken);
       final token = (tokenPrefs != null && tokenPrefs.isNotEmpty) ? tokenPrefs : await _readSecureToken();
+      // « Se souvenir de moi » décoché à la connexion : la session se
+      // ferme avec l'application (nouvelle ouverture = nouvelle connexion).
+      if (token != null && token.isNotEmpty && (prefs.getBool('session_temporaire') ?? false)) {
+        value = YekiAuthSnapshot(bootstrapped: true, onboardingDone: prefs.getBool(_kOnboarding) ?? false);
+        unawaited(clearSession());
+        return;
+      }
       value = YekiAuthSnapshot(
         bootstrapped: true,
         token: token,

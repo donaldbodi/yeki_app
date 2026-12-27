@@ -12,7 +12,8 @@
 // trompeur "Mes cours" — correction de libellé, pas un changement de
 // contenu). Classement des départements migré vers `YkLeaderboard`.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:go_router/go_router.dart';
@@ -131,7 +132,7 @@ class _CadreDashboardPageState extends State<CadreDashboardPage> with SingleTick
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) => CreerCoursSheet(departementId: dept['id'] as int, departementNom: dept['nom'] as String? ?? '', onSuccess: _charger),
+      builder: (_) => CreerCoursSheet(departementId: dept['id'] as int, departementNom: dept['nom'] as String? ?? '', onSuccess: _charger, sousNiveaux: [for (final s in (dept['sous_niveaux'] as List? ?? const [])) s.toString()]),
     );
   }
 

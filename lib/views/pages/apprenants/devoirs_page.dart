@@ -12,7 +12,8 @@
 // changement est la source des données fraîches (repository au lieu de
 // `http` direct), pas la logique de repli hors-ligne elle-même.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:go_router/go_router.dart';
 

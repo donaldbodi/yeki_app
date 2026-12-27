@@ -15,7 +15,8 @@
 // (concepts olympiade du ticket P8.3) : il reçoit le rituel P5.0
 // standard.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 

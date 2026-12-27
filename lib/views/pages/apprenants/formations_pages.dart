@@ -11,7 +11,8 @@
 // formations du profil, d'où l'on ajoute une formation à sa liste ; les
 // cartes détaillées sont conservées telles quelles.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/network/api_client.dart';
 
 import 'package:yeki/core/design/components/components.dart';

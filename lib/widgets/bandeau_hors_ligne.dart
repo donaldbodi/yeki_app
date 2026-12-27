@@ -5,7 +5,8 @@
 // les envois partent au retour de la connexion. Rien sur le web.
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:yeki/core/design/tokens/tokens.dart';

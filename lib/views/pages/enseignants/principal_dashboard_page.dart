@@ -6,7 +6,8 @@
 // tendance 7 jours, élèves à risque) est unique à ce rôle — conservé tel
 // quel, migré vers `Yk*`.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/utils/libelles_stats.dart';
 import 'package:go_router/go_router.dart';

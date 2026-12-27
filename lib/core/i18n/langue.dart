@@ -12,6 +12,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:yeki/core/i18n/dictionnaire_en.dart';
+
 class LangueApp {
   LangueApp._();
 
@@ -56,7 +58,52 @@ String tr(BuildContext context, String fr) {
 }
 
 /// Version sans contexte (textes construits hors d'un widget).
-String trSansContexte(String fr) => LangueApp.courante.value == 'en' ? (_en[fr] ?? fr) : fr;
+String trSansContexte(String fr) {
+  if (LangueApp.courante.value != 'en' || fr.isEmpty) return fr;
+  return _en[fr] ?? kDictionnaireEn[fr] ?? _Motifs.traduire(fr) ?? fr;
+}
+
+/// Textes construits avec des valeurs (« 3 cours », « Bonjour Awa ») :
+/// chaque modèle de [kMotifsEn] remplace `{}` par n'importe quel texte ;
+/// côté anglais, `{}` reprend les valeurs dans l'ordre et `{2}` la 2e.
+class _Motifs {
+  _Motifs._();
+
+  static List<(String, RegExp, String)>? _compiles;
+  static final Map<String, String?> _memo = {};
+  static final _lettre = RegExp(r'\p{L}', unicode: true);
+
+  static String? traduire(String fr) {
+    if (!fr.contains(_lettre)) return null;
+    if (_memo.containsKey(fr)) return _memo[fr];
+    if (_memo.length > 4000) _memo.clear();
+    String? resultat;
+    for (final (prefixe, motif, en) in _compiles ??= _compiler()) {
+      if (!fr.startsWith(prefixe)) continue;
+      final m = motif.firstMatch(fr);
+      if (m == null) continue;
+      var n = 0;
+      resultat = en.replaceAllMapped(RegExp(r'\{(\d*)\}'), (x) {
+        final i = x.group(1)!.isEmpty ? ++n : int.parse(x.group(1)!);
+        return i <= m.groupCount ? (m.group(i) ?? '') : '';
+      });
+      break;
+    }
+    return _memo[fr] = resultat;
+  }
+
+  static List<(String, RegExp, String)> _compiler() {
+    final liste = <(String, RegExp, String)>[];
+    for (final e in kMotifsEn.entries) {
+      final morceaux = e.key.split('{}');
+      final source = morceaux.map(RegExp.escape).join('(.+?)');
+      liste.add((morceaux.first, RegExp('^$source\$', dotAll: true), e.value));
+    }
+    // Les modèles les plus précis (plus de texte fixe) d'abord.
+    liste.sort((a, b) => b.$2.pattern.length.compareTo(a.$2.pattern.length));
+    return liste;
+  }
+}
 
 const Map<String, String> _en = {
   // Navigation

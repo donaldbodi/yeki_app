@@ -24,6 +24,8 @@ class CoursCadreItem {
     this.enseignantPrincipalId,
     this.descriptionBrief = '',
     this.iconName = 'school',
+    this.sousNiveau = '',
+    this.sousNiveauxDepartement = const [],
   });
 
   final int id;
@@ -42,6 +44,12 @@ class CoursCadreItem {
   final String descriptionBrief;
   final String iconName;
 
+  /// Sous-niveau du cours (vide si le département n'en a pas).
+  final String sousNiveau;
+
+  /// Sous-niveaux proposés par le département (formation).
+  final List<String> sousNiveauxDepartement;
+
   /// Forme attendue par `ModifierCoursSheet`.
   Map<String, dynamic> versFormulaire() => {
         'id': id,
@@ -50,9 +58,11 @@ class CoursCadreItem {
         'description_brief': descriptionBrief,
         'color_code': colorHex,
         'icon_name': iconName,
+        'sous_niveau': sousNiveau,
+        'sous_niveaux': sousNiveauxDepartement,
       };
 
-  factory CoursCadreItem.fromJson(Map<String, dynamic> json) {
+  factory CoursCadreItem.fromJson(Map<String, dynamic> json, {List<String> sousNiveauxDepartement = const []}) {
     final ep = json['enseignant_principal'];
     return CoursCadreItem(
       id: json['id'] as int,
@@ -68,6 +78,8 @@ class CoursCadreItem {
       enseignantPrincipalId: ep is Map ? (ep['id'] as num?)?.toInt() : null,
       descriptionBrief: json['description_brief']?.toString() ?? '',
       iconName: json['icon_name']?.toString() ?? 'school',
+      sousNiveau: json['sous_niveau']?.toString() ?? '',
+      sousNiveauxDepartement: sousNiveauxDepartement,
     );
   }
 }
@@ -87,6 +99,7 @@ class DepartementCadreDetail {
     required this.ville,
     required this.tauxMoyen,
     required this.cours,
+    this.sousNiveaux = const [],
   });
 
   final int id;
@@ -110,8 +123,12 @@ class DepartementCadreDetail {
   final double tauxMoyen;
   final List<CoursCadreItem> cours;
 
+  /// Sous-niveaux de la formation (vide sinon).
+  final List<String> sousNiveaux;
+
   factory DepartementCadreDetail.fromJson(Map<String, dynamic> json) {
     final coursJson = json['cours'] as List? ?? [];
+    final sousNiveaux = [for (final s in (json['sous_niveaux'] as List? ?? const [])) s.toString()];
     return DepartementCadreDetail(
       id: json['id'] as int,
       nom: json['nom']?.toString() ?? '',
@@ -125,7 +142,8 @@ class DepartementCadreDetail {
       parcours: json['parcours']?.toString() ?? '',
       ville: json['ville']?.toString() ?? '',
       tauxMoyen: (json['taux_moyen'] as num?)?.toDouble() ?? 0.0,
-      cours: coursJson.map((e) => CoursCadreItem.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      cours: coursJson.map((e) => CoursCadreItem.fromJson(Map<String, dynamic>.from(e as Map), sousNiveauxDepartement: sousNiveaux)).toList(),
+      sousNiveaux: sousNiveaux,
     );
   }
 }

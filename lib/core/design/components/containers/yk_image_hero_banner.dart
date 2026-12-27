@@ -15,7 +15,8 @@
 // d'écran cassé. Voir docs/ecarts (ou le rapport de ticket) pour la
 // procédure d'ajout d'une vraie photo.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 
 import '../../tokens/tokens.dart';
 import '../data/yk_badge.dart';

@@ -23,7 +23,8 @@
 // `YkTimeline` séparés sous un en-tête pilule, et le détail est replié
 // dans `subtitle` (lignes "Clé : valeur").
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:intl/intl.dart';
 

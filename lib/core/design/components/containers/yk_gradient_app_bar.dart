@@ -16,7 +16,8 @@
 // en préservant le dégradé de marque par défaut pour tous les autres
 // appelants (paramètre non fourni = comportement inchangé).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:yeki/core/i18n/texte.dart';
 import 'package:yeki/core/i18n/langue.dart';
 
 import '../../tokens/tokens.dart';
