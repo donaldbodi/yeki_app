@@ -1,6 +1,3 @@
 Nouveautés de cette version :
-- École : choisissez votre établissement dans la liste des écoles secondaires et supérieures du Cameroun, filtrée selon votre niveau (saisie libre si votre école manque).
-- Niveaux : noms complets (Sixième, Seconde C, Terminale D…) sans abréviations.
-- Leçons : un tap sur la vidéo cache boutons et textes pour ne laisser que la vidéo ; un autre tap les fait revenir.
-- Classement : les notes de devoirs comptent désormais (note × coefficient), la progression de la semaine est calculée et le classement de votre département s'ouvre depuis votre profil.
-- Profil : moyenne calculée sur les exercices et les devoirs corrigés.
+- Administrateur : la section « Mes profils » apparaît dans les Paramètres, pour changer de profil ou ajouter un profil enseignant (créé comme enseignant secondaire, après validation).
+- Ajout de profil ouvert à tous les comptes enseignants et à l'administration.

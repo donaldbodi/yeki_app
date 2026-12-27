@@ -270,7 +270,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
           ],
-          if ((authState.value.role ?? '').startsWith('enseignant')) ...[
+          if ((authState.value.role ?? '').startsWith('enseignant') || authState.value.role == 'admin') ...[
             SizedBox(height: YkSpacing.md),
             YkSection(
               title: 'Mes profils',
