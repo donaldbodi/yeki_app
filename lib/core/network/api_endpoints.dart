@@ -30,6 +30,7 @@ class AccountsEndpoints {
   static const String authResetPassword = '/auth/reset-password/';
   static const String authVerifyOtp = '/auth/verify-otp/';
   static const String authComptes = '/auth/comptes/';
+  static const String ecoles = '/ecoles/';
   static const String authComptesChanger = '/auth/comptes/changer/';
   static const String authComptesAjouterProfilEnseignant = '/auth/comptes/ajouter-profil-enseignant/';
   static const String authChangerNiveau = '/auth/changer-niveau/';

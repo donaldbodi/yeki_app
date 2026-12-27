@@ -46,7 +46,12 @@ class YkLessonFeed extends StatefulWidget {
     this.onSupplements,
     this.onPageChanged,
     this.initialIndex = 0,
+    this.habillageVisible = true,
   });
+
+  /// `false` : barres de progression et boutons d'action masqués (tap sur
+  /// la vidéo, géré par l'appelant) — seule la vidéo reste visible.
+  final bool habillageVisible;
 
   final List<YkLessonFeedItem> items;
   /// `null` (aimer, favori, préoccupation) masque le bouton.
@@ -97,7 +102,7 @@ class _YkLessonFeedState extends State<YkLessonFeed> {
           top: YkSpacing.sm,
           left: YkSpacing.md,
           right: YkSpacing.md,
-          child: Row(
+          child: _masquable(Row(
             children: [
               for (var i = 0; i < widget.items.length; i++)
                 Expanded(
@@ -111,12 +116,12 @@ class _YkLessonFeedState extends State<YkLessonFeed> {
                   ),
                 ),
             ],
-          ),
+          )),
         ),
         Positioned(
           right: YkSpacing.sm,
           bottom: YkSpacing.xl,
-          child: Column(
+          child: _masquable(Column(
             children: [
               if (widget.onLike != null)
                 _FeedAction(
@@ -150,11 +155,20 @@ class _YkLessonFeedState extends State<YkLessonFeed> {
                   onTap: () => widget.onSupplements!(current.id),
                 ),
             ],
-          ),
+          )),
         ),
       ],
     );
   }
+
+  Widget _masquable(Widget enfant) => IgnorePointer(
+        ignoring: !widget.habillageVisible,
+        child: AnimatedOpacity(
+          opacity: widget.habillageVisible ? 1 : 0,
+          duration: YkMotion.fast,
+          child: enfant,
+        ),
+      );
 }
 
 class _FeedAction extends StatelessWidget {

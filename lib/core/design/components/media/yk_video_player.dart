@@ -25,7 +25,14 @@ class YkVideoPlayer extends StatefulWidget {
     this.isOffline = false,
     this.onPositionChanged,
     this.fillScreen = false,
+    this.controlesVisibles,
   });
+
+  /// Mode immersif (flux des leçons) : non nul, les contrôles de chewie
+  /// sont retirés — ils captaient le tap — et remplacés par lecture/pause +
+  /// barre de progression, affichés seulement si `true`. L'appelant gère
+  /// le tap qui montre/cache l'habillage. Nul : contrôles chewie habituels.
+  final bool? controlesVisibles;
 
   final String videoUrl;
 
@@ -69,6 +76,7 @@ class _YkVideoPlayerState extends State<YkVideoPlayer> {
           autoInitialize: true,
           startAt: widget.startAt,
           allowPlaybackSpeedChanging: true,
+          showControls: widget.controlesVisibles == null,
         );
       });
     });
@@ -118,6 +126,15 @@ class _YkVideoPlayerState extends State<YkVideoPlayer> {
         children: [
           video,
           if (widget.isOffline) _buildBadgeHorsLigne(context),
+          if (widget.controlesVisibles != null)
+            IgnorePointer(
+              ignoring: !widget.controlesVisibles!,
+              child: AnimatedOpacity(
+                opacity: widget.controlesVisibles! ? 1 : 0,
+                duration: YkMotion.fast,
+                child: _ControlesImmersifs(controller: _videoController),
+              ),
+            ),
         ],
       );
     }
@@ -174,6 +191,66 @@ class _YkVideoPlayerState extends State<YkVideoPlayer> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Contrôles du mode immersif : lecture/pause au centre, barre de
+/// progression (déplaçable) en bas. Font partie de l'habillage du flux.
+class _ControlesImmersifs extends StatelessWidget {
+  const _ControlesImmersifs({required this.controller});
+
+  final VideoPlayerController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: controller,
+      builder: (context, valeur, _) {
+        final enLecture = valeur.isPlaying;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: Semantics(
+                button: true,
+                label: enLecture ? 'Pause' : 'Lecture',
+                child: GestureDetector(
+                  onTap: () => enLecture ? controller.pause() : controller.play(),
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                    ),
+                    child: Icon(enLecture ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 38),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                top: false,
+                child: VideoProgressIndicator(
+                  controller,
+                  allowScrubbing: true,
+                  padding: EdgeInsets.symmetric(vertical: YkSpacing.xs),
+                  colors: VideoProgressColors(
+                    playedColor: YkColors.accent(context),
+                    bufferedColor: Colors.white38,
+                    backgroundColor: Colors.white12,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

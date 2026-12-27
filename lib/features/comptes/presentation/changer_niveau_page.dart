@@ -16,6 +16,7 @@ import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/repositories/auth_repository.dart';
 import 'package:yeki/repositories/formation_repository.dart';
+import 'package:yeki/widgets/ecole_field.dart';
 
 class _ChangerNiveauController extends ChangeNotifier {
   final _auth = AuthRepository();
@@ -327,11 +328,10 @@ class _ChangerNiveauPageState extends State<ChangerNiveauPage> {
               SizedBox(height: YkSpacing.sm),
               YkTextField(controller: _c.villeCtrl, label: 'Ville', prefixIcon: Icons.location_on_outlined),
               SizedBox(height: YkSpacing.sm),
-              YkTextField(
+              EcoleField(
                 controller: _c.ecoleCtrl,
-                label: 'École',
+                niveau: () => _c.niveau,
                 helper: 'Propre à ce nouveau compte.',
-                prefixIcon: Icons.school_outlined,
                 errorText: _c.erreurs['ecole'],
               ),
               SizedBox(height: YkSpacing.sm),

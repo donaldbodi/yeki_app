@@ -1,7 +1,6 @@
 Nouveautés de cette version :
-- Connexion par empreinte digitale : activable dans Paramètres, connexion d'un geste et verrouillage de l'application à l'ouverture.
-- « Se souvenir de moi » fonctionne : décoché, la session se ferme à la fermeture de l'application.
-- Langue anglaise : toute l'application est maintenant traduite.
-- Leçons et cours : « J'aime » et favoris enregistrés et comptés.
-- Enseignants : plusieurs profils possibles, avec « Changer de profil » depuis le menu, les Paramètres ou la connexion.
-- Formations : sous-niveaux par département ; l'apprenant choisit le sien et ne voit que ses cours, le cadre classe ses cours par niveau et sous-niveau.
+- École : choisissez votre établissement dans la liste des écoles secondaires et supérieures du Cameroun, filtrée selon votre niveau (saisie libre si votre école manque).
+- Niveaux : noms complets (Sixième, Seconde C, Terminale D…) sans abréviations.
+- Leçons : un tap sur la vidéo cache boutons et textes pour ne laisser que la vidéo ; un autre tap les fait revenir.
+- Classement : les notes de devoirs comptent désormais (note × coefficient), la progression de la semaine est calculée et le classement de votre département s'ouvre depuis votre profil.
+- Profil : moyenne calculée sur les exercices et les devoirs corrigés.

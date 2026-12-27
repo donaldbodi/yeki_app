@@ -188,9 +188,9 @@ Future<void> ajouterProfilEnseignant(BuildContext context) async {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Le nouveau profil garde votre e-mail et votre mot de passe. '
-            "L'administration lui attribuera son rôle et son établissement ; "
-            'vous pourrez ensuite passer de l\'un à l\'autre sans vous reconnecter.',
+            'Le nouveau profil est créé comme enseignant secondaire et garde votre '
+            'e-mail et votre mot de passe. Il est utilisable après validation par '
+            "l'administration ; vous pourrez ensuite passer de l'un à l'autre sans vous reconnecter.",
             style: YkTypography.bodySm(ctx).copyWith(color: YkColors.textSecondary(ctx)),
           ),
           SizedBox(height: YkSpacing.md),
@@ -250,7 +250,7 @@ Future<void> ajouterProfilEnseignant(BuildContext context) async {
       await YkDialog.alert(
         context: context,
         title: 'Profil créé',
-        message: "Votre nouveau profil est en attente de validation par l'administration. "
+        message: "Votre nouveau profil d'enseignant secondaire est en attente de validation par l'administration. "
             'Une fois validé, il apparaîtra dans « Changer de profil » et au moment '
             'de la connexion.',
       );

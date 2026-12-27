@@ -8,6 +8,7 @@
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:yeki/core/i18n/texte.dart';
+import 'package:yeki/core/i18n/langue.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
@@ -316,12 +317,21 @@ class _ProfilPageState extends State<ProfilPage> with SingleTickerProviderStateM
     final total = _classement['total_apprenants'] as int? ?? 0;
     final progression = (_classement['progression'] as num? ?? 0).toDouble();
     final scores = Map<String, dynamic>.from(_classement['scores_categorie'] as Map? ?? {});
+    final departement = Map<String, dynamic>.from(_classement['departement'] as Map? ?? {});
+    final departementId = (departement['id'] as num?)?.toInt();
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: YkSpacing.md),
       child: YkSection(
         title: 'Classement',
         child: YkCard(
+          onTap: departementId == null
+              ? null
+              : () => context.pushNamed(
+                    AppRoute.departementClassement,
+                    pathParameters: {'departementId': '$departementId'},
+                    queryParameters: {'departementNom': departement['nom']?.toString() ?? ''},
+                  ),
           child: Column(
             children: [
               Row(
@@ -368,7 +378,7 @@ class _ProfilPageState extends State<ProfilPage> with SingleTickerProviderStateM
                   runSpacing: YkSpacing.xs,
                   children: [
                     for (final e in scores.entries)
-                      YkBadge(variant: YkBadgeVariant.label, label: '${e.key.toString().replaceAll('_', ' ')} : ${(e.value as num).toStringAsFixed(0)} pts', color: YkColors.accent(context)),
+                      YkBadge(variant: YkBadgeVariant.label, label: '${_libelleCategorie(context, e.key.toString())} : ${(e.value as num).toStringAsFixed(0)} pts', color: YkColors.accent(context)),
                   ],
                 ),
               ],
@@ -378,6 +388,13 @@ class _ProfilPageState extends State<ProfilPage> with SingleTickerProviderStateM
       ),
     );
   }
+
+  /// Catégories du score de classement (`ScoreDetail.categorie`).
+  String _libelleCategorie(BuildContext context, String cle) => switch (cle) {
+        'exercices' => tr(context, 'Exercices'),
+        'notes_devoirs' => tr(context, 'Devoirs'),
+        _ => cle.replaceAll('_', ' '),
+      };
 
   Widget _sectionEnseignant(BuildContext context) {
     return Padding(

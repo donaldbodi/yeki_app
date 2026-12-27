@@ -518,6 +518,7 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
       onSettings: () => context.pushNamed(AppRoute.settings),
       onLogout: () => authState.logout(),
       onSwitchProfile: () => ouvrirChangementDeCompte(context, enseignant: true),
+      onAddProfile: () => ajouterProfilEnseignant(context),
     );
   }
 

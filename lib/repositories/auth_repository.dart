@@ -126,6 +126,25 @@ class AuthRepository {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  /// Écoles du Cameroun (secondaire ou supérieur) — `categorie` vide :
+  /// déduite de `niveau` (ou du niveau du profil) par le serveur.
+  Future<({String categorie, List<Map<String, dynamic>> resultats})> rechercherEcoles({
+    String texte = '',
+    String? categorie,
+    String? niveau,
+  }) async {
+    final data = await _api.get(AccountsEndpoints.ecoles, query: {
+      if (texte.trim().isNotEmpty) 'q': texte.trim(),
+      if (categorie != null && categorie.isNotEmpty) 'categorie': categorie,
+      if (niveau != null && niveau.isNotEmpty) 'niveau': niveau,
+    });
+    final map = Map<String, dynamic>.from(data as Map);
+    return (
+      categorie: map['categorie']?.toString() ?? '',
+      resultats: [for (final e in (map['resultats'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)],
+    );
+  }
+
   /// [avatar] : fichier déjà lu en mémoire (voir `YkFileUpload`/`YkPickedFile`
   /// — jamais un chemin `File`, portabilité web comprise).
   Future<void> updateProfil(Map<String, dynamic> donnees, {YkPickedFile? avatar}) async {

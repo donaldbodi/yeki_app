@@ -14,6 +14,7 @@ import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/providers/current_user_provider.dart';
 import 'package:yeki/repositories/auth_repository.dart';
+import 'package:yeki/widgets/ecole_field.dart';
 
 /// Édition du profil de l'utilisateur CONNECTÉ — toujours « mon propre
 /// profil », jamais celui d'un tiers : autonome, fetch son propre profil
@@ -204,12 +205,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                     // École : apprenants seulement, modifiable.
                     if (_estApprenant) ...[
                       SizedBox(height: YkSpacing.sm),
-                      YkTextField(
-                        controller: _ecoleCtrl,
-                        label: 'École',
-                        hint: 'Ex : Lycée bilingue de Yaoundé',
-                        prefixIcon: Icons.school_outlined,
-                      ),
+                      EcoleField(controller: _ecoleCtrl, niveau: () => _niveauCtrl.text),
                     ],
                   ],
                 ),

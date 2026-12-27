@@ -71,6 +71,10 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
   /// sur le serveur avec les leçons puis mis à jour à chaque geste.
   final Map<int, (bool, int)> _likes = {};
   final Map<int, (bool, int)> _favoris = {};
+  /// Habillage (textes, boutons flottants, contrôles) : un tap sur la
+  /// vidéo le cache pour ne laisser que la vidéo, un autre le fait revenir.
+  bool _habillage = true;
+  void _basculerHabillage() => setState(() => _habillage = !_habillage);
 
   Color get _accent => Color(widget.coursColor);
 
@@ -345,6 +349,8 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
                     coursTitre: widget.coursTitre,
                     onOuvrirPdf: () => _ouvrirPdf(lecon),
                     onExercices: _apprenant ? () => _naviguerVersExercices(lecon) : null,
+                    habillageVisible: _habillage,
+                    onBasculerHabillage: _basculerHabillage,
                   ),
                 ),
             ],
@@ -360,16 +366,24 @@ class _DetailLeconPageState extends State<DetailLeconPage> {
             // jamais transmis — l'écran s'ouvrait toujours sur la 1ʳᵉ
             // leçon du cours.
             initialIndex: _indexInitial,
+            habillageVisible: _habillage,
           ),
           Positioned(
             top: YkSpacing.md,
             left: YkSpacing.md,
-            child: SafeArea(
-              child: YkIconButton(
-                icon: Icons.arrow_back_ios_new_rounded,
-                label: 'Retour',
-                variant: YkIconButtonVariant.glass,
-                onPressed: () => Navigator.pop(context),
+            child: IgnorePointer(
+              ignoring: !_habillage,
+              child: AnimatedOpacity(
+                opacity: _habillage ? 1 : 0,
+                duration: YkMotion.fast,
+                child: SafeArea(
+                  child: YkIconButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    label: 'Retour',
+                    variant: YkIconButtonVariant.glass,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
               ),
             ),
           ),
@@ -388,6 +402,8 @@ class _LeconFeedCard extends StatelessWidget {
     required this.coursTitre,
     required this.onOuvrirPdf,
     required this.onExercices,
+    required this.habillageVisible,
+    required this.onBasculerHabillage,
   });
 
   final LeconItem lecon;
@@ -397,6 +413,8 @@ class _LeconFeedCard extends StatelessWidget {
   final String coursTitre;
   final VoidCallback onOuvrirPdf;
   final VoidCallback? onExercices;
+  final bool habillageVisible;
+  final VoidCallback onBasculerHabillage;
 
   @override
   Widget build(BuildContext context) {
@@ -421,9 +439,17 @@ class _LeconFeedCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          montrerVideo
-              ? YkVideoPlayer(videoUrl: _urlComplete(lecon.videoUrl), fillScreen: true)
-              : _buildPlaceholder(context),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onBasculerHabillage,
+            child: montrerVideo
+                ? YkVideoPlayer(
+                    videoUrl: _urlComplete(lecon.videoUrl),
+                    fillScreen: true,
+                    controlesVisibles: habillageVisible,
+                  )
+                : _buildPlaceholder(context),
+          ),
           // Voile dégradé bas — garantit la lisibilité du texte blanc
           // quel que soit le contenu (vidéo/couleur) affiché derrière,
           // motif standard des flux immersifs plein écran.
@@ -433,7 +459,10 @@ class _LeconFeedCard extends StatelessWidget {
             bottom: 0,
             height: 280,
             child: IgnorePointer(
-              child: DecoratedBox(
+              child: AnimatedOpacity(
+                opacity: habillageVisible ? 1 : 0,
+                duration: YkMotion.fast,
+                child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
@@ -442,9 +471,15 @@ class _LeconFeedCard extends StatelessWidget {
                   ),
                 ),
               ),
+              ),
             ),
           ),
-          SafeArea(
+          IgnorePointer(
+            ignoring: !habillageVisible,
+            child: AnimatedOpacity(
+            opacity: habillageVisible ? 1 : 0,
+            duration: YkMotion.fast,
+            child: SafeArea(
             child: Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
@@ -508,6 +543,8 @@ class _LeconFeedCard extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+          ),
           ),
         ],
       ),
