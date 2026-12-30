@@ -8,3 +8,4 @@ Nouveautés de cette version :
 - Apprenants comptés par niveau exact (un élève de Terminale C ne compte que pour la Terminale C).
 - Badge « Nouveau » affiché pendant 3 jours après la création du cours.
 - Changement d'enseignant principal : le bouton « Enregistrer » s'active dès le choix fait.
+- Mises à jour en arrière-plan : la nouvelle version se télécharge sans interrompre votre travail (en Wi‑Fi), puis un simple message vous propose de l'installer quand vous le souhaitez.

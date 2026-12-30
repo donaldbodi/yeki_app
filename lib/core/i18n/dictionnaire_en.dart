@@ -874,6 +874,7 @@ const Map<String, String> kDictionnaireEn = {
   'Minuteur strict — soumission automatique à expiration': 'Strict timer — automatic submission when time runs out',
   'Mise à jour impossible': 'Update failed',
   'Mise à jour obligatoire': 'Mandatory update',
+  'Installer': 'Install',
   'Mo': 'MB',
   'Modifiables ; appliquées à tous vos comptes, sauf l’école.': 'Editable; applied to all your accounts, except the school.',
   'Modifier l\'exercice': 'Edit the exercise',
@@ -1491,8 +1492,9 @@ const Map<String, String> kDictionnaireEn = {
 
 const Map<String, String> kMotifsEn = {
   ' · {} leçons · {}%': ' · {} lessons · {}%',
-  ' Â· {} leÃ§ons Â· {}%': ' Â· {} lessons Â· {}%',
   'Page {} / {}': 'Page {} / {}',
+  'Yéki {} est disponible': 'Yéki {} is available',
+  'Yéki {} est prête à être installée': 'Yéki {} is ready to install',
   '{} éléments': '{} items',
   'Reconnexion à @{}': 'Sign in again to @{}',
   'Saisissez le mot de passe de @{} pour vous reconnecter.': 'Enter the password of @{} to sign in again.',

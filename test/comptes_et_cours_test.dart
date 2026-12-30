@@ -4,6 +4,7 @@ import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/utils/nom_court.dart';
 import 'package:yeki/features/comptes/presentation/mes_comptes_sheet.dart';
 import 'package:yeki/services/comptes_appareil.dart';
+import 'package:yeki/services/update_service.dart';
 import 'package:yeki/utils/cours_icons.dart';
 import 'package:yeki/views/pages/apprenants/formations_models.dart';
 import 'package:flutter/material.dart';
@@ -68,5 +69,20 @@ void main() {
     expect(page, 2);
     expect(YkPagination.pagesPour(45, 20), 3);
     expect(YkPagination.pagesPour(0, 20), 1);
+  });
+
+  test('mise à jour : nom du fichier APK et build relu pour le nettoyage', () {
+    final info = UpdateInfo(
+      latestVersion: 29,
+      currentVersion: 28,
+      versionName: 'v1.2.0',
+      downloadUrl: 'https://exemple.test/yeki.apk',
+      changelog: '',
+      forceUpdate: false,
+    );
+    expect(UpdateService.nomFichier(info), 'yeki_1.2.0_29.apk');
+    expect(UpdateService.buildDuFichier('yeki_1.2.0_29.apk'), 29);
+    expect(UpdateService.buildDuFichier('yeki_1.2.0_29.apk.part'), isNull);
+    expect(UpdateService.buildDuFichier('autre.txt'), isNull);
   });
 }
