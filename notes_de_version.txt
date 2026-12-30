@@ -1,0 +1,11 @@
+Nouveautés de cette version :
+- Mes comptes, comme dans WhatsApp : ajoutez un compte existant (identifiant et mot de passe) ou créez-en un, passez de l'un à l'autre en un geste, et retirez un compte de la liste.
+- La session reste ouverte quand vous quittez l'application : plus besoin de vous reconnecter à chaque fois.
+- Les icônes choisies à la création d'un cours s'affichent partout (apprenants et enseignants).
+- Noms d'enseignants raccourcis à deux noms dans les cartes de cours : titre, niveau, leçons, progression et menu du cours restent visibles sur petit écran.
+- Administration générale et coordonnateurs : tous les cours (plus de limite à 20), avec recherche, filtres, tri et pagination.
+- Cadres : recherche, filtre par niveau et pagination dans la liste des cours d'un département.
+- Apprenants comptés par niveau exact (un élève de Terminale C ne compte que pour la Terminale C).
+- Badge « Nouveau » affiché pendant 3 jours après la création du cours.
+- Changement d'enseignant principal : le bouton « Enregistrer » s'active dès le choix fait.
+- Mises à jour en arrière-plan : la nouvelle version se télécharge sans interrompre votre travail (en Wi‑Fi), puis un simple message vous propose de l'installer quand vous le souhaitez.
