@@ -5,18 +5,14 @@
 // Choix du compte (connexion, paramètres), passage d'un compte à l'autre
 // et création d'un nouveau profil enseignant.
 
-import 'dart:async';
-
 import 'package:flutter/material.dart' hide Text;
 import 'package:yeki/core/i18n/texte.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_exception.dart';
-import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/models/compte_lie.dart';
 import 'package:yeki/repositories/auth_repository.dart';
-import 'package:yeki/services/push_notification_service.dart';
 
 /// Feuille de choix parmi [comptes]. Renvoie le compte touché, ou `null`.
 Future<CompteLie?> choisirCompteLie(
@@ -114,65 +110,6 @@ class CarteCompteLie extends StatelessWidget {
   }
 }
 
-/// Ouvre la session du compte lié [compte] (sans ressaisir le mot de
-/// passe) ; le routeur renvoie vers l'accueil du compte choisi.
-Future<void> basculerVersCompte(BuildContext context, CompteLie compte) async {
-  try {
-    final resultat = await AuthRepository().changerCompte(compte.id);
-    await authState.changerDeSession(token: resultat.token, role: resultat.role);
-    unawaited(PushNotificationService().initialiser());
-  } on ApiException catch (e) {
-    if (context.mounted) YkSnack.error(context, e.message);
-  } catch (_) {
-    if (context.mounted) YkSnack.error(context, 'Erreur réseau.');
-  }
-}
-
-/// Paramètres / menu → « Changer de compte » ou « Changer de profil » :
-/// liste les comptes liés et bascule.
-Future<void> ouvrirChangementDeCompte(BuildContext context, {bool enseignant = false}) async {
-  List<CompteLie> comptes;
-  try {
-    comptes = await AuthRepository().comptesLies();
-  } on ApiException catch (e) {
-    if (context.mounted) YkSnack.error(context, e.message);
-    return;
-  } catch (_) {
-    if (context.mounted) YkSnack.error(context, 'Erreur réseau.');
-    return;
-  }
-  if (!context.mounted) return;
-  if (comptes.length < 2) {
-    if (enseignant) {
-      final creer = await YkDialog.confirm(
-        context: context,
-        title: 'Un seul profil',
-        message: "Vous n'avez pas encore d'autre profil. Vous pouvez en créer un "
-            "(par exemple pour enseigner dans un autre établissement) ; "
-            "il sera utilisable après validation par l'administration.",
-        confirmLabel: 'Ajouter un profil',
-        cancelLabel: 'Fermer',
-      );
-      if (creer == true && context.mounted) await ajouterProfilEnseignant(context);
-      return;
-    }
-    await YkDialog.alert(
-      context: context,
-      title: 'Un seul compte',
-      message: "Vous n'avez pas encore d'autre compte. Changer de niveau crée un "
-          'nouveau compte lié à celui-ci, accessible ensuite depuis ici.',
-    );
-    return;
-  }
-  final choix = await choisirCompteLie(
-    context,
-    comptes,
-    titre: enseignant ? 'Changer de profil' : 'Changer de compte',
-  );
-  if (choix == null || choix.actuel || choix.enAttente || !context.mounted) return;
-  await basculerVersCompte(context, choix);
-}
-
 /// Crée un profil enseignant supplémentaire (même e-mail et mot de passe),
 /// en attente de validation par l'administration.
 Future<void> ajouterProfilEnseignant(BuildContext context) async {
@@ -251,7 +188,7 @@ Future<void> ajouterProfilEnseignant(BuildContext context) async {
         context: context,
         title: 'Profil créé',
         message: "Votre nouveau profil d'enseignant secondaire est en attente de validation par l'administration. "
-            'Une fois validé, il apparaîtra dans « Changer de profil » et au moment '
+            'Une fois validé, il apparaîtra dans « Mes comptes » et au moment '
             'de la connexion.',
       );
     }

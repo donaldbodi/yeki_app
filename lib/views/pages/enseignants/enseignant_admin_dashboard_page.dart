@@ -24,6 +24,7 @@ import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/dashboard_repository.dart';
 import 'package:yeki/views/pages/enseignants/dashboard_skeleton.dart';
 import 'package:yeki/views/pages/enseignants/departement_form_sheet.dart';
+import 'package:yeki/widgets/liste_cours_paginee.dart';
 
 Color _couleurTypeDept(BuildContext context, String type) {
   switch (type) {
@@ -114,15 +115,6 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
       _nomParcours = data['nom_parcours'] as String? ?? '';
       _typeParcours = data['type_parcours'] as String? ?? 'cursus';
     });
-  }
-
-  Future<List<Map<String, dynamic>>> _chargerTousLesCours() async {
-    try {
-      final cours = await _repo.tousLesCours();
-      return cours.where((c) => c['parcours_id'] == _idParcours).toList();
-    } catch (_) {
-      return [];
-    }
   }
 
   void _voirDetailDepartement(Map<String, dynamic> dept) {
@@ -452,56 +444,13 @@ class _EnseignantAdminDashboardPageState extends State<EnseignantAdminDashboardP
     return [for (var i = 0; i < tries.length; i++) YkLeaderboardEntry(rank: i + 1, name: tries[i]['nom'] ?? '', points: ((tries[i]['taux_moyen'] as num?) ?? 0).round())];
   }
 
+  /// Tous les cours de son parcours, page par page, avec recherche et
+  /// filtres (se limitait jusqu'ici aux 20 premiers cours de la plateforme,
+  /// puis filtrés sur un champ absent : la liste restait vide).
   Widget _tabTousCours(BuildContext context) {
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: _chargerTousLesCours(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return Center(child: YkProgress(shape: YkProgressShape.circular));
-        }
-        final cours = snapshot.data ?? [];
-        if (cours.isEmpty) {
-          return YkEmptyState(icon: Icons.book_outlined, title: 'Aucun cours créé dans ce parcours', message: '');
-        }
-        return RefreshIndicator(
-          onRefresh: () => ApiClient.depuisReseau(_charger),
-          child: ListView.separated(
-            padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
-            itemCount: cours.length,
-            separatorBuilder: (_, _) => SizedBox(height: YkSpacing.sm),
-            itemBuilder: (_, i) => _coursCard(context, cours[i]),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _coursCard(BuildContext context, Map<String, dynamic> cours) {
-    final couleur = couleurDepuisHex(cours['color_code'] as String?, YkColors.accent(context));
-    return YkCard(
-      accentColor: couleur,
-      onTap: () => context.pushNamed(
-        AppRoute.coursDetailEnseignant,
-        pathParameters: {'coursId': cours['id'].toString()},
-        queryParameters: {'titre': (cours['titre'] ?? 'Sans titre') as String, 'estEnseignantPrincipal': 'true', 'courseColor': couleur.toARGB32().toString()},
-      ),
-      child: Row(
-        children: [
-          YkIconTile(icon: Icons.book_rounded, color: couleur),
-          SizedBox(width: YkSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(cours['titre'] ?? 'Sans titre', style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
-                Text('${cours['niveau'] ?? 'Niveau non spécifié'} · ${libelleApprenantsInscrits(cours['nb_apprenants'], cours['nb_inscrits'])}', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
-                if (cours['departement'] != null)
-                  Text('Département : ${cours['departement']}', style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context))),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    if (_idParcours == 0) {
+      return YkEmptyState(icon: Icons.book_outlined, title: 'Aucun cours créé dans ce parcours', message: '');
+    }
+    return ListeCoursPaginee(key: ValueKey(_idParcours), parcoursId: _idParcours, estEnseignantPrincipal: true);
   }
 }

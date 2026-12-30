@@ -2,10 +2,10 @@
 //
 // « Se souvenir de moi » et connexion par empreinte digitale / Face ID.
 //
-// - Se souvenir de moi (coché par défaut) : la session reste ouverte quand
-//   l'application est fermée, et l'identifiant est prérempli à la prochaine
-//   connexion. Décoché : la session se ferme à la fermeture de l'application
-//   et l'identifiant n'est pas gardé.
+// - La session reste TOUJOURS ouverte quand l'application est fermée ou
+//   balayée : seule la déconnexion (ou un mot de passe changé) la ferme.
+// - Se souvenir de moi (coché par défaut) : l'identifiant est prérempli à
+//   la prochaine connexion. Décoché : il n'est pas gardé sur l'appareil.
 // - Biométrie (Paramètres) : l'identifiant et le mot de passe sont gardés
 //   dans le stockage chiffré du téléphone (Keystore / Keychain) et ne sont
 //   relus qu'après une empreinte ou un visage reconnus. L'application
@@ -57,7 +57,9 @@ class SecuriteConnexion {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kSeSouvenir, seSouvenir);
-      await prefs.setBool(kSessionTemporaire, !seSouvenir);
+      // Ancien réglage « session fermée à la sortie de l'application »,
+      // abandonné : retiré des appareils qui l'avaient.
+      await prefs.remove(kSessionTemporaire);
       if (seSouvenir) {
         await prefs.setString(_kIdentifiant, identifiant);
       } else {

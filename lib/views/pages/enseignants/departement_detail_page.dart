@@ -24,6 +24,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/utils/cours_icons.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/dashboard_repository.dart';
 import 'package:yeki/views/pages/enseignants/dashboard_skeleton.dart';
@@ -192,7 +193,7 @@ class _DepartementDetailPageState extends State<DepartementDetailPage> {
         children: [
           Row(
             children: [
-              YkIconTile(icon: Icons.book_rounded, color: couleur),
+              YkIconTile(icon: iconePourNom(cours['icon_name'] as String?), color: couleur),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(

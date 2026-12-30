@@ -62,6 +62,7 @@ export 'data/yk_data_table.dart';
 export 'data/yk_icon_tile.dart';
 export 'data/yk_key_value.dart';
 export 'data/yk_leaderboard.dart';
+export 'data/yk_pagination.dart';
 export 'data/yk_progress.dart';
 export 'data/yk_rating.dart';
 export 'data/yk_stat_card.dart';

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/repositories/auth_repository.dart';
 import 'package:yeki/repositories/notification_repository.dart';
+import 'package:yeki/services/comptes_appareil.dart';
 import 'package:yeki/services/cache_api_service.dart';
 import 'package:yeki/services/media_perso_service.dart';
 
@@ -114,13 +115,9 @@ class AuthStateNotifier extends ValueNotifier<YekiAuthSnapshot> {
       // prend celui des préférences s'il existe, sinon le Keystore.
       final tokenPrefs = prefs.getString(_kToken);
       final token = (tokenPrefs != null && tokenPrefs.isNotEmpty) ? tokenPrefs : await _readSecureToken();
-      // « Se souvenir de moi » décoché à la connexion : la session se
-      // ferme avec l'application (nouvelle ouverture = nouvelle connexion).
-      if (token != null && token.isNotEmpty && (prefs.getBool('session_temporaire') ?? false)) {
-        value = YekiAuthSnapshot(bootstrapped: true, onboardingDone: prefs.getBool(_kOnboarding) ?? false);
-        unawaited(clearSession());
-        return;
-      }
+      // La session survit toujours à la fermeture de l'application : l'ancien
+      // réglage qui la fermait (« Se souvenir de moi » décoché) est abandonné.
+      unawaited(prefs.remove('session_temporaire'));
       value = YekiAuthSnapshot(
         bootstrapped: true,
         token: token,
@@ -148,6 +145,8 @@ class AuthStateNotifier extends ValueNotifier<YekiAuthSnapshot> {
       role: role,
       onboardingDone: true,
     );
+    // Compte gardé sur l'appareil (« Mes comptes », changement en un geste).
+    unawaited(ComptesAppareil.memoriserSession(token));
   }
 
   /// Marqueur posé sur les requêtes de révocation : un 401 sur elles ne
@@ -171,6 +170,8 @@ class AuthStateNotifier extends ValueNotifier<YekiAuthSnapshot> {
     _deconnexionVolontaire = true;
     await clearSession();
     if (jeton != null && jeton.isNotEmpty) {
+      // Jeton révoqué : le compte quitte la liste de l'appareil.
+      unawaited(ComptesAppareil.oublierJeton(jeton));
       unawaited(_revoquerAuServeur(jeton, jetonPush, fermerSession: true));
     }
   }

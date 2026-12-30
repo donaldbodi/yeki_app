@@ -11,6 +11,8 @@ import 'package:go_router/go_router.dart';
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/router/route_names.dart';
+import 'package:yeki/core/utils/nom_court.dart';
+import 'package:yeki/utils/cours_icons.dart';
 import 'package:yeki/views/pages/apprenants/formations_models.dart' show CoursItem;
 
 class CarteCoursApprenant extends StatelessWidget {
@@ -27,15 +29,6 @@ class CarteCoursApprenant extends StatelessWidget {
     } catch (_) {
       return YkColors.accent(context);
     }
-  }
-
-  IconData _iconePourMatiere(String titre) {
-    final t = titre.toLowerCase();
-    if (t.contains('physique') || t.contains('chimie')) return Icons.science_rounded;
-    if (t.contains('code') || t.contains('flutter') || t.contains('dev')) return Icons.terminal_rounded;
-    if (t.contains('math') || t.contains('algebre') || t.contains('calcul')) return Icons.functions_rounded;
-    if (t.contains('droit') || t.contains('juridique')) return Icons.gavel_rounded;
-    return Icons.menu_book_rounded;
   }
 
   /// 2 initiales de repli pour l'avatar de l'enseignant principal.
@@ -85,7 +78,7 @@ class CarteCoursApprenant extends StatelessWidget {
                 height: 50,
                 color: couleur.withValues(alpha: 0.12),
                 alignment: Alignment.center,
-                child: Icon(_iconePourMatiere(cours.title), color: couleur, size: 24),
+                child: Icon(iconePourNom(cours.icon), color: couleur, size: 24),
               ),
             ),
             SizedBox(width: YkSpacing.sm),
@@ -105,7 +98,7 @@ class CarteCoursApprenant extends StatelessWidget {
                         ),
                       ),
                       SizedBox(width: YkSpacing.xs),
-                      _badgeProgression(context, cours.progression),
+                      if (_badgeProgression(context, cours) case final badge?) badge,
                     ],
                   ),
                   if (cours.description.isNotEmpty) ...[
@@ -135,13 +128,20 @@ class CarteCoursApprenant extends StatelessWidget {
                         ),
                       ),
                       SizedBox(width: YkSpacing.xs),
-                      Expanded(
+                      // Nom de l'enseignant réduit à deux noms et seul à céder la
+                      // place : les leçons et la progression restent visibles.
+                      Flexible(
                         child: Text(
-                          '${cours.enseignantPrincipal} · ${cours.lessons} leçons · '
-                          '${cours.progression.toStringAsFixed(0)}%',
+                          nomCourt(cours.enseignantPrincipal),
+                          maxLines: 1,
                           style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context)),
                           overflow: TextOverflow.ellipsis,
                         ),
+                      ),
+                      Text(
+                        ' · ${cours.lessons} leçons · ${cours.progression.toStringAsFixed(0)}%',
+                        maxLines: 1,
+                        style: YkTypography.caption(context).copyWith(color: YkColors.textTertiary(context)),
                       ),
                     ],
                   ),
@@ -164,15 +164,23 @@ class CarteCoursApprenant extends StatelessWidget {
     );
   }
 
-  Widget _badgeProgression(BuildContext context, double progression) {
-    String texte = 'NOUVEAU';
-    Color couleur = YkColors.accent(context);
+  /// « Terminé », « En cours », ou « Nouveau » seulement pendant les 3 jours
+  /// qui suivent la création du cours (aucun badge ensuite).
+  Widget? _badgeProgression(BuildContext context, CoursItem cours) {
+    final progression = cours.progression;
+    String texte;
+    Color couleur;
     if (progression >= 100) {
       texte = 'TERMINÉ';
       couleur = YkColors.success;
     } else if (progression > 0) {
       texte = 'EN COURS';
       couleur = YkColors.warning;
+    } else if (cours.estNouveau()) {
+      texte = 'NOUVEAU';
+      couleur = YkColors.accent(context);
+    } else {
+      return null;
     }
     return YkBadge(variant: YkBadgeVariant.label, label: texte, color: couleur);
   }

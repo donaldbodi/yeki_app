@@ -21,6 +21,38 @@ void main() {
   });
   tearDownAll(() => semanticsHandle.dispose());
 
+  testWidgets('YkSheet.modifier active aussitôt le bouton du bas (sans défilement)', (tester) async {
+    int? choix;
+    await tester.pumpWidget(
+      _host(
+        size: const Size(360, 800),
+        Builder(
+          builder: (context) => YkButton(
+            label: 'Ouvrir',
+            onPressed: () => YkSheet.show<void>(
+              context: context,
+              title: 'Choix',
+              bodyBuilder: (ctx) => TextButton(
+                onPressed: () => YkSheet.modifier(ctx, () => choix = 1),
+                child: const Text('Choisir'),
+              ),
+              actionsBuilder: (ctx) => [
+                YkButton(label: 'Enregistrer', onPressed: choix == null ? null : () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Ouvrir'));
+    await tester.pumpAndSettle();
+    YkButton bouton() => tester.widget<YkButton>(find.widgetWithText(YkButton, 'Enregistrer'));
+    expect(bouton().onPressed, isNull);
+    await tester.tap(find.text('Choisir'));
+    await tester.pump();
+    expect(bouton().onPressed, isNotNull);
+  });
+
   group('YkSheet — règle responsive', () {
     testWidgets('plein écran (BottomSheet) en compact (< 600px)', (tester) async {
       await tester.pumpWidget(

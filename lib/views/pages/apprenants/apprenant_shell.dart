@@ -28,6 +28,7 @@ import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/providers/current_user_provider.dart';
 import 'package:yeki/core/providers/notifications_provider.dart';
 import 'package:yeki/core/router/auth_state.dart';
+import 'package:yeki/features/comptes/presentation/mes_comptes_sheet.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/services/ads_service.dart';
 
@@ -108,6 +109,8 @@ class ApprenantShellPage extends ConsumerWidget {
         onProfile: () => context.pushNamed(AppRoute.profile),
         onSettings: () => context.pushNamed(AppRoute.settings),
         onLogout: () => authState.logout(),
+        onSwitchProfile: () => ouvrirMesComptes(context),
+        onAddProfile: () => ouvrirAjoutCompte(context),
       ),
       // Bandeau « hors ligne » sous l'en-tête (mobile, sans réseau).
       body: Column(children: [const BandeauHorsLigne(), Expanded(child: navigationShell)]),

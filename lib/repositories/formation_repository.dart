@@ -37,6 +37,47 @@ class DepartementOption {
       );
 }
 
+
+/// Une page de `GET /cours/` (recherche, filtres, tri) et, si demandés, les
+/// choix proposés dans les filtres.
+class PageCours {
+  const PageCours({required this.total, required this.cours, this.niveaux, this.departements, this.parcours});
+
+  /// Nombre total de cours correspondant à la recherche (toutes pages).
+  final int total;
+  final List<Map<String, dynamic>> cours;
+  final List<String>? niveaux;
+  final List<DepartementOption>? departements;
+  final List<ParcoursOption>? parcours;
+
+  factory PageCours.fromJson(dynamic data) {
+    final map = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{'results': data};
+    final resultats = (map['results'] as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final filtres = map['filtres'] is Map ? Map<String, dynamic>.from(map['filtres'] as Map) : null;
+    return PageCours(
+      total: (map['count'] as num?)?.toInt() ?? resultats.length,
+      cours: resultats,
+      niveaux: filtres == null ? null : [for (final n in (filtres['niveaux'] as List? ?? const [])) n.toString()],
+      departements: filtres == null
+          ? null
+          : [
+              for (final d in (filtres['departements'] as List? ?? const []))
+                DepartementOption(
+                  id: (d as Map)['id'] as int,
+                  nom: d['nom']?.toString() ?? '',
+                  parcoursId: d['parcours_id'] as int?,
+                ),
+            ],
+      parcours: filtres == null
+          ? null
+          : [
+              for (final p in (filtres['parcours'] as List? ?? const []))
+                ParcoursOption(id: (p as Map)['id'] as int, nom: p['nom']?.toString() ?? '', typeParcours: ''),
+            ],
+    );
+  }
+}
+
 /// Un cours — uniquement les champs utiles à un menu déroulant (cascade
 /// Parcours → Département → Niveau → Cours, ex. affectation d'un
 /// répétiteur par le Service Client), pas le modèle complet.
@@ -129,13 +170,14 @@ class FormationRepository {
   }
 
   /// Cours filtrés par département/niveau (`GET /cours/`, déjà utilisé par
-  /// `DashboardRepository.tousLesCours()` sans filtre) — cascade de
+  /// `pageCours`) — cascade de
   /// sélection de cours (ex. affectation d'un répétiteur par le Service
   /// Client). Tous les paramètres sont optionnels.
   Future<List<CoursOption>> coursFiltres({int? departementId, String? niveau}) async {
     final data = await _api.get(
       FormationEndpoints.cours,
       query: {
+        'page_size': '100',
         if (departementId != null) 'departement_id': departementId.toString(),
         if (niveau != null && niveau.isNotEmpty) 'niveau': niveau,
       },
@@ -143,12 +185,40 @@ class FormationRepository {
     return _asList(data, CoursOption.fromJson);
   }
 
+  /// Une page de la liste des cours visibles (administration générale,
+  /// coordonnateur) : [page] commence à 1, 20 cours par page.
+  Future<PageCours> pageCours({
+    int page = 1,
+    int parPage = 20,
+    String? recherche,
+    String? niveau,
+    int? departementId,
+    int? parcoursId,
+    bool parTitre = false,
+    bool avecFiltres = false,
+  }) async {
+    final data = await _api.get(
+      FormationEndpoints.cours,
+      query: {
+        'page': page.toString(),
+        'page_size': parPage.toString(),
+        if (recherche != null && recherche.trim().isNotEmpty) 'q': recherche.trim(),
+        if (niveau != null && niveau.isNotEmpty) 'niveau': niveau,
+        if (departementId != null) 'departement_id': departementId.toString(),
+        if (parcoursId != null) 'parcours_id': parcoursId.toString(),
+        if (parTitre) 'tri': 'titre',
+        if (avecFiltres) 'filtres': '1',
+      },
+    );
+    return PageCours.fromJson(data);
+  }
+
   /// Catalogue "Cursus" de l'apprenant connecté (`cursus_page.dart`, P11.2)
   /// — migre l'appel `http` brut vers `FormationEndpoints.apprenantCursus`
   /// (même endpoint qu'`ApiConstants.cursus`, deux systèmes de constantes
   /// pour la même route).
   Future<List<CoursItem>> cursus() async {
-    final data = await _api.get(FormationEndpoints.apprenantCursus);
+    final data = await _api.get(FormationEndpoints.apprenantCursus, query: {'page_size': '100'});
     return _asList(data, CoursItem.fromJson);
   }
 

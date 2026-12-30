@@ -29,6 +29,16 @@ class CoursItem {
   final String niveau;
   final int? departementId;
 
+  /// Date de création du cours (badge « Nouveau » pendant 3 jours).
+  final DateTime? dateCreation;
+
+  /// Badge « Nouveau » : cours créé il y a moins de 3 jours.
+  bool estNouveau([DateTime? maintenant]) {
+    final cree = dateCreation;
+    if (cree == null) return false;
+    return (maintenant ?? DateTime.now()).difference(cree) < const Duration(days: 3);
+  }
+
   /// Accès réel au département de ce cours — `true` par défaut (aucun
   /// département cursus observé à accès restreint jusqu'ici, mais rien
   /// ne l'empêche structurellement), calculé côté backend
@@ -49,6 +59,7 @@ class CoursItem {
     required this.progression,
     required this.niveau,
     this.departementId,
+    this.dateCreation,
     this.estAccessible = true,
   });
 
@@ -66,6 +77,7 @@ class CoursItem {
       progression: (json['progression'] as num?)?.toDouble() ?? 0.0,
       niveau: json['niveau'] ?? '',
       departementId: json['departement_id'] as int?,
+      dateCreation: DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal(),
       estAccessible: json['est_accessible'] as bool? ?? true,
     );
   }

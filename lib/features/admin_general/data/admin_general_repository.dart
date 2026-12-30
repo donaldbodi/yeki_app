@@ -107,12 +107,6 @@ class AdminGeneralRepository {
     return results.map((e) => AdminEnseignantRef.fromJson(Map<String, dynamic>.from(e as Map))).toList();
   }
 
-  Future<List<CoursAdmin>> tousLesCours() async {
-    final data = await _api.get(FormationEndpoints.cours);
-    final results = data is List ? data : (data['results'] as List? ?? []);
-    return results.map((e) => CoursAdmin.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-  }
-
   Future<List<AdminTransaction>> transactions({
     int? departementId,
     String? categorie,

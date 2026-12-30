@@ -13,6 +13,8 @@ import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/utils/libelles_stats.dart';
+import 'package:yeki/core/utils/nom_court.dart';
+import 'package:yeki/utils/cours_icons.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/formation_repository.dart';
 import 'package:yeki/views/pages/enseignants/cours_cadre_actions.dart';
@@ -251,6 +253,24 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
     );
   }
 
+  // Recherche, filtre par niveau et pagination de la liste des cours.
+  static const _coursParPage = 10;
+  String _recherche = '';
+  String? _niveauFiltre;
+  int _page = 1;
+
+  List<CoursCadreItem> _coursFiltres(DepartementCadreDetail dept) {
+    final mots = _recherche.toLowerCase().split(RegExp(r'\s+')).where((m) => m.isNotEmpty).toList();
+    return [
+      for (final c in dept.cours)
+        if ((_niveauFiltre == null || c.niveau == _niveauFiltre) &&
+            mots.every((m) => '${c.titre} ${c.niveau} ${c.sousNiveau} ${c.enseignantPrincipalNom ?? ''}'
+                .toLowerCase()
+                .contains(m)))
+          c,
+    ];
+  }
+
   Widget _tabCours(BuildContext context, DepartementCadreDetail dept, Color accent) {
     if (dept.cours.isEmpty) {
       return YkEmptyState(
@@ -261,19 +281,65 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
         onAction: _creerCours,
       );
     }
+    final niveaux = <String>{for (final c in dept.cours) if (c.niveau.isNotEmpty) c.niveau}.toList();
+    final filtres = _coursFiltres(dept);
+    final nbPages = YkPagination.pagesPour(filtres.length, _coursParPage);
+    final page = _page.clamp(1, nbPages);
+    final debut = (page - 1) * _coursParPage;
+    final visibles = filtres.sublist(debut, (debut + _coursParPage).clamp(0, filtres.length));
     return RefreshIndicator(
       onRefresh: _rafraichir,
       child: ListView(
         padding: EdgeInsets.fromLTRB(YkSpacing.md, YkSpacing.md, YkSpacing.md, 96),
-        children: _coursClasses(context, dept, accent),
+        children: [
+          YkSearchBar(
+            hint: 'Rechercher un cours, un niveau, un enseignant…',
+            onQueryChanged: (texte) => setState(() {
+              _recherche = texte;
+              _page = 1;
+            }),
+          ),
+          if (niveaux.length > 1) ...[
+            SizedBox(height: YkSpacing.sm),
+            YkDropdown<String?>(
+              key: ValueKey('niveau-$_niveauFiltre'),
+              label: 'Niveau',
+              value: _niveauFiltre,
+              items: [
+                const YkDropdownItem<String?>(value: null, label: 'Tous les niveaux'),
+                for (final n in niveaux) YkDropdownItem<String?>(value: n, label: n),
+              ],
+              onChanged: (v) => setState(() {
+                _niveauFiltre = v;
+                _page = 1;
+              }),
+            ),
+          ],
+          SizedBox(height: YkSpacing.xs),
+          if (filtres.isEmpty)
+            const YkEmptyState(
+              icon: Icons.search_off_rounded,
+              title: 'Aucun cours trouvé',
+              message: 'Modifiez la recherche ou le niveau.',
+            )
+          else
+            ..._coursClasses(context, dept, visibles, accent),
+          YkPagination(
+            page: page,
+            nbPages: nbPages,
+            total: filtres.length,
+            libelleElements: 'cours',
+            onPage: (p) => setState(() => _page = p),
+          ),
+        ],
       ),
     );
   }
 
   /// Cours classés par niveau puis, si la formation en a, par sous-niveau.
-  List<Widget> _coursClasses(BuildContext context, DepartementCadreDetail dept, Color accent) {
+  List<Widget> _coursClasses(BuildContext context, DepartementCadreDetail dept, List<CoursCadreItem> liste, Color accent) {
     final parNiveau = <String, List<CoursCadreItem>>{};
-    for (final c in dept.cours) {
+    for (final c in liste) {
       parNiveau.putIfAbsent(c.niveau.isEmpty ? 'Sans niveau' : c.niveau, () => []).add(c);
     }
     Widget entete(String texte, {bool secondaire = false}) => Padding(
@@ -334,7 +400,7 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
         children: [
           Row(
             children: [
-              YkIconTile(icon: Icons.book_rounded, color: couleur),
+              YkIconTile(icon: iconePourNom(cours.iconName), color: couleur),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(
@@ -346,12 +412,15 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(cours.sousNiveau.isEmpty ? cours.niveau : '${cours.niveau} · ${cours.sousNiveau}', style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
+                    Text(
+                      cours.sousNiveau.isEmpty ? cours.niveau : '${cours.niveau} · ${cours.sousNiveau}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),
+                    ),
                   ],
                 ),
               ),
-              if (cours.enseignantPrincipalNom != null)
-                YkBadge(variant: YkBadgeVariant.label, label: cours.enseignantPrincipalNom!, color: YkColors.success),
               YkIconButton(
                 icon: Icons.more_vert_rounded,
                 label: 'Actions sur le cours',
@@ -367,6 +436,10 @@ class _DetailDepartementPageState extends State<DetailDepartementPage> with Sing
               YkMetric(icon: Icons.people_rounded, color: couleur, label: libelleApprenantsInscrits(cours.nbApprenants, cours.nbInscrits)),
               YkMetric(icon: Icons.play_lesson_rounded, color: couleur, label: '${cours.nbLecons} leçons'),
               YkMetric(icon: Icons.assignment_rounded, color: couleur, label: '${cours.nbDevoirs} devoirs'),
+              // Deux noms seulement : un nom très long écrasait le titre et le
+              // niveau, et poussait le menu du cours hors de l'écran.
+              if (cours.enseignantPrincipalNom != null)
+                YkMetric(icon: Icons.person_rounded, color: YkColors.success, label: nomCourt(cours.enseignantPrincipalNom)),
             ],
           ),
           SizedBox(height: YkSpacing.sm),

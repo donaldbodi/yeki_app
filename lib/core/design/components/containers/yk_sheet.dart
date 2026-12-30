@@ -62,9 +62,17 @@ class YkSheet {
   /// compris. Le `setState` d'un `StatefulBuilder` placé dans le contenu ne
   /// redessine que celui-ci : un bouton « Confirmer » désactivé tant que rien
   /// n'est choisi le restait alors définitivement.
+  ///
+  /// Bug corrigé : le `ctx` reçu par `bodyBuilder`/`actionsBuilder` EST celui
+  /// de la feuille ; seule une recherche parmi ses ancêtres était faite, qui
+  /// ne la trouvait donc jamais — le bouton ne s'activait qu'au prochain
+  /// redessin fortuit (un défilement, l'ouverture du clavier).
   static void modifier(BuildContext context, VoidCallback changement) {
     changement();
-    context.findAncestorStateOfType<_YkSheetContentState>()?.redessiner();
+    final etat = context is StatefulElement && context.state is _YkSheetContentState
+        ? context.state as _YkSheetContentState
+        : context.findAncestorStateOfType<_YkSheetContentState>();
+    etat?.redessiner();
   }
 }
 

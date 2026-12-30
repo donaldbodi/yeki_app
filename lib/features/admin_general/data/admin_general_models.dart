@@ -268,44 +268,6 @@ class AdminGeneralDashboard {
   );
 }
 
-/// Une ligne de `GET /cours/` (P9.6 : route câblée pour la première fois,
-/// voir `apps/formation/views/cours.py::liste_cours`) — pas de nom de
-/// département disponible depuis cet endpoint (seulement son id).
-class CoursAdmin {
-  const CoursAdmin({
-    required this.id,
-    required this.titre,
-    required this.niveau,
-    required this.colorCode,
-    required this.nbApprenants,
-    this.nbInscrits = 0,
-    required this.nbLecons,
-    required this.nbDevoirs,
-  });
-
-  final int id;
-  final String titre;
-  final String niveau;
-  final String colorCode;
-  final int nbApprenants;
-
-  /// Élèves ayant un abonnement en cours.
-  final int nbInscrits;
-  final int nbLecons;
-  final int nbDevoirs;
-
-  factory CoursAdmin.fromJson(Map<String, dynamic> json) => CoursAdmin(
-    id: json['id'] as int? ?? 0,
-    titre: json['titre'] as String? ?? 'Sans titre',
-    niveau: json['niveau'] as String? ?? '',
-    colorCode: json['color_code'] as String? ?? '#008080',
-    nbApprenants: (json['nb_apprenants'] as num?)?.toInt() ?? 0,
-    nbInscrits: (json['nb_inscrits'] as num?)?.toInt() ?? 0,
-    nbLecons: (json['nb_lecons'] as num?)?.toInt() ?? 0,
-    nbDevoirs: (json['nb_devoirs'] as num?)?.toInt() ?? 0,
-  );
-}
-
 /// Une ligne de `GET /admin/transactions/` — voir
 /// `apps/paiement/views.py::_transaction_dict`. `partTiersBeneficiaire`
 /// est 0 (jamais `null`) pour recharge/abonnement/presentiel, catégories

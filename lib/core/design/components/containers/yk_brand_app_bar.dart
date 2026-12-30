@@ -59,10 +59,10 @@ class YkBrandAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onSettings;
   final VoidCallback onLogout;
 
-  /// « Changer de profil » (comptes liés), affiché seulement s'il est fourni.
+  /// « Changer de compte » (« Mes comptes »), affiché seulement s'il est fourni.
   final VoidCallback? onSwitchProfile;
 
-  /// « Ajouter un profil » (nouveau compte enseignant lié), si fourni.
+  /// « Ajouter un compte » (compte existant ou nouveau), si fourni.
   final VoidCallback? onAddProfile;
 
   @override
@@ -224,12 +224,12 @@ class _MenuAvatar extends StatelessWidget {
         if (onSwitchProfile != null)
           PopupMenuItem<_Choix>(
             value: _Choix.changerProfil,
-            child: _LigneMenu(icon: Icons.switch_account_rounded, label: 'Changer de profil', color: secondaire),
+            child: _LigneMenu(icon: Icons.switch_account_rounded, label: 'Changer de compte', color: secondaire),
           ),
         if (onAddProfile != null)
           PopupMenuItem<_Choix>(
             value: _Choix.ajouterProfil,
-            child: _LigneMenu(icon: Icons.person_add_alt_1_outlined, label: 'Ajouter un profil', color: secondaire),
+            child: _LigneMenu(icon: Icons.person_add_alt_1_outlined, label: 'Ajouter un compte', color: secondaire),
           ),
         if (onSettings != null)
           PopupMenuItem<_Choix>(

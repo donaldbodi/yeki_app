@@ -15,6 +15,7 @@ import 'package:intl/intl.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/utils/cours_icons.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/dashboard_repository.dart';
@@ -369,7 +370,7 @@ class _DashboardPrincipalPageState extends State<DashboardPrincipalPage> with Si
         children: [
           Row(
             children: [
-              YkIconTile(icon: Icons.book_rounded, color: couleur),
+              YkIconTile(icon: iconePourNom(c['icon_name'] as String?), color: couleur),
               SizedBox(width: YkSpacing.sm),
               Expanded(
                 child: Column(

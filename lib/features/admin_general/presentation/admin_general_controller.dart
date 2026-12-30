@@ -25,11 +25,6 @@ class AdminGeneralController extends ChangeNotifier {
   String filterUserType = '';
   bool? filterActif;
 
-  // ── Tous les cours ───────────────────────────────────────────────────
-  bool chargementCours = true;
-  bool enErreurCours = false;
-  List<CoursAdmin> tousLesCours = const [];
-
   // ── Transactions (P9.6) ──────────────────────────────────────────────
   bool chargementTransactions = true;
   bool enErreurTransactions = false;
@@ -47,7 +42,6 @@ class AdminGeneralController extends ChangeNotifier {
 
   Future<void> chargerTout() => Future.wait([
     chargerDashboard(),
-    chargerTousLesCours(),
     chargerTransactions(),
     chargerFinancier(),
   ]);
@@ -81,20 +75,6 @@ class AdminGeneralController extends ChangeNotifier {
       enErreurEnseignants = true;
     } finally {
       chargementEnseignants = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> chargerTousLesCours() async {
-    chargementCours = true;
-    enErreurCours = false;
-    notifyListeners();
-    try {
-      tousLesCours = await _repo.tousLesCours();
-    } catch (_) {
-      enErreurCours = true;
-    } finally {
-      chargementCours = false;
       notifyListeners();
     }
   }

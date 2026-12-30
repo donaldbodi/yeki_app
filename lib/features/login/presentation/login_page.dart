@@ -24,6 +24,7 @@ import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/features/comptes/presentation/comptes_lies_actions.dart';
 import 'package:yeki/repositories/auth_repository.dart';
+import 'package:yeki/services/comptes_appareil.dart';
 import 'package:yeki/services/push_notification_service.dart';
 import 'package:yeki/services/securite_connexion.dart';
 
@@ -39,13 +40,17 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   final _pwdCtrl = TextEditingController();
   final _formController = YkFormController();
 
-  // « Se souvenir de moi » (voir `SecuriteConnexion`) : coché, la session
-  // survit à la fermeture de l'app et l'identifiant est prérempli.
+  // « Se souvenir de moi » (voir `SecuriteConnexion`) : coché, l'identifiant
+  // est prérempli. La session, elle, reste toujours ouverte.
   final ValueNotifier<bool> _rememberMe = ValueNotifier(true);
 
   // Connexion par empreinte possible (biométrie activée, identifiants gardés).
   final ValueNotifier<bool> _bioPossible = ValueNotifier(false);
   final ValueNotifier<bool> _bioEnCours = ValueNotifier(false);
+
+  // Comptes déjà ajoutés sur cet appareil : reconnexion en un geste.
+  final ValueNotifier<List<CompteAppareil>> _comptesAppareil = ValueNotifier(const []);
+  final ValueNotifier<int?> _compteEnCours = ValueNotifier(null);
 
   // Non-null = compte enseignant en attente de validation (403
   // `account_inactive`, hors enveloppe standard — voir
@@ -82,6 +87,8 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
     _rememberMe.dispose();
     _bioPossible.dispose();
     _bioEnCours.dispose();
+    _comptesAppareil.dispose();
+    _compteEnCours.dispose();
     _accountInactiveMessage.dispose();
     super.dispose();
   }
@@ -97,9 +104,11 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
   Future<void> _chargerPreferences() async {
     final seSouvenir = await SecuriteConnexion.seSouvenir();
     final identifiant = await SecuriteConnexion.dernierIdentifiant();
+    final comptes = await ComptesAppareil.liste();
     final bio = await SecuriteConnexion.connexionBiometriquePossible() &&
         await SecuriteConnexion.biometrieDisponible();
     if (!mounted) return;
+    _comptesAppareil.value = comptes;
     _rememberMe.value = seSouvenir;
     if (identifiant != null && identifiant.isNotEmpty && _identCtrl.text.isEmpty) {
       _identCtrl.text = identifiant;
@@ -107,6 +116,38 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
     _bioPossible.value = bio;
     // Biométrie activée : l'empreinte est proposée tout de suite.
     if (bio) unawaited(_connexionBiometrique());
+  }
+
+  /// Compte déjà ajouté sur cet appareil : ouvert sans mot de passe tant que
+  /// sa session est valide ; sinon l'identifiant est prérempli.
+  Future<void> _continuerAvec(CompteAppareil compte) async {
+    if (_compteEnCours.value != null) return;
+    _compteEnCours.value = compte.id;
+    try {
+      final jeton = await ComptesAppareil.jeton(compte.id);
+      if (jeton != null) {
+        final etat = await ComptesAppareil.lireAvecJeton(jeton);
+        await authState.login(token: jeton, role: etat.actuel['role']?.toString() ?? compte.role);
+        unawaited(PushNotificationService().initialiser());
+        return;
+      }
+    } on ApiException catch (_) {
+      // Session expirée : reconnexion avec le mot de passe.
+    } catch (_) {
+      if (mounted) YkSnack.error(context, 'Connexion impossible. Vérifiez votre connexion internet.');
+      return;
+    } finally {
+      if (mounted) _compteEnCours.value = null;
+    }
+    if (!mounted) return;
+    _identCtrl.text = compte.username;
+    _pwdCtrl.clear();
+    YkSnack.error(context, 'Saisissez le mot de passe de @${compte.username} pour vous reconnecter.');
+  }
+
+  Future<void> _oublierCompte(CompteAppareil compte) async {
+    await ComptesAppareil.retirer(compte.id);
+    _comptesAppareil.value = await ComptesAppareil.liste();
   }
 
   /// Connexion par empreinte / Face ID avec les identifiants gardés.
@@ -237,6 +278,20 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
           'Connectez-vous pour reprendre votre progression.',
           textAlign: TextAlign.center,
           style: YkTypography.bodyMd(context).copyWith(color: YkColors.textSecondary(context)),
+        ),
+        ValueListenableBuilder<List<CompteAppareil>>(
+          valueListenable: _comptesAppareil,
+          builder: (context, comptes, _) => comptes.isEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: EdgeInsets.only(top: YkSpacing.lg),
+                  child: _ComptesSurAppareil(
+                    comptes: comptes,
+                    enCours: _compteEnCours,
+                    onChoisir: _continuerAvec,
+                    onRetirer: _oublierCompte,
+                  ),
+                ),
         ),
         SizedBox(height: YkSpacing.xl),
         YkForm(
@@ -410,6 +465,63 @@ class _AccountInactivePanel extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// « Comptes sur cet appareil » : un geste pour reprendre un compte déjà
+/// ajouté (comme dans WhatsApp), sans ressaisir le mot de passe.
+class _ComptesSurAppareil extends StatelessWidget {
+  const _ComptesSurAppareil({required this.comptes, required this.enCours, required this.onChoisir, required this.onRetirer});
+
+  final List<CompteAppareil> comptes;
+  final ValueNotifier<int?> enCours;
+  final ValueChanged<CompteAppareil> onChoisir;
+  final ValueChanged<CompteAppareil> onRetirer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Comptes sur cet appareil', style: YkTypography.label(context).copyWith(color: YkColors.textSecondary(context))),
+        SizedBox(height: YkSpacing.xs),
+        ValueListenableBuilder<int?>(
+          valueListenable: enCours,
+          builder: (context, ouverture, _) => Column(
+            children: [
+              for (final c in comptes)
+                Padding(
+                  padding: EdgeInsets.only(bottom: YkSpacing.xs),
+                  child: YkCard(
+                    variant: YkCardVariant.outlined,
+                    onTap: ouverture == null ? () => onChoisir(c) : null,
+                    semanticLabel: 'Continuer avec le compte ${c.username}',
+                    child: Row(
+                      children: [
+                        YkAvatar(imageUrl: c.avatarUrl, fallbackText: c.nom, size: YkAvatarSize.sm),
+                        SizedBox(width: YkSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(c.nom, maxLines: 1, overflow: TextOverflow.ellipsis, style: YkTypography.label(context).copyWith(color: YkColors.textPrimary(context))),
+                              Text('@${c.username}', maxLines: 1, overflow: TextOverflow.ellipsis, style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context))),
+                            ],
+                          ),
+                        ),
+                        if (ouverture == c.id)
+                          const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                        else
+                          YkIconButton(icon: Icons.close_rounded, label: 'Retirer de cet appareil', onPressed: () => onRetirer(c)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

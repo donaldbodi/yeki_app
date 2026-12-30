@@ -29,7 +29,7 @@ import 'package:yeki/core/utils/salutation.dart';
 import 'package:yeki/core/providers/current_user_provider.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
-import 'package:yeki/features/comptes/presentation/comptes_lies_actions.dart';
+import 'package:yeki/features/comptes/presentation/mes_comptes_sheet.dart';
 import 'package:yeki/views/pages/enseignants/interface_enseignant_page.dart'
     show RoleEnseignant, roleEnseignantFromBackend;
 
@@ -291,9 +291,9 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: () => ouvrirChangementDeCompte(context, enseignant: true),
+                  onPressed: () => ouvrirMesComptes(context),
                   icon: const Icon(Icons.switch_account_rounded, size: 18),
-                  label: const Text('Changer de profil'),
+                  label: const Text('Changer de compte'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     side: BorderSide(color: YkColors.border(context)),
@@ -517,8 +517,8 @@ class _EnseignantShellPageState extends ConsumerState<EnseignantShellPage> {
       onProfile: () => widget.navigationShell.goBranch(2),
       onSettings: () => context.pushNamed(AppRoute.settings),
       onLogout: () => authState.logout(),
-      onSwitchProfile: () => ouvrirChangementDeCompte(context, enseignant: true),
-      onAddProfile: () => ajouterProfilEnseignant(context),
+      onSwitchProfile: () => ouvrirMesComptes(context),
+      onAddProfile: () => ouvrirAjoutCompte(context),
     );
   }
 

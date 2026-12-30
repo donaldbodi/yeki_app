@@ -80,7 +80,7 @@ class _AdminGeneralPageState extends State<AdminGeneralPage> with SingleTickerPr
                     DepartementsTab(controller: _controller),
                     VueGlobaleTab(controller: _controller),
                     EnseignantsTab(controller: _controller),
-                    TousCoursTab(controller: _controller),
+                    const TousCoursTab(),
                     TransactionsTab(controller: _controller),
                     const PaiementsServiceClientTab(),
                   ],

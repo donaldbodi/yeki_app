@@ -17,7 +17,7 @@ import 'package:yeki/core/i18n/langue.dart';
 import 'package:yeki/core/network/api_exception.dart';
 import 'package:yeki/core/router/auth_state.dart';
 import 'package:yeki/core/router/route_names.dart';
-import 'package:yeki/features/comptes/presentation/comptes_lies_actions.dart';
+import 'package:yeki/features/comptes/presentation/mes_comptes_sheet.dart';
 import 'package:yeki/repositories/auth_repository.dart';
 import 'package:yeki/services/securite_connexion.dart';
 import 'package:yeki/widgets/documents_legaux.dart';
@@ -264,25 +264,24 @@ class _SettingsPageState extends State<SettingsPage> {
                   _tuile(context, icon: Icons.account_tree_rounded, titre: 'Mes départements du cursus', onTap: () => context.pushNamed(AppRoute.monCursus)),
                   SizedBox(height: YkSpacing.xs),
                   _tuile(context, icon: Icons.trending_up_rounded, titre: 'Changer de niveau', onTap: () => context.pushNamed(AppRoute.changerNiveau)),
-                  SizedBox(height: YkSpacing.xs),
-                  _tuile(context, icon: Icons.switch_account_rounded, titre: 'Changer de compte', onTap: () => ouvrirChangementDeCompte(context)),
                 ],
               ),
             ),
           ],
-          if ((authState.value.role ?? '').startsWith('enseignant') || authState.value.role == 'admin') ...[
-            SizedBox(height: YkSpacing.md),
-            YkSection(
-              title: 'Mes profils',
-              child: Column(
-                children: [
-                  _tuile(context, icon: Icons.switch_account_rounded, titre: 'Changer de profil', onTap: () => ouvrirChangementDeCompte(context, enseignant: true)),
-                  SizedBox(height: YkSpacing.xs),
-                  _tuile(context, icon: Icons.person_add_alt_1_outlined, titre: 'Ajouter un profil enseignant', onTap: () => ajouterProfilEnseignant(context)),
-                ],
-              ),
+          // Comptes ajoutés sur cet appareil, pour tous les rôles (comme dans
+          // WhatsApp) : changement en un geste, ajout d'un compte existant ou
+          // nouveau.
+          SizedBox(height: YkSpacing.md),
+          YkSection(
+            title: 'Mes comptes',
+            child: Column(
+              children: [
+                _tuile(context, icon: Icons.switch_account_rounded, titre: 'Changer de compte', onTap: () => ouvrirMesComptes(context)),
+                SizedBox(height: YkSpacing.xs),
+                _tuile(context, icon: Icons.person_add_alt_1_outlined, titre: 'Ajouter un compte', onTap: () => ouvrirAjoutCompte(context)),
+              ],
             ),
-          ],
+          ),
           SizedBox(height: YkSpacing.md),
           YkSection(
             title: 'Notifications',

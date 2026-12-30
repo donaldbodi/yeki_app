@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:yeki/core/design/components/components.dart';
 import 'package:yeki/core/design/tokens/tokens.dart';
+import 'package:yeki/core/utils/nom_court.dart';
 import 'package:yeki/core/network/api_client.dart';
 import 'package:yeki/core/router/route_names.dart';
 import 'package:yeki/repositories/formation_repository.dart';
@@ -529,7 +530,9 @@ class _TabCours extends StatelessWidget {
                     ),
                     if (c.enseignantPrincipal != '---')
                       Text(
-                        c.enseignantPrincipal,
+                        nomCourt(c.enseignantPrincipal),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: YkTypography.caption(context).copyWith(color: YkColors.textSecondary(context)),
                       ),
                     SizedBox(height: YkSpacing.xxs),

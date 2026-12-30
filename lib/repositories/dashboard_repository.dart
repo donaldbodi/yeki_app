@@ -110,12 +110,6 @@ class DashboardRepository {
     return _asMap(data, 'admin');
   }
 
-  Future<List<Map<String, dynamic>>> tousLesCours() async {
-    final data = await _get(FormationEndpoints.cours);
-    final list = data is List ? data : (data['results'] as List? ?? []);
-    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-  }
-
   Future<void> changerCadre(int departementId, int cadreId) =>
       _api.patch(FormationEndpoints.departementsChangerCadre(departementId), data: {'cadre_id': cadreId});
 
